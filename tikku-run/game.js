@@ -987,7 +987,7 @@ const save = { unlocked: 0, stars: [], wallet: 0, owned: ['green'], scarf: 'gree
   stats: { gems: 0, kills: 0, fireKills: 0 }, set: { music: 8, sfx: 8, diff: 1, vib: true }, story: false,
   top: [], tops: { adv: [], endless: [], rush: [], daily: [] }, best: { endless: 0, rush: 0 }, times: {},
   daily: { date: '', best: 0, streak: 0, last: '' }, custom: null, cloud: '', lastName: '', story2: false,
-  story3: false, refBy: '', refDone: false, refClaimed: 0, champWk: 0, login: { day: 0, streak: 0, total: 0 } };
+  story3: false, ads: { day: 0, gems: 0 }, refBy: '', refDone: false, refClaimed: 0, champWk: 0, login: { day: 0, streak: 0, total: 0 } };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
   if (s && typeof s === 'object') for (const k in save) if (k in s && s[k] !== null) {
@@ -3498,9 +3498,10 @@ function renderScene() {
     text(t('gameOver'), W / 2, 150, 64, '#ff6e6e');
     if (newHigh) text(t('newHigh'), W / 2, 205, 30, '#ffeb3b');
     text(t('score') + ': ' + score, W / 2, 245, 28);
-    text(t('hs') + ': ' + highScore, W / 2, 280, 22, '#ffe082');
+    text(t('hs') + ': ' + highScore, W / 2, 274, 22, '#ffe082');
     if (rankLine()) text(rankLine(), W / 2, 92, 22, '#a5d6a7');
-    drawMenu(menuItems(), W / 2 - 150, 320, 300, 42, 50);
+    const gi = menuItems();
+    if (gi.length > 3) drawMenu(gi, W / 2 - 190, 300, 380, 38, 44, 17); else drawMenu(gi, W / 2 - 150, 320, 300, 42, 50);
   } else if (state === 'result') {
     overlay(0.68);
     const R = resultInfo;
@@ -4038,7 +4039,7 @@ function drawMap() {
   text(sub, W / 2, 447, 14, '#ffe082');
   drawButton(t('back'), 20, 480, 170, 44, false, mapBack, 18);
   drawButton(t('play'), W / 2 - 110, 474, 220, 52, true, () => { SFX.tick(); startFrom(mapSel); }, 22);
-  if (!touchMode) text(t('mapHint'), W - 20, 502, 13, '#fff', 'right');
+  if (!drawMapBoosts() && !touchMode) text(t('mapHint'), W - 20, 502, 13, '#fff', 'right');
 }
 
 
@@ -4121,8 +4122,8 @@ function drawShop() {
   ctx.save(); ctx.translate(220, 400); ctx.scale(4.2, 4.2);
   drawHero(0, 0, 1, frame * 0.2, { kind: save.char, running: true, scarf: scarfCol(cur) }); ctx.restore();
   text(t('scarves')[cur], 220, 440, 22, '#fff');
-  drawMenu(items, 420, 84, 490, 40, 45, 16);
-  text(t('shopNote'), W / 2, 512, 14, '#cfd8dc');
+  drawMenu(items, 420, 74, 490, 36, 40, 15);
+  text(t('shopNote'), W / 2, 528, 14, '#cfd8dc');
 }
 function drawHelp() {
   text(t('helpTitle'), W / 2, 36, 32, '#ffcc4d');
@@ -5457,6 +5458,168 @@ Object.assign(STR.en, {
   loginTotal: n => `Rewards claimed on ${n} days so far`, loginClaim: g => `🎁  CLAIM  (+${g} 💎)`, later: 'Later',
   loginGot: g => `+${g} gems! See you tomorrow`, loginGot7: g => `🎉 7-day streak! +${g} gems!`, loginDone: 'Already claimed today - come back tomorrow!',
   loginBanner: d => `🗓️ Your daily reward is ready (Day ${d})! Claim   ›`,
+});
+
+// ---------- ADS: "ad dekho, inaam lo" (sirf jab khiladi khud dabaye) + gems se extra jaan ----------
+// index.html mein ADS_CONFIG.provider: 'none' | 'adsense' | 'crazygames'. Link mein ?adtest=1 = nakli test ad.
+const ADS_CFG = window.ADS_CONFIG || { provider: 'none' };
+const AD_GEMS = 50, AD_GEMS_DAY = 5, CONT_GEMS = 100, LIFE_GEMS = 60, LIFE_MAX = 2;
+let adTest = false, adReady = false, adBusy = false, adFake = null;
+try {
+  if (/[?&]adtest=1/.test(location.search)) sessionStorage.setItem('adtest', '1');
+  adTest = sessionStorage.getItem('adtest') === '1';
+} catch (e) {}
+(function loadAdSdk() {
+  if (adTest) return;
+  const add = (src, attrs, onload) => { const s = document.createElement('script'); s.src = src; s.async = true;
+    for (const k in attrs || {}) s.setAttribute(k, attrs[k]); if (onload) s.onload = onload; document.head.appendChild(s); };
+  if (ADS_CFG.provider === 'adsense' && /^ca-pub-\d+$/.test(ADS_CFG.client || '')) {
+    window.adsbygoogle = window.adsbygoogle || [];
+    window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
+    add('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS_CFG.client,
+      { 'data-ad-frequency-hint': '60s', crossorigin: 'anonymous' });
+    window.adConfig({ preloadAdBreaks: 'on', sound: 'on', onReady: () => { adReady = true; } });
+  } else if (ADS_CFG.provider === 'crazygames') {
+    add('https://sdk.crazygames.com/crazygames-sdk-v3.js', null, async () => {
+      try { await window.CrazyGames.SDK.init(); adReady = true; } catch (e) {} });
+  }
+})();
+const adsOn = () => adTest || adReady;
+let adMutedBefore = false;
+function adStart() { adBusy = true; adMutedBefore = muted; muted = true; }
+function adEnd() { adBusy = false; muted = adMutedBefore; pressed.clear(); }
+// rewarded ad dikhao; poora dekha to onReward()
+function showRewarded(name, onReward) {
+  if (adBusy) return;
+  if (!adsOn()) { toast(t('adNone'), '#ffcc80'); return; }
+  track('ad-' + name, 'Ad dekha: ' + name);
+  let got = false;
+  const reward = () => { if (got) return; got = true; onReward(); };
+  if (adTest) { adStart(); adFake = { t: 0, done: () => { adFake = null; adEnd(); reward(); } }; return; }
+  if (ADS_CFG.provider === 'adsense') {
+    window.adBreak({ type: 'reward', name,
+      beforeAd: adStart, afterAd: adEnd,
+      beforeReward: show => show(),
+      adDismissed: () => toast(t('adSkipped'), '#ffcc80'),
+      adViewed: reward,
+      adBreakDone: info => { if (adBusy) adEnd(); if (!got && info && info.breakStatus !== 'dismissed') toast(t('adNone'), '#ffcc80'); } });
+  } else if (ADS_CFG.provider === 'crazygames') {
+    window.CrazyGames.SDK.ad.requestAd('rewarded', {
+      adStarted: adStart,
+      adFinished: () => { adEnd(); reward(); },
+      adError: () => { adEnd(); toast(t('adNone'), '#ffcc80'); } });
+  }
+}
+// ad chalte waqt game ruka rahe
+{ const baseUpdate = update; update = function () { if (adBusy) { if (adFake && ++adFake.t >= 180) adFake.done(); pressed.clear(); return; } baseUpdate(); }; }
+{ const baseRender = render; render = function () {
+  baseRender();
+  if (!adFake) return;
+  ui.length = 0;
+  ctx.fillStyle = 'rgba(5,6,15,0.92)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#263238'; rr(W / 2 - 260, H / 2 - 130, 520, 260, 18); ctx.fill();
+  text('📺 TEST AD', W / 2, H / 2 - 70, 40, '#ffcc4d');
+  text(t('adTestNote'), W / 2, H / 2 - 18, 17, '#cfd8dc');
+  text(String(Math.max(1, Math.ceil((180 - adFake.t) / 60))), W / 2, H / 2 + 50, 56, '#ffffff');
+}; }
+
+// --- 1) roz ke free gems ---
+const adDayLeft = () => { const A = save.ads; if (A.day !== todayKey()) { A.day = todayKey(); A.gems = 0; } return AD_GEMS_DAY - A.gems; };
+function adGems() {
+  if (adDayLeft() <= 0) { toast(t('adGemsDone'), '#ffcc80'); return; }
+  showRewarded('gems', () => { save.ads.gems++; save.wallet += AD_GEMS; persist(); SFX.power(); toast(t('adGemsGot', AD_GEMS), '#a5d6a7'); });
+}
+const adGemsLabel = () => t('adGemsBtn', AD_GEMS, Math.max(0, adDayLeft()), AD_GEMS_DAY);
+
+// --- 2) game over: continue (ek baar ad se, ya gems se - har baar mehenga) ---
+let runCont = { ad: false, paid: 0 };
+{ const baseReset = resetRun; resetRun = function (n) { baseReset(n); runCont = { ad: false, paid: 0 }; }; }
+const contPrice = () => CONT_GEMS * (runCont.paid + 1);
+function continueRun(how) {
+  if (how === 'ad') runCont.ad = true; else runCont.paid++;
+  lives = 1; newHigh = false;
+  loadLevel(levelIndex, {}, curDef); state = 'ready'; stateTimer = 0; menuFor = null;
+  SFX.life(); toast(t('contGo'), '#a5d6a7');
+}
+function contGems() {
+  const p = contPrice();
+  if (save.wallet < p) { toast(t('noGems'), '#ff8a80'); SFX.bump(); return; }
+  save.wallet -= p; persist(); track('cont-gems', 'Gems se continue'); continueRun('gems');
+}
+
+// --- 3) map: shield ke saath shuru (ad) aur extra jaan (gems) ---
+let boostNext = { shield: false, lives: 0 };
+{ const baseStart = startFrom; startFrom = function (i) {
+  baseStart(i);
+  if (boostNext.lives) lives += boostNext.lives;
+  if (boostNext.shield) for (const p of players) p.shield = true;
+  boostNext = { shield: false, lives: 0 };
+}; }
+function buyLife() {
+  if (boostNext.lives >= LIFE_MAX) { toast(t('lifeMax', LIFE_MAX), '#ffcc80'); return; }
+  if (save.wallet < LIFE_GEMS) { toast(t('noGems'), '#ff8a80'); SFX.bump(); return; }
+  save.wallet -= LIFE_GEMS; boostNext.lives++; persist(); SFX.life(); track('buy-life', 'Gems se jaan kharidi');
+  toast(t('lifeGot', boostNext.lives), '#a5d6a7');
+}
+function drawMapBoosts() {
+  if (gameMode === 'trial') return false;
+  const x = W - 262, w = 248;
+  ctx.fillStyle = 'rgba(10,12,30,0.6)'; rr(x - 8, 466, w + 16, 72, 12); ctx.fill();
+  drawGemShape(x + 8, 478, 7); text(String(save.wallet), x + 20, 478, 13, '#b3e5fc', 'left');
+  if (boostNext.shield || boostNext.lives) text(t('boostReady', boostNext.shield, boostNext.lives), x + w, 478, 12, '#a5d6a7', 'right');
+  const half = (w - 8) / 2;
+  if (adsOn()) {
+    drawButton(boostNext.shield ? t('shieldOk') : t('shieldAd'), x, 492, half, 38, false,
+      () => { if (!boostNext.shield) showRewarded('shield', () => { boostNext.shield = true; SFX.power(); toast(t('shieldGot'), '#80d8ff'); }); }, 13);
+    drawButton(t('lifeBtn', LIFE_GEMS), x + half + 8, 492, half, 38, false, () => { SFX.tick(); buyLife(); }, 13);
+  } else drawButton(t('lifeBtn', LIFE_GEMS), x, 492, w, 38, false, () => { SFX.tick(); buyLife(); }, 14);
+  return true;
+}
+
+// --- menus mein jodna: game over, dukaan ---
+{
+  const baseItems = menuItems;
+  menuItems = function () {
+    const it = baseItems();
+    if (state === 'gameover' && (gameMode === 'adv' || gameMode === 'duo')) {
+      const extra = [];
+      if (adsOn() && !runCont.ad) extra.push({ label: t('contAd'), act: () => showRewarded('continue', () => continueRun('ad')) });
+      extra.push({ label: () => t('contGemsBtn', contPrice(), save.wallet), act: contGems });
+      return [...extra, ...it];
+    }
+    if (state === 'shop' && adsOn()) return [{ label: adGemsLabel, act: adGems }, ...it];
+    return it;
+  };
+}
+// title screen par chhota "free gems" button
+{ const baseBanner = drawChampBanner; drawChampBanner = function () {
+  baseBanner();
+  if (!adsOn() || state !== 'title') return;
+  const left = adDayLeft() > 0;
+  drawButton(left ? t('adGemsShort', AD_GEMS) : t('adGemsShortDone'), 14, 78, 200, 30, false, () => { SFX.tick(); adGems(); }, 14);
+}; }
+
+Object.assign(STR.hi, {
+  adNone: 'Abhi ad nahi mila - thodi der baad try karo', adSkipped: 'Ad beech mein band kiya - inaam nahi mila',
+  adTestNote: 'Test ad - yahan asli ad aayega', adGemsBtn: (g, l, m) => `📺  AD DEKHO: +${g} 💎   (aaj ${l}/${m} baaki)`,
+  adGemsGot: g => `+${g} gems mil gaye! 🎉`, adGemsDone: 'Aaj ke free gems khatam - kal phir aana!',
+  adGemsShort: g => `📺 Free +${g} 💎`, adGemsShortDone: '📺 Kal phir free gems',
+  contAd: '📺  AD DEKHO: 1 JAAN WAPAS', contGemsBtn: (p, w) => `💎  ${p} GEMS: 1 JAAN WAPAS   (tumhare: ${w})`,
+  contGo: 'Wapas aa gaye! Ek jaan ke saath ❤️',
+  shieldAd: '📺 Shield se shuru', shieldOk: '🛡️ Shield taiyaar ✓', shieldGot: 'Agla level shield ke saath shuru hoga! 🛡️',
+  lifeBtn: g => `❤️ +1 jaan: ${g} 💎`, lifeGot: n => `Agle game mein +${n} jaan! ❤️`, lifeMax: n => `Ek game mein max ${n} extra jaan`,
+  boostReady: (s, l) => [s ? '🛡️' : '', l ? `❤️+${l}` : ''].filter(Boolean).join('  ') + ' taiyaar',
+});
+Object.assign(STR.en, {
+  adNone: 'No ad available right now - try again later', adSkipped: 'Ad closed early - no reward',
+  adTestNote: 'Test ad - a real ad will play here', adGemsBtn: (g, l, m) => `📺  WATCH AD: +${g} 💎   (${l}/${m} left today)`,
+  adGemsGot: g => `+${g} gems! 🎉`, adGemsDone: 'No more free gems today - come back tomorrow!',
+  adGemsShort: g => `📺 Free +${g} 💎`, adGemsShortDone: '📺 More free gems tomorrow',
+  contAd: '📺  WATCH AD: GET 1 LIFE BACK', contGemsBtn: (p, w) => `💎  ${p} GEMS: GET 1 LIFE BACK   (you have ${w})`,
+  contGo: 'You\'re back! With one life ❤️',
+  shieldAd: '📺 Start with Shield', shieldOk: '🛡️ Shield ready ✓', shieldGot: 'Your next level starts with a shield! 🛡️',
+  lifeBtn: g => `❤️ +1 life: ${g} 💎`, lifeGot: n => `+${n} life next game! ❤️`, lifeMax: n => `Max ${n} extra lives per game`,
+  boostReady: (s, l) => [s ? '🛡️' : '', l ? `❤️+${l}` : ''].filter(Boolean).join('  ') + ' ready',
 });
 
 // ---------- WORLD 3 + Bijli Baaz + naye kirdaar/power-up ki baatein ----------

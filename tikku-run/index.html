@@ -150,6 +150,12 @@
   // ---- Online leaderboard + Cloud save (Firebase) ----
   // Firebase project banane ke baad yahan apna projectId aur apiKey likho. Tab tak online wale features band rahenge.
   window.FIREBASE_CONFIG = { projectId: 'tikku-run', apiKey: 'AIzaSyArnNNOIrpiCz-pmDAskoE5Xvk0qHzCd94' };
+  // ---- Ads ("ad dekho, inaam lo") ----
+  // provider: 'none' = ads band (buttons chhupe rahenge)
+  //           'adsense' = Google AdSense H5 Games Ads -> client: 'ca-pub-XXXXXXXXXXXXXXXX' (AdSense approval ke baad)
+  //           'crazygames' = jab game CrazyGames par chale
+  // Test karna ho to game ke link ke aakhir mein ?adtest=1 lagao (nakli ad dikhega, asli paise nahi).
+  window.ADS_CONFIG = { provider: 'none', client: '' };
   // ---- App (PWA): phone pe install + bina internet ke bhi chale ----
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
