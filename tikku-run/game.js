@@ -992,7 +992,7 @@ function killPlayer(fell, p = player) {
 
 // ---------- Update ----------
 const MENU_STATES = new Set(['title', 'settings', 'shop', 'achievements', 'scores', 'help', 'gameover', 'win',
-                             'result', 'modes', 'chars', 'cloud']);
+                             'result', 'modes', 'chars', 'account']);
 const OK_KEYS = ['Enter', 'Space', 'KeyZ', 'PadStart'];
 function isMenuState() { return MENU_STATES.has(state) || state === 'map' || state === 'editor' || (state === 'playing' && paused); }
 
@@ -2826,6 +2826,8 @@ function renderScene() {
     overlay(0.3);
     drawButton(t('langBtn'), 14, 10, 300, 36, false, () => { setLang(lang === 'hi' ? 'en' : 'hi'); SFX.tick(); }, 17);
     text(t('high') + ' ' + String(highScore).padStart(6, '0'), W - 20, 28, 20, '#ffe082', 'right');
+    if (online()) drawButton('👤 ' + myName() + (accKind() === 'guest' ? '  ·  ' + t('accLoginShort') : ''), W - 246, 44, 232, 30, false,
+      () => { SFX.tick(); openAccount('title'); }, 15);
     drawLogo(GAME_TITLE, W / 2, 92, 80);
     text(t('subtitle'), W / 2, 150, 22, '#ffe9b0');
     ctx.save(); ctx.translate(140, 470); ctx.scale(3, 3);
@@ -2862,12 +2864,14 @@ function renderScene() {
     if (newHigh) text(t('newHigh'), W / 2, 205, 30, '#ffeb3b');
     text(t('score') + ': ' + score, W / 2, 245, 28);
     text(t('hs') + ': ' + highScore, W / 2, 280, 22, '#ffe082');
+    if (rankLine()) text(rankLine(), W / 2, 92, 22, '#a5d6a7');
     drawMenu(menuItems(), W / 2 - 150, 320, 300, 42, 50);
   } else if (state === 'result') {
     overlay(0.68);
     const R = resultInfo;
     text(R.title, W / 2, 125, 52, R.won ? '#ffcc4d' : '#ff6e6e');
     R.lines.forEach((ln, i) => text(ln, W / 2, 185 + i * 32, 23, i === 0 ? '#ffffff' : '#b3e5fc'));
+    if (rankLine()) text(rankLine(), W / 2, 70, 22, '#a5d6a7');
     drawMenu(menuItems(), W / 2 - 150, 330, 300, 42, 50);
   } else if (state === 'win') {
     overlay(0.6);
@@ -2875,6 +2879,7 @@ function renderScene() {
     text(t('winTitle'), W / 2, 125, 68, '#ffcc4d');
     text(t('winLine', charName()), W / 2, 180, 24);
     text(t('final') + ': ' + score + '     ' + t('best') + ': ' + highScore, W / 2, 215, 24, '#b3e5fc');
+    if (rankLine()) text(rankLine(), W / 2, 30, 20, '#a5d6a7');
     ctx.save(); ctx.translate(W / 2, 318); ctx.scale(1.9, 1.9);
     drawHero(0, 0, 1, 0, { kind: save.char, leaf: true, scarf: scarfCol() }); ctx.restore();
     drawCrystal(W / 2 + 40, 250, 12);
@@ -3130,7 +3135,9 @@ function shopBuy(s) {
 let menuSel = 0, menuFor = null;
 const cyc = (v, d, n) => (v + d + n) % n;
 function goState(s) { state = s; menuFor = null; }
-function menuBack() { SFX.tick(); if (state === 'gameover') openMap(); else if (state === 'cloud') goState('settings'); else goState('title'); }
+let accFrom = 'title';
+function menuBack() { SFX.tick(); if (state === 'gameover') openMap(); else if (state === 'account') goState(accFrom); else goState('title'); }
+function openAccount(from) { accFrom = from; goState('account'); authInit(); }
 function openMap() { goState('map'); paused = false; mapSel = Math.min(save.unlocked, LEVELS.length - 1); }
 function toggleLang() { setLang(lang === 'hi' ? 'en' : 'hi'); }
 
@@ -3160,9 +3167,8 @@ function menuItems() {
         left: () => { S.diff = cyc(S.diff, -1, 3); persist(); }, right: () => { S.diff = cyc(S.diff, 1, 3); persist(); } },
       { label: () => `${t('sLang')}     ◀  ${lang === 'hi' ? 'HINGLISH' : 'ENGLISH'}  ▶`, left: toggleLang, right: toggleLang },
       { label: () => `${t('sVib')}     ◀  ${S.vib ? t('on') : t('off')}  ▶`, left: vib, right: vib },
-      { label: () => `${t('sName')}:  ${save.lastName || t('noName')}`,
-        act: () => openTextBox(t('sName'), save.lastName, 12, v => { if (v !== null) { save.lastName = v.trim().slice(0, 12); persist(); } }) },
-      { label: t('sCloud'), act: () => goState('cloud') },
+      { label: () => `${t('sName')}:  ${myName()}`, act: renameMe },
+      { label: t('mAccount'), act: () => openAccount('settings') },
       { label: t('sStory'), act: () => startStory(INTRO, () => goState('settings')) },
       { label: t('back'), act: menuBack },
     ];
@@ -3181,18 +3187,26 @@ function menuItems() {
     { label: t('back'), act: menuBack },
   ];
   if (state === 'scores') {
-    const nb = BOARDS.length;
+    const nb = BOARDS.length, per = () => { scoreWeek = !scoreWeek; };
     return [
       { label: () => `◀   ${t('boards')[BOARDS[scoreBoard]]}   ▶`, left: () => { scoreBoard = cyc(scoreBoard, -1, nb); }, right: () => { scoreBoard = cyc(scoreBoard, 1, nb); } },
+      { label: () => BOARDS[scoreBoard] === 'daily' ? t('perToday') : `◀   ${scoreWeek ? t('perWeek') : t('perAll')}   ▶`, left: per, right: per },
       { label: () => scoreOnline ? t('srcOnline') : t('srcLocal'), act: () => { scoreOnline = !scoreOnline; } },
       { label: t('back'), act: menuBack },
     ];
   }
-  if (state === 'cloud') return [
-    { label: t('cloudUp'), act: cloudUpload },
-    { label: t('cloudDown'), act: cloudDownload },
-    { label: t('back'), act: menuBack },
-  ];
+  if (state === 'account') {
+    const k = accKind(), it = [{ label: () => `${t('sName')}:  ${myName()}   ✎`, act: renameMe }];
+    if (k === 'guest' || k === 'none') it.push(
+      { label: t('accGoogle'), act: () => loginWith('google') },
+      { label: t('accEmail'), act: loginEmail },
+      { label: t('accFacebook'), act: () => loginWith('facebook') });
+    else it.push(
+      { label: t('accSync'), act: () => { toast(t('working')); cloudPush().then(ok => toast(ok ? t('cloudOk') : t('cloudFail'), ok ? '#a5d6a7' : '#ff8a80')); } },
+      { label: t('accLogout'), act: logout });
+    it.push({ label: t('accOldCode'), act: cloudDownload }, { label: t('back'), act: menuBack });
+    return it;
+  }
   if (state === 'achievements' || state === 'help') return [{ label: t('back'), act: menuBack }];
   if (state === 'gameover') return [
     { label: t('retry'), act: () => startFrom(levelIndex) },
@@ -3421,33 +3435,45 @@ function drawAchievements() {
   drawMenu(menuItems(), W / 2 - 110, 478, 220, 42, 0, 18);
 }
 const BOARDS = ['adv', 'endless', 'rush', 'daily'];
-let scoreBoard = 0, scoreOnline = false;
+let scoreBoard = 0, scoreOnline = true, scoreWeek = false;
 function drawScores() {
-  const b = BOARDS[scoreBoard];
-  text(`${t('scoresTitle')}  -  ${t('boards')[b]}`, W / 2, 36, 28, '#ffcc4d');
-  let rows = save.tops[b] || [], msg = null;
+  const b = BOARDS[scoreBoard], on = scoreOnline && online();
+  text(`${on ? '🌍 ' : ''}${t('scoresTitle')}  -  ${t('boards')[b]}`, W / 2, 32, 28, '#ffcc4d');
+  let rows = save.tops[b] || [], msg = null, v = null;
   if (scoreOnline) {
     if (!online()) { rows = []; msg = t('offline'); }
     else {
-      const c = onlineCache[b];
-      if (!c) { onlineCache[b] = { st: 'loading', rows: [] }; fbTop(b).then(r => { onlineCache[b] = { st: 'ok', rows: r }; }).catch(() => { onlineCache[b] = { st: 'err', rows: [] }; }); }
-      rows = c ? c.rows : [];
-      if (!c || c.st === 'loading') msg = t('loading'); else if (c.st === 'err') msg = t('loadFail');
+      v = lbView(lbColl(b, scoreWeek ? 'week' : 'all'));
+      rows = v.rows;
+      if (v.st === 'err') msg = t('loadFail'); else if (v.st === 'loading' && !rows.length) msg = t('loading');
+      text(t('players', v.total), W / 2, 58, 14, '#b3e5fc');
     }
   }
-  if (!msg && !rows.length) msg = t('noScores');
-  if (msg) text(msg, W / 2, 200, 20, '#fff');
+  if (!msg && !rows.length) msg = scoreOnline ? t('noScoresOnline') : t('noScores');
+  if (msg) text(msg, W / 2, 190, 20, '#fff');
+  const myId = me && me.uid;
   rows.slice(0, 10).forEach((r, i) => {
-    const y = 78 + i * 31, c = ['#ffd54f', '#e0e0e0', '#ffab91'][i] || '#ffffff';
-    ctx.fillStyle = i % 2 ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.45)'; rr(170, y - 14, 620, 28, 8); ctx.fill();
-    text(`${i + 1}.`, 195, y, 17, c, 'left');
-    text(String(r.n), 245, y, 17, c, 'left');
-    text(String(r.s), 590, y, 17, c, 'right');
+    const y = 86 + i * 27, mine = on && r.id === myId, c = mine ? '#69f0ae' : ['#ffd54f', '#e0e0e0', '#ffab91'][i] || '#ffffff';
+    ctx.fillStyle = mine ? 'rgba(46,125,50,0.55)' : i % 2 ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.45)'; rr(150, y - 12, 660, 25, 8); ctx.fill();
+    text(i < 3 ? ['🥇', '🥈', '🥉'][i] : `${i + 1}.`, 182, y, 16, c);
+    if (on) drawCharIcon(r.c, 222, y);
+    text(String(r.n), on ? 240 : 215, y, 16, c, 'left');
+    text(String(r.s), 600, y, 16, c, 'right');
     const info = b === 'adv' ? (+r.w ? `${t('world')} ${r.w}` : '★ ' + t('win')) : b === 'daily' && r.w ? String(r.w).slice(6) + '/' + String(r.w).slice(4, 6) : '';
-    text(info, 625, y, 14, '#b3e5fc', 'left');
+    text(info, 635, y, 13, '#b3e5fc', 'left');
   });
-  if (!scoreOnline) text(t('localNote'), W / 2, 394, 13, '#cfd8dc');
-  drawMenu(menuItems(), W / 2 - 170, 408, 340, 36, 43, 17);
+  if (on && v && v.mine) {
+    const m = v.mine;
+    ctx.fillStyle = 'rgba(46,125,50,0.7)'; rr(150, 357, 660, 28, 8); ctx.fill();
+    text(t('youRank', m.rank, m.n, m.s), W / 2, 371, 16, '#ffffff');
+  } else if (on && v && v.st === 'ok') text(t('notRanked'), W / 2, 371, 15, '#ffe082');
+  else if (!scoreOnline) text(t('localNote'), W / 2, 371, 13, '#cfd8dc');
+  drawMenu(menuItems(), W / 2 - 170, 394, 340, 32, 37, 16);
+}
+function drawCharIcon(id, x, y) {
+  const col = { fox: '#ff7a33', bunny: '#f5f5f5', panda: '#212121', owl: '#a1887f' }[id] || '#ff7a33';
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
 }
 function drawModes() {
   text(t('mModes'), W / 2, 40, 32, '#ffcc4d');
@@ -3481,24 +3507,29 @@ function drawChars() {
   text(t('charDesc')[cur], 220, 450, 13, '#ffe082');
   drawMenu(items, 420, 110, 490, 50, 62, 19);
 }
-function drawCloud() {
-  text(t('cloudTitle'), W / 2, 50, 32, '#ffcc4d');
-  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(110, 90, 740, 120, 14); ctx.fill();
-  text(t('cloudInfo1'), W / 2, 122, 16, '#fff');
-  text(save.cloud ? t('cloudCode', save.cloud) : t('cloudNoCode'), W / 2, 160, 22, save.cloud ? '#ffd54f' : '#bdbdbd');
-  if (!online()) text(t('offline'), W / 2, 192, 14, '#ff8a80');
-  drawMenu(menuItems(), W / 2 - 200, 250, 400, 48, 60, 19);
+function drawAccount() {
+  text(t('accTitle'), W / 2, 40, 32, '#ffcc4d');
+  ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(110, 66, 740, 104, 14); ctx.fill();
+  const k = accKind();
+  text('👤 ' + myName(), W / 2, 94, 26, '#ffffff');
+  if (!online()) text(t('offline'), W / 2, 134, 15, '#ff8a80');
+  else if (authState === 'loading' || (authState === 'ready' && !me)) text(t('accWait'), W / 2, 134, 15, '#ffe082');
+  else if (authState === 'fail') text(t('accFailInit'), W / 2, 134, 15, '#ff8a80');
+  else if (k === 'guest') { text(t('accGuest'), W / 2, 128, 16, '#ffe082'); text(t('accGuest2'), W / 2, 152, 14, '#cfd8dc'); }
+  else { text(t('accVia', t('accKinds')[k], accEmail()), W / 2, 128, 16, '#a5d6a7'); text(t('accSafe'), W / 2, 152, 14, '#cfd8dc'); }
+  drawMenu(menuItems(), W / 2 - 220, 186, 440, 42, 50, 18);
 }
 const SUB_SCREENS = { settings: drawSettings, shop: drawShop, achievements: drawAchievements, scores: drawScores, help: drawHelp,
-                      modes: drawModes, chars: drawChars, cloud: drawCloud };
+                      modes: drawModes, chars: drawChars, account: drawAccount };
 
 
 // ---------- Naam / code likhne ka box ----------
 let textOpen = false, textCb = null;
 const nameBox = document.getElementById('namebox'), nameInput = document.getElementById('nb-input');
-function openTextBox(title, value, maxLen, cb) {
+function openTextBox(title, value, maxLen, cb, type = 'text') {
   if (!nameBox) { cb(null); return; }
   textOpen = true; textCb = cb;
+  nameInput.type = type; nameInput.autocomplete = type === 'password' ? 'current-password' : type === 'email' ? 'email' : 'off';
   document.getElementById('nb-title').textContent = title;
   document.getElementById('nb-ok').textContent = t('nameOk');
   document.getElementById('nb-skip').textContent = t('nameSkip');
@@ -3509,9 +3540,10 @@ function openTextBox(title, value, maxLen, cb) {
 function closeTextBox(keep) {
   if (!textOpen) return;
   textOpen = false; nameBox.classList.remove('show'); nameInput.blur();
+  const val = nameInput.value; nameInput.value = ''; nameInput.type = 'text';
   for (const k in keys) keys[k] = false;
   const cb = textCb; textCb = null;
-  if (cb) cb(keep ? (nameInput.value || '').replace(/\s+/g, ' ').trim() : null);
+  if (cb) cb(keep ? (val || '').replace(/\s+/g, ' ').trim() : null);
 }
 if (nameBox) {
   document.getElementById('nb-ok').addEventListener('click', () => closeTextBox(true));
@@ -3521,28 +3553,37 @@ if (nameBox) {
     else if (e.key === 'Escape') closeTextBox(false);
   });
 }
-// game khatam: local top 10 + online leaderboard (naam pehli baar hi poochte hain)
+// game khatam: local top 10 + duniya ka leaderboard (naam apne aap - random ya jo khiladi ne rakha)
 function endRun(board, won) {
   saveHighScore(); persist();
+  lastRank = null;
   if (score <= 0) return;
   const list = save.tops[board] || (save.tops[board] = []);
   const info = board === 'adv' ? (won ? 0 : levelIndex + 1) : board === 'daily' ? todayKey() : 0;
-  const qualifies = list.length < 10 || score > list[list.length - 1].s;
-  if (!qualifies && !online()) return;
-  const sc = score;
-  const submit = name => {
-    if (qualifies) { list.push({ n: name, s: sc, w: info, d: save.set.diff, c: save.char }); list.sort((a, b) => b.s - a.s); list.splice(10); toast(t('savedTop'), '#ffe082'); }
-    save.lastName = name; persist();
-    if (online()) fbSubmit(board, name, sc, String(info)).then(ok => { if (ok) { toast(t('sentOnline'), '#a5d6a7'); onlineCache[board] = null; } }).catch(() => {});
-  };
-  if (save.lastName) submit(save.lastName);
-  else openTextBox(t('nameTitle'), '', 12, v => submit((v || '').slice(0, 12) || charName()));
+  if (list.length < 10 || score > list[list.length - 1].s) {
+    list.push({ n: myName(), s: score, w: info, d: save.set.diff, c: save.char }); list.sort((a, b) => b.s - a.s); list.splice(10);
+    persist();
+  }
+  if (online() && me) {
+    lastRank = { board, st: 'loading' };
+    lbSubmit(board, score, String(info)).then(r => {
+      if (!r) { lastRank = null; return; }
+      lastRank = { board, st: 'ok', ...r };
+      toast(t('rankToast', r.rank, r.total), '#a5d6a7');
+    }).catch(() => { lastRank = null; });
+  }
+}
+function rankLine() {
+  if (!lastRank) return online() ? '' : '';
+  if (lastRank.st === 'loading') return t('rankWait');
+  return t('rankLine', lastRank.rank, lastRank.total);
 }
 
 
 // ---------- Score share (WhatsApp / phone ka share menu) ----------
 function shareScore() {
-  const url = location.href.split('#')[0].split('?')[0], msg = t('shareMsg', score);
+  const url = location.href.split('#')[0].split('?')[0];
+  const msg = t('shareMsg', score) + (lastRank && lastRank.st === 'ok' ? ' ' + t('shareRank', lastRank.rank) : '');
   track('share', 'Score share kiya');
   const wa = () => window.open('https://wa.me/?text=' + encodeURIComponent(msg + ' ' + url), '_blank');
   if (navigator.share) navigator.share({ title: GAME_TITLE, text: msg, url }).catch(e => { if (!e || e.name !== 'AbortError') wa(); });
@@ -3811,6 +3852,26 @@ Object.assign(STR.hi, {
               panda: 'Kaante wale dushmano pe bhi kood sakta hai', owl: 'Jump dabaye rakho to hamesha glide' },
   select: 'CHUNO', selected: 'CHUNA HUA ✓', newFriend: n => `${n} ab tumhara dost hai!`,
   sVib: 'Vibration', on: 'ON', off: 'OFF', sName: 'Tumhara naam', sCloud: 'CLOUD SAVE', noName: '(nahi)',
+  mAccount: 'ACCOUNT / LOGIN', accTitle: 'TUMHARA ACCOUNT', accLoginShort: 'LOGIN',
+  accGuest: 'Abhi tum mehmaan ho - login karo taaki score aur progress kabhi na khoye',
+  accGuest2: 'Login ke baad kisi bhi phone pe wahi account, wahi progress',
+  accVia: (k, e) => `${k} se login${e ? ':  ' + e : ''}`, accSafe: 'Progress apne aap online save hota rehta hai ✓',
+  accKinds: { google: 'Google', email: 'Email', facebook: 'Facebook' },
+  accGoogle: 'GOOGLE SE LOGIN', accEmail: 'EMAIL SE LOGIN', accFacebook: 'FACEBOOK SE LOGIN',
+  accSync: 'ABHI SAVE KARO (CLOUD)', accLogout: 'LOGOUT', accOldCode: 'PURANE CODE SE SAVE LAAO',
+  accWait: 'Online se jud rahe hain...', accFailInit: 'Online se nahi jud paaye - internet check karo',
+  accLinked: 'Login ho gaya! Ab progress safe hai', accWelcomeBack: n => `Wapas swagat hai, ${n}!`,
+  accNotEnabled: 'Ye login abhi chalu nahi hai', accOtherWay: 'Ye email kisi aur tareeke se juda hai - wahi use karo',
+  accPopup: 'Popup ruk gaya - browser mein popup allow karo', accDomain: 'Ye website login ke liye add nahi hai',
+  accFail: 'Login nahi hua', accEmailAsk: 'Apni email likho:', accPwAsk: 'Password likho (kam se kam 6 akshar):',
+  accBadEmail: 'Email sahi nahi lagi', accShortPw: 'Password kam se kam 6 akshar ka ho',
+  accReset: 'Password galat hai. Naya password banane ka link is email pe bhejein?', accResetSent: 'Email bhej diya - inbox dekho',
+  accLoggedOut: 'Logout ho gaya', accBadName: 'Naam mein sirf akshar aur number', accNameOk: n => `Naam badal gaya: ${n}`,
+  perAll: 'HAMESHA KE', perWeek: 'IS HAFTE KE', perToday: 'AAJ KE',
+  players: n => `${n} khiladi`, noScoresOnline: 'Abhi koi score nahi - pehle ban jao!',
+  youRank: (r, n, s) => `TUM:   #${r}   ${n}   ${s}`, notRanked: 'Tumhara score abhi yahan nahi - khelo aur list mein aao!',
+  rankToast: (r, n) => `Duniya mein rank #${r} (${n} mein se)!`, rankWait: 'Duniya ka rank aa raha hai...',
+  rankLine: (r, n) => `🌍 Duniya mein #${r}  (${n} khiladi)`, shareRank: r => `Duniya mein mera rank #${r} hai!`,
   cloudTitle: 'CLOUD SAVE', cloudInfo1: 'Progress online save karo, doosre phone pe code daal ke wapas lao',
   cloudUp: 'UPLOAD KARO (code banao)', cloudDown: 'DOWNLOAD KARO (code daalo)', cloudCode: c => `Tumhara code: ${c}`,
   cloudNoCode: 'Abhi koi code nahi bana', cloudOk: 'Save upload ho gaya!', cloudLoaded: 'Save wapas aa gaya!',
@@ -3845,6 +3906,26 @@ Object.assign(STR.en, {
               panda: 'Can stomp even spiky enemies', owl: 'Hold jump to glide any time' },
   select: 'SELECT', selected: 'SELECTED ✓', newFriend: n => `${n} joined your team!`,
   sVib: 'Vibration', on: 'ON', off: 'OFF', sName: 'Your name', sCloud: 'CLOUD SAVE', noName: '(none)',
+  mAccount: 'ACCOUNT / LOGIN', accTitle: 'YOUR ACCOUNT', accLoginShort: 'LOG IN',
+  accGuest: 'You are playing as a guest - log in so your scores and progress are never lost',
+  accGuest2: 'After logging in, the same account and progress on any phone',
+  accVia: (k, e) => `Logged in with ${k}${e ? ':  ' + e : ''}`, accSafe: 'Progress is saved online automatically ✓',
+  accKinds: { google: 'Google', email: 'Email', facebook: 'Facebook' },
+  accGoogle: 'LOG IN WITH GOOGLE', accEmail: 'LOG IN WITH EMAIL', accFacebook: 'LOG IN WITH FACEBOOK',
+  accSync: 'SAVE NOW (CLOUD)', accLogout: 'LOG OUT', accOldCode: 'RESTORE FROM OLD CODE',
+  accWait: 'Connecting...', accFailInit: 'Could not connect - check your internet',
+  accLinked: 'Logged in! Your progress is safe', accWelcomeBack: n => `Welcome back, ${n}!`,
+  accNotEnabled: 'This login is not enabled yet', accOtherWay: 'This email uses a different login method - use that one',
+  accPopup: 'Popup blocked - allow popups in your browser', accDomain: 'This website is not allowed for login yet',
+  accFail: 'Login failed', accEmailAsk: 'Enter your email:', accPwAsk: 'Enter a password (at least 6 characters):',
+  accBadEmail: 'That email does not look right', accShortPw: 'Password must be at least 6 characters',
+  accReset: 'Wrong password. Send a reset link to this email?', accResetSent: 'Email sent - check your inbox',
+  accLoggedOut: 'Logged out', accBadName: 'Use only letters and numbers', accNameOk: n => `Name changed: ${n}`,
+  perAll: 'ALL TIME', perWeek: 'THIS WEEK', perToday: 'TODAY',
+  players: n => `${n} players`, noScoresOnline: 'No scores yet - be the first!',
+  youRank: (r, n, s) => `YOU:   #${r}   ${n}   ${s}`, notRanked: 'You are not on this board yet - play and get in!',
+  rankToast: (r, n) => `World rank #${r} (of ${n})!`, rankWait: 'Getting your world rank...',
+  rankLine: (r, n) => `🌍 World rank #${r}  (${n} players)`, shareRank: r => `My world rank is #${r}!`,
   cloudTitle: 'CLOUD SAVE', cloudInfo1: 'Save your progress online and restore it on another phone with a code',
   cloudUp: 'UPLOAD (make a code)', cloudDown: 'DOWNLOAD (enter a code)', cloudCode: c => `Your code: ${c}`,
   cloudNoCode: 'No code yet', cloudOk: 'Save uploaded!', cloudLoaded: 'Save restored!',
@@ -3870,45 +3951,283 @@ ACH.push(
   { id: 'friend', name: { hi: 'Naya Dost', en: 'New Friend' }, desc: { hi: 'Naya kirdaar kholo', en: 'Unlock a new character' } },
 );
 
-// ---------- Online leaderboard + cloud save (Firebase Firestore) ----------
-// index.html mein FIREBASE_CONFIG bharna hoga - tab tak ye sab chupchaap band rehta hai
+// ---------- ONLINE: accounts (Firebase Auth) + duniya ka leaderboard + auto cloud save (Firestore) ----------
+// index.html mein FIREBASE_CONFIG bharna hoga - tab tak ye sab chupchaap band rehta hai.
+// Har khiladi pehle "mehmaan" (anonymous) account se shuru hota hai, random naam ke saath.
+// Google / Email / Facebook se login karne par wahi account pakka ho jaata hai (scores aur progress kabhi nahi khote).
 const FB = window.FIREBASE_CONFIG || null;
 const online = () => !!(FB && FB.projectId && FB.apiKey && !/APNA|APNI/.test(FB.projectId + FB.apiKey));
 const fbBase = () => `https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents`;
-const boardColl = b => b === 'daily' ? 'daily_' + todayKey() : 'scores_' + b;
-let onlineCache = {};
-async function fbSubmit(board, name, sc, info) {
-  if (!online() || sc <= 0) return false;
-  const body = { fields: { name: { stringValue: String(name).slice(0, 12) }, score: { integerValue: String(Math.floor(sc)) },
-    char: { stringValue: save.char }, info: { stringValue: String(info || '').slice(0, 20) }, ts: { timestampValue: new Date().toISOString() } } };
-  const r = await fetch(`${fbBase()}/${boardColl(board)}?key=${FB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  return r.ok;
+const FB_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+let fbAuth = null, me = null, authState = 'off'; // off | loading | ready | fail
+let lastRank = null; // { board, rank, total } - game khatam hone par dikhate hain
+
+// --- random naam: TezLomdi42, MastPanda7 ... ---
+const NAME_A = ['Tez', 'Mast', 'Sher', 'Turbo', 'Ninja', 'Super', 'Chatur', 'Jhakas', 'Rocket', 'Toofan', 'Cool', 'Lucky', 'Desi', 'Bindas'];
+const NAME_B = ['Lomdi', 'Panda', 'Ullu', 'Bhalu', 'Cheetah', 'Bandar', 'Tota', 'Bagh', 'Fox', 'Tiger', 'Hathi', 'Khargosh', 'Eagle', 'Wolf'];
+function randomName() {
+  for (let i = 0; i < 30; i++) {
+    const n = NAME_A[Math.floor(Math.random() * NAME_A.length)] + NAME_B[Math.floor(Math.random() * NAME_B.length)];
+    if (n.length <= 10) return n + Math.floor(10 + Math.random() * 90);
+  }
+  return 'Tikku' + Math.floor(1000 + Math.random() * 9000);
 }
-async function fbTop(board) {
-  const q = { structuredQuery: { from: [{ collectionId: boardColl(board) }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 10 } };
-  const r = await fetch(`${fbBase()}:runQuery?key=${FB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) });
-  if (!r.ok) throw new Error('fb ' + r.status);
-  const rows = await r.json();
-  return rows.filter(x => x.document).map(x => {
-    const f = x.document.fields;
-    return { n: f.name ? f.name.stringValue : '?', s: f.score ? +f.score.integerValue : 0, w: f.info ? f.info.stringValue : '' };
+const myName = () => save.lastName || (save.lastName = randomName());
+
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.async = true; s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
   });
 }
-function newCode() {
-  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', v = new Uint32Array(10);
-  (window.crypto || window.msCrypto).getRandomValues(v);
-  return Array.from(v, n => A[n % A.length]).join('');
+function authInit() {
+  if (!online() || authState === 'loading' || authState === 'ready') return;
+  authState = 'loading';
+  loadScript(FB_SDK + 'firebase-app-compat.js').then(() => loadScript(FB_SDK + 'firebase-auth-compat.js')).then(() => {
+    if (!firebase.apps.length) firebase.initializeApp({ apiKey: FB.apiKey, projectId: FB.projectId,
+      authDomain: FB.authDomain || FB.projectId + '.firebaseapp.com' });
+    fbAuth = firebase.auth();
+    fbAuth.onAuthStateChanged(u => {
+      me = u;
+      if (!u) { fbAuth.signInAnonymously().catch(() => { authState = 'fail'; }); return; }
+      authState = 'ready';
+      myName(); persist();
+    });
+  }).catch(() => { authState = 'fail'; });
 }
-function cloudUpload() {
+// account kis cheez se juda hai
+function accKind() {
+  if (!me) return 'none';
+  if (me.isAnonymous) return 'guest';
+  const p = (me.providerData || []).map(x => x.providerId);
+  return p.includes('google.com') ? 'google' : p.includes('facebook.com') ? 'facebook' : p.includes('password') ? 'email' : 'guest';
+}
+const accEmail = () => (me && (me.email || ((me.providerData || []).find(x => x.email) || {}).email)) || '';
+
+async function fbHeaders() {
+  const h = { 'Content-Type': 'application/json' };
+  if (me) { try { h.Authorization = 'Bearer ' + await me.getIdToken(); } catch (e) {} }
+  return h;
+}
+
+// --- leaderboard: har khiladi ki ek line (uska best score). lb_ = hamesha ka, lbw_ = is hafte ka, lbd_ = aaj ka challenge ---
+const weekKey = () => Math.floor((Date.now() / 864e5 + 3) / 7); // Somvar se shuru hone wala hafta
+const lbColl = (b, per) => b === 'daily' ? 'lbd_' + todayKey() : per === 'week' ? `lbw_${b}_${weekKey()}` : 'lb_' + b;
+let lbCache = {};
+const lbFields = (name, sc, info) => ({ name: { stringValue: String(name).slice(0, 14) }, score: { integerValue: String(Math.floor(sc)) },
+  char: { stringValue: String(save.char).slice(0, 10) }, info: { stringValue: String(info || '').slice(0, 20) },
+  ts: { timestampValue: new Date().toISOString() } });
+const rowOf = d => {
+  const f = d.fields || {};
+  return { n: f.name ? f.name.stringValue : '?', s: f.score ? +f.score.integerValue : 0, w: f.info ? f.info.stringValue : '',
+           c: f.char ? f.char.stringValue : 'fox', id: d.name.split('/').pop() };
+};
+async function lbGetMine(coll) {
+  if (!me) return null;
+  const r = await fetch(`${fbBase()}/${coll}/${me.uid}?key=${FB.apiKey}`, { headers: await fbHeaders() });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('fb ' + r.status);
+  return rowOf(await r.json());
+}
+async function lbCount(coll, above) {
+  const sq = { from: [{ collectionId: coll }] };
+  if (above != null) sq.where = { fieldFilter: { field: { fieldPath: 'score' }, op: 'GREATER_THAN', value: { integerValue: String(above) } } };
+  const r = await fetch(`${fbBase()}:runAggregationQuery?key=${FB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: sq, aggregations: [{ alias: 'n', count: {} }] } }) });
+  if (!r.ok) throw new Error('fb ' + r.status);
+  const j = await r.json();
+  return +(((j[0] || {}).result || {}).aggregateFields || {}).n.integerValue || 0;
+}
+async function lbTop(coll, n = 10) {
+  const q = { structuredQuery: { from: [{ collectionId: coll }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: n } };
+  const r = await fetch(`${fbBase()}:runQuery?key=${FB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) });
+  if (!r.ok) throw new Error('fb ' + r.status);
+  return (await r.json()).filter(x => x.document).map(x => rowOf(x.document));
+}
+// score bhejo - sirf tab likhte hain jab pichhle best se zyada ho. Wapas: { rank, total, best }
+async function lbSubmit(board, sc, info) {
+  if (!online() || !me || sc <= 0) return null;
+  const colls = board === 'daily' ? [lbColl('daily')] : [lbColl(board, 'all'), lbColl(board, 'week')];
+  const h = await fbHeaders();
+  let best = sc;
+  for (const c of colls) {
+    let old = null;
+    try { old = await lbGetMine(c); } catch (e) {}
+    if (c === colls[0] && old) best = Math.max(best, old.s);
+    if (!old || sc > old.s)
+      await fetch(`${fbBase()}/${c}/${me.uid}?key=${FB.apiKey}`, { method: 'PATCH', headers: h, body: JSON.stringify({ fields: lbFields(myName(), sc, info) }) });
+    lbCache[c] = null;
+  }
+  const [above, total] = await Promise.all([lbCount(colls[0], best), lbCount(colls[0])]);
+  return { rank: above + 1, total, best };
+}
+// naam badla to purani leaderboard lines mein bhi badlo
+async function lbRename() {
+  if (!online() || !me) return;
+  const h = await fbHeaders();
+  const colls = [lbColl('daily')];
+  for (const b of ['adv', 'endless', 'rush']) colls.push(lbColl(b, 'all'), lbColl(b, 'week'));
+  for (const c of colls) {
+    try {
+      const m = await lbGetMine(c);
+      if (m && m.n !== myName()) await fetch(`${fbBase()}/${c}/${me.uid}?key=${FB.apiKey}`, { method: 'PATCH', headers: h, body: JSON.stringify({ fields: lbFields(myName(), m.s, m.w) }) });
+      lbCache[c] = null;
+    } catch (e) {}
+  }
+}
+// scores screen ke liye: top 10 + mera rank + kitne khiladi. 30 second purana ho to dobara laao
+function lbView(coll) {
+  const c = lbCache[coll];
+  if (c && (c.st === 'loading' || performance.now() - c.at < 30000)) return c;
+  const v = { st: 'loading', rows: c ? c.rows : [], mine: c ? c.mine : null, total: c ? c.total : 0, at: performance.now() };
+  lbCache[coll] = v;
+  Promise.all([lbTop(coll), lbCount(coll), lbGetMine(coll).catch(() => null)]).then(async ([rows, total, mine]) => {
+    let rank = 0;
+    if (mine) { const i = rows.findIndex(r => r.id === mine.id); rank = i >= 0 ? i + 1 : (await lbCount(coll, mine.s)) + 1; }
+    lbCache[coll] = { st: 'ok', rows, total, mine: mine ? { ...mine, rank } : null, at: performance.now() };
+  }).catch(() => { lbCache[coll] = { st: 'err', rows: [], total: 0, mine: null, at: performance.now() }; });
+  return v;
+}
+
+// --- cloud save: account se juda (saves2/<uid>). Login wale khiladi ka progress apne aap online save hota hai ---
+let syncTimer = null, syncBusy = false;
+async function cloudPush() {
+  if (!online() || !me || syncBusy) return false;
+  syncBusy = true;
+  try {
+    const r = await fetch(`${fbBase()}/saves2/${me.uid}?key=${FB.apiKey}`, { method: 'PATCH', headers: await fbHeaders(),
+      body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(save) }, ts: { timestampValue: new Date().toISOString() } } }) });
+    return r.ok;
+  } catch (e) { return false; } finally { syncBusy = false; }
+}
+async function cloudPull() {
+  if (!online() || !me) return null;
+  const r = await fetch(`${fbBase()}/saves2/${me.uid}?key=${FB.apiKey}`, { headers: await fbHeaders() });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('fb ' + r.status);
+  const d = await r.json();
+  return JSON.parse(d.fields.data.stringValue);
+}
+function scheduleSync() {
+  if (!me || me.isAnonymous || syncTimer) return;
+  syncTimer = setTimeout(() => { syncTimer = null; cloudPush(); }, 15000);
+}
+{ const basePersist = persist; persist = function () { basePersist(); scheduleSync(); }; }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && me && !me.isAnonymous) { clearTimeout(syncTimer); syncTimer = null; cloudPush(); }
+});
+// do save milao - jo zyada aage hai wo jeete (kuch bhi nahi khota)
+function mergeSave(r) {
+  if (!r || typeof r !== 'object') return;
+  const mx = (a, b) => Math.max(+a || 0, +b || 0), uni = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+  save.unlocked = mx(save.unlocked, r.unlocked);
+  save.wallet = mx(save.wallet, r.wallet);
+  const n = Math.max(save.stars.length, (r.stars || []).length);
+  for (let i = 0; i < n; i++) save.stars[i] = mx(save.stars[i], (r.stars || [])[i]);
+  save.owned = uni(save.owned, r.owned); save.chars = uni(save.chars, r.chars);
+  save.ach = Object.assign({}, r.ach || {}, save.ach);
+  for (const k in r.stats || {}) save.stats[k] = mx(save.stats[k], r.stats[k]);
+  for (const k in r.best || {}) save.best[k] = mx(save.best[k], r.best[k]);
+  for (const k in r.times || {}) save.times[k] = save.times[k] ? Math.min(save.times[k], r.times[k]) : r.times[k];
+  for (const b in r.tops || {}) {
+    const all = [...(save.tops[b] || []), ...r.tops[b]].sort((x, y) => y.s - x.s), seen = new Set();
+    save.tops[b] = all.filter(x => { const k = x.n + '|' + x.s; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10);
+  }
+  if (r.daily && (r.daily.date > save.daily.date || (r.daily.date === save.daily.date && r.daily.streak > save.daily.streak))) save.daily = r.daily;
+  save.story = save.story || !!r.story;
+  if (!save.custom && r.custom) save.custom = r.custom;
+  if (r.lastName) save.lastName = r.lastName;
+  if (r.char && save.chars.includes(r.char)) save.char = r.char;
+  if (r.scarf && save.owned.includes(r.scarf)) save.scarf = r.scarf;
+}
+// login ke baad: purane account pe aaye to uska save laao + milao, phir upload karo
+async function afterLogin(switched) {
+  me = fbAuth.currentUser;
+  try {
+    const r = await cloudPull();
+    if (r) mergeSave(r);
+    persist(); await cloudPush();
+    toast(switched && r ? t('accWelcomeBack', myName()) : t('accLinked'), '#a5d6a7');
+  } catch (e) { toast(t('accLinked'), '#a5d6a7'); }
+  lbCache = {}; lbRename();
+  track('login-' + accKind(), 'Login: ' + accKind());
+}
+function authErr(e) {
+  const c = (e && e.code) || '';
+  if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
+  if (c === 'auth/operation-not-allowed') toast(t('accNotEnabled'), '#ffcc80');
+  else if (c === 'auth/account-exists-with-different-credential' || c === 'auth/email-already-in-use') toast(t('accOtherWay'), '#ffcc80');
+  else if (c === 'auth/popup-blocked') toast(t('accPopup'), '#ffcc80');
+  else if (c === 'auth/unauthorized-domain') toast(t('accDomain'), '#ffcc80');
+  else if (c === 'auth/network-request-failed') toast(t('cloudFail'), '#ff8a80');
+  else toast(t('accFail') + (c ? ' (' + c.replace('auth/', '') + ')' : ''), '#ff8a80');
+}
+async function loginWith(kind) {
   if (!online()) { toast(t('offline'), '#ffcc80'); return; }
-  if (!save.cloud) { save.cloud = newCode(); persist(); }
-  toast(t('working'));
-  const data = JSON.stringify(save);
-  fetch(`${fbBase()}/saves/${save.cloud}?key=${FB.apiKey}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields: { data: { stringValue: data }, ts: { timestampValue: new Date().toISOString() } } }) })
-    .then(r => { if (!r.ok) throw new Error(r.status); toast(t('cloudOk'), '#a5d6a7'); track('cloud-up', 'Cloud save upload'); })
-    .catch(() => toast(t('cloudFail'), '#ff8a80'));
+  if (!fbAuth || !me) { authInit(); toast(t('accWait'), '#ffcc80'); return; }
+  const prov = kind === 'google' ? new firebase.auth.GoogleAuthProvider() : new firebase.auth.FacebookAuthProvider();
+  if (kind === 'google') prov.setCustomParameters({ prompt: 'select_account' });
+  try {
+    if (me.isAnonymous) await me.linkWithPopup(prov); else await fbAuth.signInWithPopup(prov);
+    await afterLogin(false);
+  } catch (e) {
+    if (e && e.code === 'auth/credential-already-in-use' && e.credential) {
+      try { await fbAuth.signInWithCredential(e.credential); await afterLogin(true); } catch (e2) { authErr(e2); }
+    } else authErr(e);
+  }
 }
+function loginEmail() {
+  if (!online()) { toast(t('offline'), '#ffcc80'); return; }
+  if (!fbAuth || !me) { authInit(); toast(t('accWait'), '#ffcc80'); return; }
+  openTextBox(t('accEmailAsk'), '', 80, email => {
+    if (!email) return;
+    if (!/^\S+@\S+\.\S+$/.test(email)) { toast(t('accBadEmail'), '#ff8a80'); return; }
+    openTextBox(t('accPwAsk'), '', 40, async pw => {
+      if (!pw) return;
+      if (pw.length < 6) { toast(t('accShortPw'), '#ff8a80'); return; }
+      toast(t('working'));
+      try {
+        if (me.isAnonymous) await me.linkWithCredential(firebase.auth.EmailAuthProvider.credential(email, pw));
+        else await fbAuth.createUserWithEmailAndPassword(email, pw);
+        await afterLogin(false);
+      } catch (e) {
+        const c = (e && e.code) || '';
+        if (c === 'auth/email-already-in-use' || c === 'auth/credential-already-in-use') {
+          try { await fbAuth.signInWithEmailAndPassword(email, pw); await afterLogin(true); }
+          catch (e2) {
+            if (e2 && /wrong-password|invalid-credential|invalid-login/.test(e2.code || '')) askReset(email);
+            else authErr(e2);
+          }
+        } else if (c === 'auth/weak-password') toast(t('accShortPw'), '#ff8a80');
+        else if (c === 'auth/invalid-email') toast(t('accBadEmail'), '#ff8a80');
+        else authErr(e);
+      }
+    }, 'password');
+  }, 'email');
+}
+function askReset(email) {
+  openTextBox(t('accReset'), email, 80, v => {
+    if (!v) return;
+    fbAuth.sendPasswordResetEmail(v).then(() => toast(t('accResetSent'), '#a5d6a7')).catch(authErr);
+  }, 'email');
+}
+async function logout() {
+  if (!fbAuth) return;
+  await cloudPush();
+  await fbAuth.signOut();
+  save.lastName = randomName(); persist(); lbCache = {};
+  toast(t('accLoggedOut'), '#ffe082');
+}
+function renameMe() {
+  openTextBox(t('sName'), myName(), 12, v => {
+    if (v === null) return;
+    v = v.replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 12);
+    if (!v) { toast(t('accBadName'), '#ff8a80'); return; }
+    save.lastName = v; persist(); lbRename(); toast(t('accNameOk', v), '#a5d6a7');
+  });
+}
+
+// --- purana "code" wala cloud save (pehle ke khiladiyon ke liye, sirf wapas laane ke liye) ---
 function cloudDownload() {
   if (!online()) { toast(t('offline'), '#ffcc80'); return; }
   openTextBox(t('cloudAsk'), '', 12, code => {
@@ -3917,12 +4236,8 @@ function cloudDownload() {
     if (code.length < 10) { toast(t('cloudFail'), '#ff8a80'); return; }
     toast(t('working'));
     fetch(`${fbBase()}/saves/${code}?key=${FB.apiKey}`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(doc => {
-      const s = JSON.parse(doc.fields.data.stringValue);
-      for (const k in save) if (k in s && s[k] !== null) {
-        const d = save[k];
-        if (d && typeof d === 'object' && !Array.isArray(d)) Object.assign(d, s[k]); else save[k] = s[k];
-      }
-      save.cloud = code; persist();
+      mergeSave(JSON.parse(doc.fields.data.stringValue));
+      persist(); cloudPush();
       toast(t('cloudLoaded'), '#a5d6a7'); track('cloud-down', 'Cloud save download');
     }).catch(() => toast(t('cloudFail'), '#ff8a80'));
   });
@@ -4118,3 +4433,6 @@ function loop(now) {
 }
 loadLevel(0);
 requestAnimationFrame(loop);
+
+// online (account + leaderboard) shuru karo - net na ho to game waise hi chalta hai
+authInit();
