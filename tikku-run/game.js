@@ -987,7 +987,7 @@ const save = { unlocked: 0, stars: [], wallet: 0, owned: ['green'], scarf: 'gree
   stats: { gems: 0, kills: 0, fireKills: 0 }, set: { music: 8, sfx: 8, diff: 1, vib: true }, story: false,
   top: [], tops: { adv: [], endless: [], rush: [], daily: [] }, best: { endless: 0, rush: 0 }, times: {},
   daily: { date: '', best: 0, streak: 0, last: '' }, custom: null, cloud: '', lastName: '', story2: false,
-  story3: false, ads: { day: 0, gems: 0 }, refBy: '', refDone: false, refClaimed: 0, champWk: 0, login: { day: 0, streak: 0, total: 0 } };
+  story3: false, ads: { day: 0, gems: 0 }, grantClaimed: 0, refBy: '', refDone: false, refClaimed: 0, champWk: 0, login: { day: 0, streak: 0, total: 0 } };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
   if (s && typeof s === 'object') for (const k in save) if (k in s && s[k] !== null) {
@@ -4887,6 +4887,7 @@ function mergeSave(r) {
   if (r.daily && (r.daily.date > save.daily.date || (r.daily.date === save.daily.date && r.daily.streak > save.daily.streak))) save.daily = r.daily;
   save.story = save.story || !!r.story; save.story2 = save.story2 || !!r.story2; save.story3 = save.story3 || !!r.story3;
   save.refClaimed = mx(save.refClaimed, r.refClaimed); save.refDone = save.refDone || !!r.refDone; save.champWk = mx(save.champWk, r.champWk);
+  save.grantClaimed = mx(save.grantClaimed, r.grantClaimed);
   if (r.login && (+r.login.day || 0) > (+save.login.day || 0)) save.login = Object.assign({}, save.login, r.login, { total: mx(save.login.total, r.login.total) });
   if (!save.refBy && r.refBy) save.refBy = r.refBy;
   if (!save.custom && r.custom) save.custom = r.custom;
@@ -5463,7 +5464,7 @@ Object.assign(STR.en, {
 // ---------- ADS: "ad dekho, inaam lo" (sirf jab khiladi khud dabaye) + gems se extra jaan ----------
 // index.html mein ADS_CONFIG.provider: 'none' | 'adsense' | 'crazygames'. Link mein ?adtest=1 = nakli test ad.
 const ADS_CFG = window.ADS_CONFIG || { provider: 'none' };
-const AD_GEMS = 50, AD_GEMS_DAY = 5, CONT_GEMS = 100, LIFE_GEMS = 60, LIFE_MAX = 2;
+const AD_GEMS = 50, AD_GEMS_DAY = 5, CONT_GEMS = 500, LIFE_GEMS = 500, LIFE_MAX = 2, ADS_PER_LIFE = 5;
 let adTest = false, adReady = false, adBusy = false, adFake = null;
 try {
   if (/[?&]adtest=1/.test(location.search)) sessionStorage.setItem('adtest', '1');
@@ -5531,19 +5532,26 @@ function adGems() {
 }
 const adGemsLabel = () => t('adGemsBtn', AD_GEMS, Math.max(0, adDayLeft()), AD_GEMS_DAY);
 
-// --- 2) game over: continue (ek baar ad se, ya gems se - har baar mehenga) ---
-let runCont = { ad: false, paid: 0 };
-{ const baseReset = resetRun; resetRun = function (n) { baseReset(n); runCont = { ad: false, paid: 0 }; }; }
-const contPrice = () => CONT_GEMS * (runCont.paid + 1);
+// --- 2) game over: jaan wapas - 5 ad dekho, ya 500 gems do ---
+let runCont = { adN: 0, paid: 0 };
+{ const baseReset = resetRun; resetRun = function (n) { baseReset(n); runCont = { adN: 0, paid: 0 }; }; }
+const contPrice = () => CONT_GEMS;
 function continueRun(how) {
-  if (how === 'ad') runCont.ad = true; else runCont.paid++;
+  if (how === 'ad') runCont.adN = 0; else runCont.paid++;
   lives = 1; newHigh = false;
   loadLevel(levelIndex, {}, curDef); state = 'ready'; stateTimer = 0; menuFor = null;
   SFX.life(); toast(t('contGo'), '#a5d6a7');
 }
+function contAd() {
+  showRewarded('life', () => {
+    runCont.adN++;
+    if (runCont.adN >= ADS_PER_LIFE) { track('cont-ads', '5 ad se jaan'); continueRun('ad'); }
+    else { SFX.gem(); toast(t('adLifeStep', runCont.adN, ADS_PER_LIFE), '#b3e5fc'); }
+  });
+}
 function contGems() {
   const p = contPrice();
-  if (save.wallet < p) { toast(t('noGems'), '#ff8a80'); SFX.bump(); return; }
+  if (save.wallet < p) { toast(t('noGemsBuy'), '#ff8a80'); SFX.bump(); openGemStore(); return; }
   save.wallet -= p; persist(); track('cont-gems', 'Gems se continue'); continueRun('gems');
 }
 
@@ -5557,7 +5565,7 @@ let boostNext = { shield: false, lives: 0 };
 }; }
 function buyLife() {
   if (boostNext.lives >= LIFE_MAX) { toast(t('lifeMax', LIFE_MAX), '#ffcc80'); return; }
-  if (save.wallet < LIFE_GEMS) { toast(t('noGems'), '#ff8a80'); SFX.bump(); return; }
+  if (save.wallet < LIFE_GEMS) { toast(t('noGemsBuy'), '#ff8a80'); SFX.bump(); openGemStore(); return; }
   save.wallet -= LIFE_GEMS; boostNext.lives++; persist(); SFX.life(); track('buy-life', 'Gems se jaan kharidi');
   toast(t('lifeGot', boostNext.lives), '#a5d6a7');
 }
@@ -5583,28 +5591,127 @@ function drawMapBoosts() {
     const it = baseItems();
     if (state === 'gameover' && (gameMode === 'adv' || gameMode === 'duo')) {
       const extra = [];
-      if (adsOn() && !runCont.ad) extra.push({ label: t('contAd'), act: () => showRewarded('continue', () => continueRun('ad')) });
+      if (adsOn()) extra.push({ label: () => t('contAd', runCont.adN, ADS_PER_LIFE), act: contAd });
       extra.push({ label: () => t('contGemsBtn', contPrice(), save.wallet), act: contGems });
       return [...extra, ...it];
     }
-    if (state === 'shop' && adsOn()) return [{ label: adGemsLabel, act: adGems }, ...it];
+    if (state === 'shop') return [{ label: t('storeBtn'), act: openGemStore }, ...it];
     return it;
   };
 }
-// title screen par chhota "free gems" button
+// title screen par chhota "gems kharido" button
 { const baseBanner = drawChampBanner; drawChampBanner = function () {
   baseBanner();
-  if (!adsOn() || state !== 'title') return;
-  const left = adDayLeft() > 0;
-  drawButton(left ? t('adGemsShort', AD_GEMS) : t('adGemsShortDone'), 14, 78, 200, 30, false, () => { SFX.tick(); adGems(); }, 14);
+  if (state !== 'title') return;
+  drawButton(t('storeShort', save.wallet), 14, 78, 200, 30, false, () => { SFX.tick(); openGemStore(); }, 14);
 }; }
+
+// --- 4) GEMS KHARIDO: ad se (free) ya asli paise se (UPI / payment link) ---
+// Asli paise: khiladi pay karta hai, payment note mein uska Player ID jaata hai. Harsh Firebase console mein
+// grants/<Player ID> document mein "gems" (ab tak ke kul kharide gems) likhta hai. Game wo gems khud de deta hai.
+const PAY = window.PAY_CONFIG || {};
+const GEM_PACKS = [{ id: 'p10', rs: 10, gems: 500 }, { id: 'p49', rs: 49, gems: 3000, tag: '+20%' }, { id: 'p99', rs: 99, gems: 7000, tag: 'BEST' }];
+const payOn = () => !!(PAY.upi || PAY.link);
+let storeFrom = 'title';
+function openGemStore() {
+  if (state !== 'gemstore') storeFrom = state;
+  authInit(); goState('gemstore'); grantCheck(10000);
+  track('store-open', 'Gems store khola');
+}
+function storeBack() { SFX.tick(); if (storeFrom === 'map') openMap(); else goState(storeFrom || 'title'); }
+function copyText(s, okMsg) {
+  const ok = () => toast(okMsg, '#a5d6a7');
+  if (navigator.clipboard) navigator.clipboard.writeText(s).then(ok, () => toast(s, '#b3e5fc')); else toast(s, '#b3e5fc');
+}
+function buyPack(pk) {
+  if (!payOn()) { toast(t('paySoon'), '#ffcc80'); SFX.bump(); return; }
+  if (!online() || !me) { toast(t('refOffline'), '#ffcc80'); authInit(); return; }
+  const note = `TikkuRun ${pk.gems} ${me.uid}`;
+  track('pay-' + pk.id, 'Kharidne gaya: Rs ' + pk.rs);
+  copyText(me.uid, t('payIdCopied'));
+  if (PAY.upi && touchMode) location.href = `upi://pay?pa=${encodeURIComponent(PAY.upi)}&pn=${encodeURIComponent(PAY.name || 'Tikku Run')}&am=${pk.rs}&cu=INR&tn=${encodeURIComponent(note)}`;
+  else if (PAY.link) window.open(PAY.link, '_blank');
+  else toast(t('payUpiPhone', PAY.upi), '#ffcc80');
+}
+// kharide hue gems: grants/<uid>.gems = ab tak ke kul. Jitne naye hain utne wallet mein
+let grantBusy = false, grantAt = -1e9;
+async function grantCheck(minGap = 60000, loud = false) {
+  if (!online() || !me || grantBusy || performance.now() - grantAt < minGap) return;
+  grantBusy = true; grantAt = performance.now();
+  try {
+    const r = await fetch(`${fbBase()}/grants/${me.uid}?key=${FB.apiKey}`, { headers: await fbHeaders() });
+    let total = 0;
+    if (r.ok) { const f = ((await r.json()).fields || {}).gems || {}; total = Math.floor(+(f.integerValue || f.doubleValue || 0)); }
+    const nw = total - (save.grantClaimed || 0);
+    if (nw > 0) {
+      save.wallet += nw; save.grantClaimed = total; persist(); SFX.power();
+      toast(t('payGot', nw), '#a5d6a7'); track('pay-got', 'Kharide gems mile');
+    } else if (loud) toast(t('payNone'), '#ffcc80');
+  } catch (e) { if (loud) toast(t('loadFail'), '#ff8a80'); } finally { grantBusy = false; }
+}
+setInterval(() => { if (me && (state === 'title' || state === 'gemstore' || state === 'map')) grantCheck(); }, 15000);
+function drawGemStore() {
+  text(t('storeTitle'), W / 2, 40, 32, '#ffcc4d');
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(W - 200, 18, 180, 42, 12); ctx.fill();
+  drawGemShape(W - 172, 39, 12); text(String(save.wallet), W - 150, 39, 22, '#b3e5fc', 'left');
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(34, 80, 410, 400, 18); ctx.fill();
+  for (let i = 0; i < 3; i++) drawGemShape(170 + i * 50, 132 - (i === 1 ? 10 : 0), 22 + (i === 1 ? 6 : 0));
+  text(t('storeWhat'), 239, 190, 16, '#ffffff');
+  [t('payHow1'), t('payHow2'), t('payHow3')].forEach((s, i) => text(s, 56, 232 + i * 30, 14, '#e0e0e0', 'left'));
+  text(t('payIdLabel'), 56, 340, 13, '#b3e5fc', 'left');
+  text(me ? me.uid : t('accWait'), 56, 362, 13, '#ffe082', 'left');
+  text(t('payKids'), 239, 410, 13, '#ffab91');
+  if (!payOn()) text(t('paySoonNote'), 239, 446, 13, '#ffcc80');
+  drawMenu(menuItems(), 470, 86, 456, 42, 50, 16);
+}
+SUB_SCREENS.gemstore = drawGemStore;
+MENU_STATES.add('gemstore');
+{
+  const baseItems = menuItems;
+  menuItems = function () {
+    if (state !== 'gemstore') return baseItems();
+    const it = [];
+    if (adsOn()) it.push({ label: adGemsLabel, act: adGems });
+    for (const pk of GEM_PACKS) it.push({ label: () => t('packLabel', pk.rs, pk.gems, pk.tag, payOn()), act: () => buyPack(pk) });
+    it.push({ label: t('payCheck'), act: () => { toast(t('working')); grantCheck(0, true); } });
+    it.push({ label: t('payCopy'), act: () => { if (me) copyText(me.uid, t('payIdCopied')); else toast(t('accWait'), '#ffcc80'); } });
+    it.push({ label: t('back'), act: storeBack });
+    return it;
+  };
+}
+Object.assign(STR.hi, {
+  storeShort: w => `💎 ${w}  ·  GEMS KHARIDO`, storeBtn: '💎  GEMS KHARIDO (ad ya ₹)', storeTitle: '💎 GEMS KHARIDO',
+  storeWhat: '500 💎 = 1 extra jaan · scarf · kirdaar',
+  payHow1: '1. Pack chuno aur UPI se pay karo', payHow2: '2. Payment note mein tumhara Player ID jaata hai',
+  payHow3: '3. 24 ghante ke andar gems khud aa jaate hain', payIdLabel: 'Tumhara Player ID:',
+  payKids: 'Bachche ho? Mummy-papa se poochh ke hi kharido 🙏', paySoonNote: 'Asli paise se kharidna jald shuru hoga',
+  packLabel: (rs, g, tag, on) => `₹${rs}  →  ${g.toLocaleString('en-IN')} 💎${tag ? '   ' + tag : ''}${on ? '' : '   (jald)'}`,
+  payCheck: '🔄  KHARIDE GEMS CHECK KARO', payCopy: '📋  PLAYER ID COPY KARO', payIdCopied: 'Player ID copy ho gaya - payment note mein paste karna',
+  paySoon: 'Asli paise se kharidna jald shuru hoga - abhi ad se gems lo!', payUpiPhone: u => `Phone se ${u} par UPI karo, note mein Player ID daalo`,
+  payGot: n => `🎉 Tumhare kharide ${n} gems aa gaye! Dhanyavaad ❤️`, payNone: 'Abhi koi naye kharide gems nahi aaye',
+  noGemsBuy: 'Gems kam hain - ad dekh ke ya kharid ke lo!', adLifeStep: (n, m) => `Ad ${n}/${m} poora! ${m - n} aur dekho to jaan milegi`,
+  contAd: (n, m) => `📺  ${m} AD DEKHO: 1 JAAN WAPAS   (${n}/${m})`,
+});
+Object.assign(STR.en, {
+  storeShort: w => `💎 ${w}  ·  GET GEMS`, storeBtn: '💎  GET GEMS (ads or ₹)', storeTitle: '💎 GET GEMS',
+  storeWhat: '500 💎 = 1 extra life · scarves · characters',
+  payHow1: '1. Pick a pack and pay with UPI', payHow2: '2. Your Player ID goes in the payment note',
+  payHow3: '3. Gems arrive automatically within 24 hours', payIdLabel: 'Your Player ID:',
+  payKids: 'Under 18? Please ask a parent before buying 🙏', paySoonNote: 'Buying with real money is coming soon',
+  packLabel: (rs, g, tag, on) => `₹${rs}  →  ${g.toLocaleString('en-IN')} 💎${tag ? '   ' + tag : ''}${on ? '' : '   (soon)'}`,
+  payCheck: '🔄  CHECK MY PURCHASES', payCopy: '📋  COPY PLAYER ID', payIdCopied: 'Player ID copied - paste it in the payment note',
+  paySoon: 'Real-money purchases are coming soon - get gems from ads for now!', payUpiPhone: u => `Pay ${u} by UPI from your phone, with your Player ID in the note`,
+  payGot: n => `🎉 Your ${n} purchased gems have arrived! Thank you ❤️`, payNone: 'No new purchased gems yet',
+  noGemsBuy: 'Not enough gems - watch ads or buy some!', adLifeStep: (n, m) => `Ad ${n}/${m} done! Watch ${m - n} more for a life`,
+  contAd: (n, m) => `📺  WATCH ${m} ADS: GET 1 LIFE BACK   (${n}/${m})`,
+});
 
 Object.assign(STR.hi, {
   adNone: 'Abhi ad nahi mila - thodi der baad try karo', adSkipped: 'Ad beech mein band kiya - inaam nahi mila',
   adTestNote: 'Test ad - yahan asli ad aayega', adGemsBtn: (g, l, m) => `📺  AD DEKHO: +${g} 💎   (aaj ${l}/${m} baaki)`,
   adGemsGot: g => `+${g} gems mil gaye! 🎉`, adGemsDone: 'Aaj ke free gems khatam - kal phir aana!',
   adGemsShort: g => `📺 Free +${g} 💎`, adGemsShortDone: '📺 Kal phir free gems',
-  contAd: '📺  AD DEKHO: 1 JAAN WAPAS', contGemsBtn: (p, w) => `💎  ${p} GEMS: 1 JAAN WAPAS   (tumhare: ${w})`,
+  contGemsBtn: (p, w) => `💎  ${p} GEMS: 1 JAAN WAPAS   (tumhare: ${w})`,
   contGo: 'Wapas aa gaye! Ek jaan ke saath ❤️',
   shieldAd: '📺 Shield se shuru', shieldOk: '🛡️ Shield taiyaar ✓', shieldGot: 'Agla level shield ke saath shuru hoga! 🛡️',
   lifeBtn: g => `❤️ +1 jaan: ${g} 💎`, lifeGot: n => `Agle game mein +${n} jaan! ❤️`, lifeMax: n => `Ek game mein max ${n} extra jaan`,
@@ -5615,7 +5722,7 @@ Object.assign(STR.en, {
   adTestNote: 'Test ad - a real ad will play here', adGemsBtn: (g, l, m) => `📺  WATCH AD: +${g} 💎   (${l}/${m} left today)`,
   adGemsGot: g => `+${g} gems! 🎉`, adGemsDone: 'No more free gems today - come back tomorrow!',
   adGemsShort: g => `📺 Free +${g} 💎`, adGemsShortDone: '📺 More free gems tomorrow',
-  contAd: '📺  WATCH AD: GET 1 LIFE BACK', contGemsBtn: (p, w) => `💎  ${p} GEMS: GET 1 LIFE BACK   (you have ${w})`,
+  contGemsBtn: (p, w) => `💎  ${p} GEMS: GET 1 LIFE BACK   (you have ${w})`,
   contGo: 'You\'re back! With one life ❤️',
   shieldAd: '📺 Start with Shield', shieldOk: '🛡️ Shield ready ✓', shieldGot: 'Your next level starts with a shield! 🛡️',
   lifeBtn: g => `❤️ +1 life: ${g} 💎`, lifeGot: n => `+${n} life next game! ❤️`, lifeMax: n => `Max ${n} extra lives per game`,

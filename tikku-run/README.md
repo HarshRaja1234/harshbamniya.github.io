@@ -26,8 +26,8 @@ Isme login nahi lagta. Page par **↻ Refresh** dabao to naya data aata hai.
 ## 📺 Ads ("ad dekho, inaam lo")
 
 Game mein ye ad wali jagah taiyaar hain:
-- **Dukaan** aur **title screen**: ad dekho, +50 gems (din mein 5 baar tak)
-- **Game over**: ad dekho, 1 jaan wapas (har game mein ek baar)
+- **💎 Gems Kharido** screen: ad dekho, +50 gems (din mein 5 baar tak)
+- **Game over**: **5 ad** dekho, 1 jaan wapas (jitni baar chaho)
 - **World Map**: ad dekho, agla level shield ke saath shuru karo
 
 Abhi ads **band** hain, isliye ad wale buttons chhupe rehte hain. Chalu karne ke liye `index.html` mein `ADS_CONFIG` badlo:
@@ -38,8 +38,28 @@ Abhi ads **band** hain, isliye ad wale buttons chhupe rehte hain. Chalu karne ke
 https://harshraja1234.github.io/harshbamniya.github.io/tikku-run/?adtest=1
 
 Gems se ye cheezein bina ad ke bhi milti hain:
-- game over par **100 gems mein 1 jaan wapas** (har baar daam badhta hai: 100, 200, 300…)
-- map par **60 gems mein +1 jaan** (ek game mein max 2)
+- game over par **500 gems mein 1 jaan wapas**
+- map par, game shuru karne se pehle, **500 gems mein +1 jaan** (ek game mein max 2)
+
+## 💰 Asli paise (₹) se gems
+
+Packs: **₹10 = 500 💎**, **₹49 = 3,000 💎**, **₹99 = 7,000 💎**. Ye game.js mein `GEM_PACKS` mein badal sakte ho.
+
+**Chalu karne ke liye:** `index.html` mein `PAY_CONFIG` bharo:
+- `upi: 'tumhari-upi-id@bank'`: phone par pack dabate hi UPI app khulega, amount aur note pehle se bhara hoga
+- ya `link: 'https://rzp.io/...'`: Razorpay ya Instamojo payment page
+
+Jab tak dono khaali hain, packs par "(jald)" likha aata hai.
+
+**Payment aane ke baad gems kaise dein:**
+1. Payment ke note mein `TikkuRun <gems> <Player ID>` likha hoga. Khiladi apna Player ID store screen se copy bhi kar sakta hai.
+2. Firebase console kholo (**hb8084@gmail.com** account se): Firestore Database → Data → **+ Start collection** → naam `grants`. Collection pehle se bani ho to bas use kholo.
+3. **Document ID** = khiladi ka **Player ID**. Field: `gems`, type **number**, value = us khiladi ke **ab tak ke kul kharide gems**.
+   - Pehli baar 500 kharide: `gems = 500`
+   - Baad mein 3000 aur kharide: `gems = 3500` (jodna hai, naya document nahi banana)
+4. Game 15 second ke andar khud check karta hai aur naye gems khiladi ke wallet mein daal deta hai. Khiladi "KHARIDE GEMS CHECK KARO" bhi daba sakta hai.
+
+Security: `grants` mein sirf tum console se likh sakte ho. Har khiladi sirf apna document padh sakta hai.
 
 ## 📁 Files
 
