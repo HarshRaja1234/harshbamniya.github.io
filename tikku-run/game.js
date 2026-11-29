@@ -5628,10 +5628,23 @@ function buyPack(pk) {
   if (!online() || !me) { toast(t('refOffline'), '#ffcc80'); authInit(); return; }
   const note = `TikkuRun ${pk.gems} ${me.uid}`;
   track('pay-' + pk.id, 'Kharidne gaya: Rs ' + pk.rs);
+  buyRequest(pk);
   copyText(me.uid, t('payIdCopied'));
   if (PAY.upi && touchMode) location.href = `upi://pay?pa=${encodeURIComponent(PAY.upi)}&pn=${encodeURIComponent(PAY.name || 'Tikku Run')}&am=${pk.rs}&cu=INR&tn=${encodeURIComponent(note)}`;
   else if (PAY.link) window.open(PAY.link, '_blank');
   else toast(t('payUpiPhone', PAY.upi), '#ffcc80');
+}
+// pack dabate hi "pending kharid" likh do - Harsh ke Admin page par dikhega, wahan se ek click mein gems
+const lastReq = {};
+async function buyRequest(pk) {
+  if (!online() || !me || (lastReq[pk.id] && Date.now() - lastReq[pk.id] < 60000)) return;
+  lastReq[pk.id] = Date.now();
+  try {
+    await fetch(`${fbBase()}/buyreq?key=${FB.apiKey}`, { method: 'POST', headers: await fbHeaders(),
+      body: JSON.stringify({ fields: { uid: { stringValue: me.uid }, name: { stringValue: myName().slice(0, 14) },
+        gems: { integerValue: String(pk.gems) }, rs: { integerValue: String(pk.rs) },
+        ts: { timestampValue: new Date().toISOString() }, status: { stringValue: 'pending' } } }) });
+  } catch (e) {}
 }
 // kharide hue gems: grants/<uid>.gems = ab tak ke kul. Jitne naye hain utne wallet mein
 let grantBusy = false, grantAt = -1e9;

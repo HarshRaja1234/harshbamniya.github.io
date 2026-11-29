@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tikku Run - Admin</title>
+<style>
+  :root { --bg: #f4f3ef; --surface: #fcfcfb; --ink: #1d1d1b; --ink2: #5b5a55; --muted: #8a8983; --line: #e4e2dc;
+          --ok: #2e7d32; --okbg: #e8f5e9; --bad: #c62828; --accent: #e8731f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121211; --surface: #1a1a19; --ink: #f1f0ec; --ink2: #b7b5ae; --muted: #85837d; --line: #2c2c2a;
+            --ok: #66bb6a; --okbg: #1f2e20; --bad: #ef5350; --accent: #ff9a4d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 60px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 24px; } h1 span { color: var(--accent); }
+  .who { color: var(--ink2); font-size: 14px; margin-left: auto; }
+  button { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--surface); color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.go { background: var(--ok); color: #fff; border-color: var(--ok); font-weight: 600; }
+  button.no { color: var(--bad); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 4px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .pill { background: var(--accent); color: #fff; border-radius: 99px; font-size: 12px; padding: 1px 9px; }
+  .note { margin: 0 0 12px; color: var(--ink2); font-size: 13px; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .big { font-size: 17px; font-weight: 700; }
+  .meta { color: var(--ink2); font-size: 13px; word-break: break-all; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .done { color: var(--muted); font-size: 13px; }
+  .empty { color: var(--muted); padding: 8px 0; }
+  .msg { padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; display: none; }
+  .msg.show { display: block; } .msg.ok { background: var(--okbg); color: var(--ok); } .msg.err { background: #fdecea; color: var(--bad); }
+  form { display: flex; gap: 8px; flex-wrap: wrap; }
+  input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  input#mid { flex: 1 1 260px; } input#mgems { width: 110px; }
+  #login { text-align: center; padding: 40px 18px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } .acts { justify-content: flex-start; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🦊 Tikku Run <span>Admin</span></h1>
+    <div class="who" id="who"></div>
+    <button id="logout" style="display:none">Logout</button>
+  </header>
+  <div class="msg" id="msg"></div>
+
+  <div class="card" id="login">
+    <p>Ye page sirf game ke malik ke liye hai.<br>Game wale Google account se login karo.</p>
+    <button class="go" id="loginBtn">Google se login</button>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="card">
+      <h2>⏳ Pending kharid <span class="pill" id="pcount">0</span> <button id="reload" style="margin-left:auto">↻ Refresh</button></h2>
+      <p class="note">Khiladi ne pack dabaya hai. <b>Pehle apne UPI app mein check karo ki utne paise aaye hain</b> (note mein Player ID hota hai). Aaye hon to <b>✅ Gems do</b> dabao. Khiladi ko 15 second mein gems mil jayenge. Paise nahi aaye ya ek hi kharid do baar likhi hai, to <b>Hatao</b> dabao.</p>
+      <div id="pending"><div class="empty">Load ho raha hai…</div></div>
+    </div>
+
+    <div class="card">
+      <h2>✍️ Haath se gems do</h2>
+      <p class="note">Kisi ne bina pack dabaye pay kiya ho, ya inaam dena ho, to Player ID aur gems likho.</p>
+      <form id="manual">
+        <input id="mid" placeholder="Player ID" required minlength="10" maxlength="40" pattern="[A-Za-z0-9]+">
+        <input id="mgems" type="number" placeholder="Gems" min="1" max="100000" required>
+        <button class="go" type="submit">Gems do</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>✅ Haal ke diye gaye</h2>
+      <div id="done"><div class="empty">Load ho raha hai…</div></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+const FB = { projectId: 'tikku-run', apiKey: 'AIzaSyArnNNOIrpiCz-pmDAskoE5Xvk0qHzCd94' };
+const BASE = `https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents`;
+firebase.initializeApp({ apiKey: FB.apiKey, projectId: FB.projectId, authDomain: FB.projectId + '.firebaseapp.com' });
+const auth = firebase.auth();
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = n => Number(n).toLocaleString('en-IN');
+const when = ts => ts ? new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+function say(t, ok = true) { const m = $('msg'); m.textContent = t; m.className = 'msg show ' + (ok ? 'ok' : 'err'); clearTimeout(say.t); say.t = setTimeout(() => m.className = 'msg', 6000); }
+
+async function api(path, opts = {}) {
+  const tok = await auth.currentUser.getIdToken();
+  const r = await fetch(BASE + path + (path.includes('?') ? '&' : '?') + 'key=' + FB.apiKey,
+    { ...opts, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok } });
+  if (r.status === 403) throw new Error('403');
+  return r;
+}
+const val = f => f ? (f.stringValue ?? f.integerValue ?? f.doubleValue ?? f.timestampValue ?? '') : '';
+const rowOf = d => { const f = d.fields || {}; return { id: d.name.split('/').pop(), uid: val(f.uid), name: val(f.name), gems: +val(f.gems), rs: +val(f.rs), ts: val(f.ts), status: val(f.status), doneAt: val(f.doneAt) }; };
+async function list(status) {
+  const q = { structuredQuery: { from: [{ collectionId: 'buyreq' }], limit: 200,
+    where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: status } } } } };
+  const r = await api(':runQuery', { method: 'POST', body: JSON.stringify(q) });
+  if (!r.ok) throw new Error(r.status);
+  return (await r.json()).filter(x => x.document).map(x => rowOf(x.document));
+}
+
+// khiladi ke kul kharide gems mein jodo (grants/<uid>.gems = ab tak ke kul)
+async function addGems(uid, gems) {
+  const r = await api(`/grants/${uid}`);
+  let cur = 0;
+  if (r.ok) { const f = ((await r.json()).fields || {}).gems || {}; cur = Math.floor(+(f.integerValue || f.doubleValue || 0)); }
+  else if (r.status !== 404) throw new Error(r.status);
+  const w = await api(`/grants/${uid}?updateMask.fieldPaths=gems&updateMask.fieldPaths=ts`, { method: 'PATCH',
+    body: JSON.stringify({ fields: { gems: { integerValue: String(cur + gems) }, ts: { timestampValue: new Date().toISOString() } } }) });
+  if (!w.ok) throw new Error(w.status);
+  return cur + gems;
+}
+async function setStatus(id, status) {
+  const r = await api(`/buyreq/${id}?updateMask.fieldPaths=status&updateMask.fieldPaths=doneAt`, { method: 'PATCH',
+    body: JSON.stringify({ fields: { status: { stringValue: status }, doneAt: { timestampValue: new Date().toISOString() } } }) });
+  if (!r.ok) throw new Error(r.status);
+}
+
+function renderRows(el, rows, pending) {
+  if (!rows.length) { el.innerHTML = `<div class="empty">${pending ? 'Koi pending kharid nahi 🎉' : 'Abhi kuch nahi'}</div>`; return; }
+  el.innerHTML = rows.map(r => `<div class="row" data-id="${esc(r.id)}">
+    <div><div class="big">₹${fmt(r.rs)} → ${fmt(r.gems)} 💎 <span style="font-weight:400">· ${esc(r.name || '?')}</span></div>
+      <div class="meta">${when(r.ts)} · Player ID: <b>${esc(r.uid)}</b></div>
+      ${pending ? '' : `<div class="done">${r.status === 'done' ? '✅ Gems diye' : '🗑️ Hataya'} · ${when(r.doneAt)}</div>`}</div>
+    ${pending ? `<div class="acts"><button class="go" data-act="give">✅ Gems do</button><button class="no" data-act="drop">Hatao</button></div>` : '<div></div>'}
+  </div>`).join('');
+}
+let pendingRows = [];
+async function load() {
+  try {
+    const [p, d, x] = await Promise.all([list('pending'), list('done'), list('rejected')]);
+    pendingRows = p.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+    $('pcount').textContent = pendingRows.length;
+    renderRows($('pending'), pendingRows, true);
+    renderRows($('done'), [...d, ...x].sort((a, b) => String(b.doneAt).localeCompare(String(a.doneAt))).slice(0, 25), false);
+    document.title = (pendingRows.length ? `(${pendingRows.length}) ` : '') + 'Tikku Run - Admin';
+  } catch (e) {
+    if (e.message === '403') { say('Is Google account ko admin access nahi hai. Game wale account se login karo.', false); auth.signOut(); }
+    else say('Load nahi hua (' + e.message + ')', false);
+  }
+}
+$('pending').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const id = b.closest('.row').dataset.id, r = pendingRows.find(x => x.id === id); if (!r) return;
+  const give = b.dataset.act === 'give';
+  if (give && !confirm(`${r.name || r.uid} ko ${fmt(r.gems)} gems dene hain?\n(UPI mein ₹${r.rs} aaye hain na?)`)) return;
+  b.closest('.acts').querySelectorAll('button').forEach(x => x.disabled = true);
+  try {
+    if (give) { const total = await addGems(r.uid, r.gems); await setStatus(id, 'done'); say(`✅ ${fmt(r.gems)} gems de diye (is khiladi ke kul kharide: ${fmt(total)})`); }
+    else { await setStatus(id, 'rejected'); say('Hata diya'); }
+  } catch (err) { say('Nahi hua (' + err.message + ') - dobara try karo', false); }
+  load();
+});
+$('manual').addEventListener('submit', async e => {
+  e.preventDefault();
+  const uid = $('mid').value.trim(), g = Math.floor(+$('mgems').value);
+  if (!/^[A-Za-z0-9]{10,40}$/.test(uid) || !(g > 0)) { say('Player ID ya gems sahi nahi', false); return; }
+  if (!confirm(`${uid} ko ${fmt(g)} gems dene hain?`)) return;
+  try { const total = await addGems(uid, g); say(`✅ ${fmt(g)} gems de diye (kul: ${fmt(total)})`); $('manual').reset(); }
+  catch (err) { say('Nahi hua (' + err.message + ')', false); }
+});
+$('reload').onclick = load;
+$('loginBtn').onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e =>
+  say(e.code === 'auth/popup-blocked' ? 'Browser ne login popup rok diya - address bar mein popup "Allow" karo aur dobara dabao' : 'Login nahi hua: ' + e.message, false));
+$('logout').onclick = () => auth.signOut();
+auth.onAuthStateChanged(u => {
+  const ok = u && !u.isAnonymous;
+  $('login').style.display = ok ? 'none' : ''; $('app').style.display = ok ? '' : 'none'; $('logout').style.display = ok ? '' : 'none';
+  $('who').textContent = ok ? (u.email || '') : '';
+  if (ok) load();
+});
+setInterval(() => { if (auth.currentUser && !document.hidden) load(); }, 30000);
+</script>
+</body>
+</html>
