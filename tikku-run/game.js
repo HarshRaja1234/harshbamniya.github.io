@@ -830,7 +830,7 @@ const save = { unlocked: 0, stars: [], wallet: 0, owned: ['green'], scarf: 'gree
   stats: { gems: 0, kills: 0, fireKills: 0 }, set: { music: 8, sfx: 8, diff: 1, vib: true }, story: false,
   top: [], tops: { adv: [], endless: [], rush: [], daily: [] }, best: { endless: 0, rush: 0 }, times: {},
   daily: { date: '', best: 0, streak: 0, last: '' }, custom: null, cloud: '', lastName: '', story2: false,
-  refBy: '', refDone: false, refClaimed: 0, champWk: 0 };
+  refBy: '', refDone: false, refClaimed: 0, champWk: 0, login: { day: 0, streak: 0, total: 0 } };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
   if (s && typeof s === 'object') for (const k in save) if (k in s && s[k] !== null) {
@@ -4494,6 +4494,7 @@ function mergeSave(r) {
   if (r.daily && (r.daily.date > save.daily.date || (r.daily.date === save.daily.date && r.daily.streak > save.daily.streak))) save.daily = r.daily;
   save.story = save.story || !!r.story; save.story2 = save.story2 || !!r.story2;
   save.refClaimed = mx(save.refClaimed, r.refClaimed); save.refDone = save.refDone || !!r.refDone; save.champWk = mx(save.champWk, r.champWk);
+  if (r.login && (+r.login.day || 0) > (+save.login.day || 0)) save.login = Object.assign({}, save.login, r.login, { total: mx(save.login.total, r.login.total) });
   if (!save.refBy && r.refBy) save.refBy = r.refBy;
   if (!save.custom && r.custom) save.custom = r.custom;
   if (r.lastName) save.lastName = r.lastName;
@@ -4923,6 +4924,15 @@ function weekRange(k) {
   return d(0) + ' - ' + d(6);
 }
 function drawChampBanner() {
+  if (loginCanClaim()) {
+    if (!loginShown) { loginShown = true; setTimeout(() => { if (state === 'title' && loginCanClaim()) goState('login'); }, 900); }
+    const w = 600, x = W / 2 - w / 2, y = 470;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; rr(x, y, w, 28, 14); ctx.fill();
+    ctx.strokeStyle = `rgba(255,213,79,${0.5 + 0.4 * Math.sin(frame * 0.12)})`; ctx.lineWidth = 2; ctx.stroke();
+    text(t('loginBanner', loginNext()), W / 2, y + 14, 15, '#ffe082');
+    ui.push({ x, y, w, h: 28, act: () => { SFX.tick(); goState('login'); } });
+    return;
+  }
   if (!online()) return;
   const C = champView(), list = CHAMP_BOARDS.filter(b => C.rows && C.rows[b] && C.rows[b].length);
   let msg, col = '#ffe082';
@@ -4990,6 +5000,71 @@ Object.assign(STR.en, {
   champHow2: 'Rewards: 🥇 300  🥈 200  🥉 100 💎  +  Champion Scarf  +  👑 on the leaderboard',
   champClaim: n => `🎁  CLAIM CHAMPION REWARD  (+${n} 💎)`, champGot: n => `👑 +${n} gems added!`, champScarf: 'Champion Scarf unlocked!',
   champScores: '📊  THIS WEEK\'S SCORES', champNeed: '👑 Champions only', champNeedLong: 'This scarf is only for the weekly Top 3!',
+});
+
+// ---------- ROZ KA INAAM: har din game kholo, gems lo. 7 din lagataar = bada inaam. Ek din chhoota to phir Din 1 se ----------
+const LOGIN_GEMS = [25, 40, 60, 80, 100, 150, 250];
+let loginShown = false; // is baar game khulne par popup dikh gaya?
+const dayKeyOf = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKeyOf(d); };
+const loginCanClaim = () => (+save.login.day || 0) !== todayKey();
+// aaj lene par kaunsa din (1-7) milega
+const loginNext = () => (+save.login.day === yesterdayKey() ? (save.login.streak % 7) + 1 : 1);
+function loginClaim() {
+  if (!loginCanClaim()) { toast(t('loginDone'), '#ffcc80'); return; }
+  const n = loginNext(), g = LOGIN_GEMS[n - 1];
+  save.login = { day: todayKey(), streak: n, total: (save.login.total || 0) + 1 };
+  save.wallet += g; persist();
+  SFX.power(); buzz(80);
+  toast(t(n === 7 ? 'loginGot7' : 'loginGot', g), '#ffe082');
+  track('login-day' + n, 'Roz ka inaam: din ' + n);
+}
+function drawLogin() {
+  text(t('loginTitle'), W / 2, 40, 34, '#ffcc4d');
+  const can = loginCanClaim(), cur = can ? loginNext() : save.login.streak;
+  text(can ? t('loginSub', cur) : t('loginCome'), W / 2, 76, 16, can ? '#b3e5fc' : '#a5d6a7');
+  const bw = 112, gap = 12, x0 = W / 2 - (7 * bw + 6 * gap) / 2;
+  for (let i = 0; i < 7; i++) {
+    const d = i + 1, x = x0 + i * (bw + gap), y = 104, big = d === 7;
+    const got = can ? d < cur : d <= cur, today = can && d === cur;
+    ctx.fillStyle = today ? 'rgba(255,193,7,0.35)' : got ? 'rgba(46,125,50,0.55)' : 'rgba(0,0,0,0.5)';
+    rr(x, y, bw, 150, 14); ctx.fill();
+    if (today || big) { ctx.strokeStyle = today ? `rgba(255,224,130,${0.6 + 0.4 * Math.sin(frame * 0.15)})` : 'rgba(255,213,79,0.6)'; ctx.lineWidth = today ? 3 : 2; ctx.stroke(); }
+    text(t('loginDay', d), x + bw / 2, y + 22, 15, today ? '#ffe082' : '#ffffff');
+    if (big) text('🎁', x + bw / 2, y + 66, 34, '#fff');
+    else drawGemShape(x + bw / 2, y + 66, 13 + i * 1.5);
+    text('+' + LOGIN_GEMS[i], x + bw / 2, y + 112, 20, '#b3e5fc');
+    if (got) text('✓', x + bw / 2, y + 138, 18, '#69f0ae');
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(110, 270, 740, 52, 12); ctx.fill();
+  text(t('loginHow'), W / 2, 288, 14, '#ffffff');
+  text(t('loginTotal', save.login.total || 0), W / 2, 308, 14, '#ffe082');
+  drawMenu(menuItems(), W / 2 - 220, 338, 440, 44, 54, 18);
+}
+SUB_SCREENS.login = drawLogin;
+MENU_STATES.add('login');
+{
+  const baseItems = menuItems;
+  menuItems = function () {
+    if (state !== 'login') return baseItems();
+    const it = [{ label: loginCanClaim() ? t('later') : t('back'), act: menuBack }];
+    if (loginCanClaim()) it.unshift({ label: () => t('loginClaim', LOGIN_GEMS[loginNext() - 1]), act: loginClaim });
+    return it;
+  };
+}
+Object.assign(STR.hi, {
+  loginTitle: '🗓️ ROZ KA INAAM', loginSub: n => `Aaj Din ${n} hai! Inaam lo`, loginCome: 'Aaj ka inaam mil gaya ✓  Kal phir aana!',
+  loginDay: d => `DIN ${d}`, loginHow: 'Roz game kholo aur inaam lo. 7 din lagataar = 🎁 250 gems. Ek din chhoota to phir Din 1 se!',
+  loginTotal: n => `Ab tak kul ${n} din inaam liya`, loginClaim: g => `🎁  INAAM LO  (+${g} 💎)`, later: 'Baad mein',
+  loginGot: g => `+${g} gems mil gaye! Kal phir aana`, loginGot7: g => `🎉 7 din poore! +${g} gems!`, loginDone: 'Aaj ka inaam le liya - kal aana!',
+  loginBanner: d => `🗓️ Roz ka inaam taiyaar hai (Din ${d})! Lo   ›`,
+});
+Object.assign(STR.en, {
+  loginTitle: '🗓️ DAILY REWARD', loginSub: n => `It's Day ${n}! Claim your reward`, loginCome: 'Today\'s reward claimed ✓  Come back tomorrow!',
+  loginDay: d => `DAY ${d}`, loginHow: 'Open the game every day for a reward. 7 days in a row = 🎁 250 gems. Miss a day and it restarts at Day 1!',
+  loginTotal: n => `Rewards claimed on ${n} days so far`, loginClaim: g => `🎁  CLAIM  (+${g} 💎)`, later: 'Later',
+  loginGot: g => `+${g} gems! See you tomorrow`, loginGot7: g => `🎉 7-day streak! +${g} gems!`, loginDone: 'Already claimed today - come back tomorrow!',
+  loginBanner: d => `🗓️ Your daily reward is ready (Day ${d})! Claim   ›`,
 });
 
 // online (account + leaderboard) shuru karo - net na ho to game waise hi chalta hai
