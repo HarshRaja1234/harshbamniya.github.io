@@ -3816,7 +3816,8 @@ const CREATOR = {
     { label: '📷   INSTAGRAM   @harsh_raja_', url: 'https://www.instagram.com/harsh_raja_/', id: 'insta' },
     { label: '🎨   INSTA PAGE   @_the.artsy.lens_', url: 'https://www.instagram.com/_the.artsy.lens_/', id: 'page' },
     { label: '✉   harshbamniya1997@gmail.com', url: 'mailto:harshbamniya1997@gmail.com', id: 'mail' },
-    { label: '🏛   harsh_b@ct.iitr.ac.in  (Official)', url: 'mailto:harsh_b@ct.iitr.ac.in', id: 'mail-official' },
+    { label: '🏛   harsh_b1@ct.iitr.ac.in  (Official)', url: 'mailto:harsh_b1@ct.iitr.ac.in', id: 'mail-official' },
+    { label: '💼   LINKEDIN  -  Harsh Bamniya', url: 'https://www.linkedin.com/in/harsh-bamniya-622303116/', id: 'linkedin' },
   ],
 };
 function openLink(l) {
@@ -3837,7 +3838,7 @@ function drawAbout() {
   text(CREATOR.name, 220, 88, 28, '#ffffff', 'left');
   text(t('aboutRole'), 220, 118, 15, '#b3e5fc', 'left');
   text(t('aboutMsg'), 220, 142, 14, '#ffe082', 'left');
-  drawMenu(menuItems(), W / 2 - 240, 176, 480, 42, 50, 17);
+  drawMenu(menuItems(), W / 2 - 240, 174, 480, 38, 45, 16);
 }
 const SUB_SCREENS = { settings: drawSettings, shop: drawShop, achievements: drawAchievements, scores: drawScores, help: drawHelp,
                       modes: drawModes, chars: drawChars, account: drawAccount, about: drawAbout };
