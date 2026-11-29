@@ -829,7 +829,8 @@ const save = { unlocked: 0, stars: [], wallet: 0, owned: ['green'], scarf: 'gree
   chars: ['fox'], char: 'fox',
   stats: { gems: 0, kills: 0, fireKills: 0 }, set: { music: 8, sfx: 8, diff: 1, vib: true }, story: false,
   top: [], tops: { adv: [], endless: [], rush: [], daily: [] }, best: { endless: 0, rush: 0 }, times: {},
-  daily: { date: '', best: 0, streak: 0, last: '' }, custom: null, cloud: '', lastName: '', story2: false };
+  daily: { date: '', best: 0, streak: 0, last: '' }, custom: null, cloud: '', lastName: '', story2: false,
+  refBy: '', refDone: false, refClaimed: 0 };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
   if (s && typeof s === 'object') for (const k in save) if (k in s && s[k] !== null) {
@@ -1322,6 +1323,7 @@ function onLevelClear() {
     if (i === 0) unlock('w1');
     if (n === 3) unlock('stars3');
     if (LEVELS.every((_, k) => save.stars[k] === 3)) unlock('allstars');
+    if (save.refBy && !save.refDone) refRegister(); // invite se aaya dost: ab bulane wale ko inaam
   }
   persist();
 }
@@ -3246,7 +3248,7 @@ Object.assign(STR.hi, {
   diffs: ['AASAAN', 'NORMAL', 'MUSHKIL'],
   shop: 'DUKAAN', owned: 'PEHNO', equipped: 'PEHNA HUA ✓', buy: n => `${n} gems`,
   noGems: 'Itne gems nahi hain - aur khelo!', bought: 'Naya scarf mil gaya!',
-  scarves: { green: 'Hara Scarf', red: 'Laal Scarf', blue: 'Neela Scarf', purple: 'Baingani Scarf', gold: 'Sone ka Scarf', rainbow: 'Satrangi Scarf' },
+  scarves: { green: 'Hara Scarf', red: 'Laal Scarf', blue: 'Neela Scarf', purple: 'Baingani Scarf', gold: 'Sone ka Scarf', rainbow: 'Satrangi Scarf', friend: 'Dosti Scarf' },
   shopNote: 'Gems khel ke kamao - asli paise nahi lagte',
   achTitle: 'ACHIEVEMENTS', achGot: 'ACHIEVEMENT MILA!',
   scoresTitle: 'TOP SCORES', noScores: 'Abhi koi score nahi - pehle khelo!', localNote: 'Ye scores is phone/PC mein save hote hain',
@@ -3265,6 +3267,17 @@ Object.assign(STR.hi, {
   st2: 'Ek raat gussail MAGMO aaya aur crystal chura le gaya!\nUska dost FROSTO barf ke kile mein pehra de raha hai.',
   st3: 'Jungle murjhaane laga. Tikku ne apna scarf baandha...\n...aur crystal wapas laane nikal pada!',
   st4: 'Magmo haar gaya! Sooraj-Crystal wapas Tikku ke paas!',
+  mInvite: '🎁 DOSTON KO BULAO', refTitle: 'DOSTON KO BULAO 🎁',
+  refHow1: n => `Tumhare link se aaya har dost pehla level paar kare = tumhe ${n} 💎`,
+  refHow2: n => `Dost ko bhi shuru mein ${n} 💎 ka welcome gift milta hai`,
+  refHow3: '3 dost bulao = DOSTI SCARF (dukaan mein nahi milta!)',
+  refCount: (n, g) => `Aaye dost: ${n}   ·   Ab tak mile: ${g} 💎`,
+  refSend: '📨  INVITE BHEJO (WhatsApp)', refCopy: '📋  LINK COPY KARO',
+  refClaim: n => `🎁  INAAM LO  (+${n} 💎)`, refClaimed: n => `+${n} gems mil gaye!`, refScarf: 'Dosti Scarf bhi mila! 🧣',
+  refNothing: 'Abhi koi naya dost nahi aaya', refOffline: 'Pehle internet se judo', refCopied: 'Link copy ho gaya - WhatsApp pe chipka do!',
+  refWelcome: n => `Dost ne bulaya! Welcome gift: ${n} gems 💎`,
+  refMsg: n => `${n} ne tumhe TIKKU RUN khelne bulaya hai! Is link se khelo aur ${REF_WELCOME} gems free pao:`,
+  refNeed: n => `${n} dost bulao`, refNeedLong: n => `Ye scarf sirf ${n} dost bulane par milta hai - "Doston ko bulao" dekho`,
   st5: 'Jungle phir se chamak utha. Sab ne Tikku ko shukriya kaha!\nPar kahani abhi baaki hai... WORLD 2 khul gaya!',
   st6: 'Jashn ke beech zor ki bijli kadki - aur Crystal ki aadhi chamak\nudd ke door TOOFANI QILE ki taraf chali gayi!',
   st7: 'Patjhad ka jungle, Mithai Nagar, aur chaand tak ka safar...\nTikku phir nikal pada - WORLD 2 shuru!',
@@ -3305,7 +3318,7 @@ Object.assign(STR.en, {
   diffs: ['EASY', 'NORMAL', 'HARD'],
   shop: 'SHOP', owned: 'WEAR', equipped: 'WEARING ✓', buy: n => `${n} gems`,
   noGems: 'Not enough gems - keep playing!', bought: 'New scarf unlocked!',
-  scarves: { green: 'Green Scarf', red: 'Red Scarf', blue: 'Blue Scarf', purple: 'Purple Scarf', gold: 'Golden Scarf', rainbow: 'Rainbow Scarf' },
+  scarves: { green: 'Green Scarf', red: 'Red Scarf', blue: 'Blue Scarf', purple: 'Purple Scarf', gold: 'Golden Scarf', rainbow: 'Rainbow Scarf', friend: 'Friendship Scarf' },
   shopNote: 'Earn gems by playing - no real money',
   achTitle: 'ACHIEVEMENTS', achGot: 'ACHIEVEMENT UNLOCKED!',
   scoresTitle: 'TOP SCORES', noScores: 'No scores yet - go play!', localNote: 'Scores are saved on this phone/PC',
@@ -3324,6 +3337,17 @@ Object.assign(STR.en, {
   st2: 'One night, angry MAGMO came and stole the crystal!\nHis friend FROSTO guards the ice fort.',
   st3: 'The jungle began to wilt. Tikku tied on the scarf...\n...and set off to bring the crystal back!',
   st4: 'Magmo is beaten! The Sun Crystal is back with Tikku!',
+  mInvite: '🎁 INVITE FRIENDS', refTitle: 'INVITE FRIENDS 🎁',
+  refHow1: n => `Every friend who joins with your link and clears level 1 = ${n} 💎 for you`,
+  refHow2: n => `Your friend also gets a ${n} 💎 welcome gift`,
+  refHow3: 'Invite 3 friends = FRIENDSHIP SCARF (not sold in the shop!)',
+  refCount: (n, g) => `Friends joined: ${n}   ·   Earned so far: ${g} 💎`,
+  refSend: '📨  SEND INVITE (WhatsApp)', refCopy: '📋  COPY LINK',
+  refClaim: n => `🎁  CLAIM REWARD  (+${n} 💎)`, refClaimed: n => `+${n} gems added!`, refScarf: 'Friendship Scarf unlocked! 🧣',
+  refNothing: 'No new friends yet', refOffline: 'Connect to the internet first', refCopied: 'Link copied - paste it on WhatsApp!',
+  refWelcome: n => `A friend invited you! Welcome gift: ${n} gems 💎`,
+  refMsg: n => `${n} invited you to play TIKKU RUN! Play with this link and get ${REF_WELCOME} free gems:`,
+  refNeed: n => `invite ${n} friends`, refNeedLong: n => `This scarf is only for inviting ${n} friends - see "Invite friends"`,
   st5: 'The jungle shines again. Everyone thanked Tikku!\nBut the story is not over... WORLD 2 is open!',
   st6: 'In the middle of the party, lightning struck - and half the\nCrystal\'s glow flew away to the far STORM CASTLE!',
   st7: 'Autumn woods, Candy Town, and a trip to the Moon...\nTikku sets off again - WORLD 2 begins!',
@@ -3387,17 +3411,19 @@ const SCARVES = [
   { id: 'green', col: '#2e9d5b', price: 0 }, { id: 'red', col: '#e53935', price: 50 },
   { id: 'blue', col: '#1e88e5', price: 100 }, { id: 'purple', col: '#8e24aa', price: 150 },
   { id: 'gold', col: '#ffc107', price: 300 }, { id: 'rainbow', col: null, price: 600 },
+  { id: 'friend', col: '#ff4081', price: 0, ref: 3 }, // sirf 3 dost bulane par milta hai
 ];
 function scarfCol(id = save.scarf) {
   if (id === 'rainbow') return `hsl(${(frame * 4) % 360},85%,55%)`;
   const s = SCARVES.find(s => s.id === id); return s ? s.col : '#2e9d5b';
 }
 function shopLabel(s) {
-  const st = save.scarf === s.id ? t('equipped') : save.owned.includes(s.id) ? t('owned') : t('buy', s.price);
+  const st = save.scarf === s.id ? t('equipped') : save.owned.includes(s.id) ? t('owned') : s.ref ? t('refNeed', s.ref) : t('buy', s.price);
   return `${t('scarves')[s.id]}   -   ${st}`;
 }
 function shopBuy(s) {
   if (save.owned.includes(s.id)) { save.scarf = s.id; persist(); return; }
+  if (s.ref) { toast(t('refNeedLong', s.ref), '#ffcc80'); SFX.bump(); return; }
   if (save.wallet < s.price) { toast(t('noGems'), '#ff8a80'); SFX.bump(); return; }
   save.wallet -= s.price; save.owned.push(s.id); save.scarf = s.id; persist();
   SFX.power(); toast(t('bought'), '#a5d6a7'); unlock('shop');
@@ -3419,6 +3445,7 @@ function menuItems() {
     const it = [
       { label: t('mPlay'), act: () => { gameMode = 'adv'; openMap(); } },
       { label: t('mModes'), act: () => goState('modes') },
+      { label: t('mInvite'), act: () => { track('invite-open', 'Invite screen khola'); authInit(); goState('invite'); } },
       { label: t('mChars'), act: () => goState('chars') },
       { label: t('mShop'), act: () => goState('shop') },
       { label: t('mAch'), act: () => goState('achievements') },
@@ -3479,6 +3506,12 @@ function menuItems() {
       { label: t('accSync'), act: () => { toast(t('working')); cloudPush().then(ok => toast(ok ? t('cloudOk') : t('cloudFail'), ok ? '#a5d6a7' : '#ff8a80')); } },
       { label: t('accLogout'), act: logout });
     it.push({ label: t('accOldCode'), act: cloudDownload }, { label: t('back'), act: menuBack });
+    return it;
+  }
+  if (state === 'invite') {
+    const it = [{ label: t('refSend'), act: refShare }, { label: t('refCopy'), act: refCopy }];
+    if (refUnclaimed()) it.unshift({ label: () => t('refClaim', refUnclaimed() * REF_GEMS), act: refClaim });
+    it.push({ label: t('back'), act: menuBack });
     return it;
   }
   if (state === 'about') return [...CREATOR.links.map(l => ({ label: l.label, act: () => openLink(l) })),
@@ -3694,7 +3727,7 @@ function drawShop() {
   ctx.save(); ctx.translate(220, 400); ctx.scale(4.2, 4.2);
   drawHero(0, 0, 1, frame * 0.2, { kind: save.char, running: true, scarf: scarfCol(cur) }); ctx.restore();
   text(t('scarves')[cur], 220, 440, 22, '#fff');
-  drawMenu(items, 420, 96, 490, 46, 54, 18);
+  drawMenu(items, 420, 90, 490, 42, 49, 17);
   text(t('shopNote'), W / 2, 512, 14, '#cfd8dc');
 }
 function drawHelp() {
@@ -3903,7 +3936,7 @@ function rankLine() {
 
 // ---------- Score share (WhatsApp / phone ka share menu) ----------
 function shareScore() {
-  const url = location.href.split('#')[0].split('?')[0];
+  const url = inviteUrl(); // score share mein bhi invite link: dost aaye to inaam
   const msg = t('shareMsg', score) + (lastRank && lastRank.st === 'ok' ? ' ' + t('shareRank', lastRank.rank) : '');
   track('share', 'Score share kiya');
   const wa = () => window.open('https://wa.me/?text=' + encodeURIComponent(msg + ' ' + url), '_blank');
@@ -4455,7 +4488,9 @@ function mergeSave(r) {
     save.tops[b] = all.filter(x => { const k = x.n + '|' + x.s; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10);
   }
   if (r.daily && (r.daily.date > save.daily.date || (r.daily.date === save.daily.date && r.daily.streak > save.daily.streak))) save.daily = r.daily;
-  save.story = save.story || !!r.story;
+  save.story = save.story || !!r.story; save.story2 = save.story2 || !!r.story2;
+  save.refClaimed = mx(save.refClaimed, r.refClaimed); save.refDone = save.refDone || !!r.refDone;
+  if (!save.refBy && r.refBy) save.refBy = r.refBy;
   if (!save.custom && r.custom) save.custom = r.custom;
   if (r.lastName) save.lastName = r.lastName;
   if (r.char && save.chars.includes(r.char)) save.char = r.char;
@@ -4754,6 +4789,95 @@ function loop(now) {
 }
 loadLevel(0);
 requestAnimationFrame(loop);
+
+// ---------- REFERRAL: doston ko bulao, dono ko inaam ----------
+// Link: .../tikku-run/?ref=<bulane wale ka uid>. Naya dost pehla level paar kare to refs/<dost ka uid> mein likha jaata hai.
+// Bulane wala apni ginti dekh ke inaam leta hai: har dost = REF_GEMS, 3 dost = Dosti Scarf. Dost ko REF_WELCOME gems turant.
+const REF_GEMS = 150, REF_WELCOME = 100;
+const gameUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
+const inviteUrl = () => gameUrl() + (me ? '?ref=' + me.uid : '');
+(function readRef() {
+  let ref = '';
+  try { ref = new URLSearchParams(location.search).get('ref') || ''; } catch (e) {}
+  if (!ref) return;
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} // link aage na faile
+  if (!/^[A-Za-z0-9]{10,40}$/.test(ref) || save.refBy) return;
+  const isNew = !save.story && save.unlocked === 0 && !(save.stats.gems > 0);
+  if (!isNew) return; // purane khiladi ko referral nahi ginte
+  save.refBy = ref; save.wallet += REF_WELCOME; persist();
+  track('ref-arrive', 'Invite link se aaya');
+  setTimeout(() => { toast(t('refWelcome', REF_WELCOME), '#a5d6a7'); SFX.power(); }, 1800);
+})();
+// dost ne pehla level paar kiya: bulane wale ke khaate mein jod do (sirf ek baar)
+async function refRegister() {
+  if (!online() || !me || !save.refBy || save.refDone || save.refBy === me.uid) return;
+  try {
+    const r = await fetch(`${fbBase()}/refs?documentId=${me.uid}&key=${FB.apiKey}`, { method: 'POST', headers: await fbHeaders(),
+      body: JSON.stringify({ fields: { by: { stringValue: save.refBy }, name: { stringValue: myName().slice(0, 14) },
+        ts: { timestampValue: new Date().toISOString() } } }) });
+    if (r.ok || r.status === 409) { save.refDone = true; persist(); track('ref-done', 'Referral poora hua'); }
+  } catch (e) {}
+}
+// mere bulaye dost: ginti + naam (30 second cache)
+let refInfo = { st: 'idle', n: 0, names: [], at: 0 };
+function refView() {
+  if (!online() || !me) return refInfo;
+  if (refInfo.st === 'loading' || (refInfo.st !== 'idle' && performance.now() - refInfo.at < 30000)) return refInfo;
+  refInfo = { ...refInfo, st: 'loading', at: performance.now() };
+  const q = { structuredQuery: { from: [{ collectionId: 'refs' }], limit: 200,
+    where: { fieldFilter: { field: { fieldPath: 'by' }, op: 'EQUAL', value: { stringValue: me.uid } } } } };
+  fetch(`${fbBase()}:runQuery?key=${FB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) })
+    .then(r => { if (!r.ok) throw new Error('fb ' + r.status); return r.json(); })
+    .then(j => {
+      const docs = j.filter(x => x.document).map(x => x.document);
+      docs.sort((a, b) => String(b.fields.ts.timestampValue).localeCompare(String(a.fields.ts.timestampValue)));
+      refInfo = { st: 'ok', n: docs.length, names: docs.map(d => (d.fields.name || {}).stringValue || '?'), at: performance.now() };
+    })
+    .catch(() => { refInfo = { st: 'err', n: 0, names: [], at: performance.now() }; });
+  return refInfo;
+}
+const refUnclaimed = () => Math.max(0, refInfo.n - (save.refClaimed || 0));
+function refClaim() {
+  const k = refUnclaimed();
+  if (!k) { toast(t('refNothing'), '#ffcc80'); return; }
+  save.wallet += k * REF_GEMS; save.refClaimed = refInfo.n;
+  let msg = t('refClaimed', k * REF_GEMS);
+  if (refInfo.n >= 3 && !save.owned.includes('friend')) { save.owned.push('friend'); msg += '  ' + t('refScarf'); }
+  persist(); SFX.power(); toast(msg, '#a5d6a7'); track('ref-claim', 'Referral inaam liya');
+}
+function refInviteMsg() { return t('refMsg', myName()); }
+function refShare() {
+  if (!online() || !me) { toast(t('refOffline'), '#ffcc80'); return; }
+  const url = inviteUrl(), msg = refInviteMsg();
+  track('ref-share', 'Invite bheja');
+  const wa = () => window.open('https://wa.me/?text=' + encodeURIComponent(msg + ' ' + url), '_blank');
+  if (navigator.share) navigator.share({ title: GAME_TITLE, text: msg, url }).catch(e => { if (!e || e.name !== 'AbortError') wa(); });
+  else wa();
+}
+function refCopy() {
+  if (!online() || !me) { toast(t('refOffline'), '#ffcc80'); return; }
+  const url = inviteUrl(), done = () => toast(t('refCopied'), '#a5d6a7');
+  if (navigator.clipboard) navigator.clipboard.writeText(refInviteMsg() + ' ' + url).then(done, () => toast(url, '#b3e5fc'));
+  else toast(url, '#b3e5fc');
+}
+function drawInvite() {
+  text(t('refTitle'), W / 2, 36, 32, '#ffcc4d');
+  ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(90, 60, 780, 112, 16); ctx.fill();
+  text(t('refHow1', REF_GEMS), W / 2, 84, 16, '#ffffff');
+  text(t('refHow2', REF_WELCOME), W / 2, 108, 15, '#b3e5fc');
+  text(t('refHow3'), W / 2, 132, 15, '#f48fb1');
+  const R = refView();
+  let line;
+  if (!online()) line = t('offline');
+  else if (!me) line = t('accWait');
+  else if (R.st === 'loading' && !R.n) line = t('loading');
+  else if (R.st === 'err') line = t('cloudFail');
+  else line = t('refCount', R.n, (save.refClaimed || 0) * REF_GEMS) + (R.names.length ? '  ·  ' + R.names.slice(0, 4).join(', ') + (R.n > 4 ? '…' : '') : '');
+  text(line, W / 2, 156, 15, '#a5d6a7');
+  drawMenu(menuItems(), W / 2 - 230, 190, 460, 44, 54, 18);
+}
+SUB_SCREENS.invite = drawInvite;
+MENU_STATES.add('invite');
 
 // online (account + leaderboard) shuru karo - net na ho to game waise hi chalta hai
 authInit();
