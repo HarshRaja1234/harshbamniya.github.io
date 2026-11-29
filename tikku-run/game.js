@@ -222,6 +222,27 @@ TRACKS.city = { bpm: 132, leadType: 'square', leadVol: 0.03, bassVol: 0.065,
              Ab4 C5 Eb5 G5 F5 Eb5 C5 -  Bb4 D5 F5 Ab5 G5 F5 D5 -  C5 Eb5 G5 Bb5 Ab5 G5 F5 Eb5  C5 - G4 - C5 - - -`),
   bass: seq(`C3 - G2 - C3 - G2 -  F2 - C3 - F2 - C3 -  Eb2 - Bb2 - Eb2 - Bb2 -  F2 - C3 - G2 - D3 -
              Ab2 - Eb3 - Ab2 - Eb3 -  Bb2 - F2 - Bb2 - F2 -  C3 - G2 - Eb3 - Bb2 -  C3 - G2 - C3 - - -`) };
+// ---- WORLD 2 ke gaane ----
+TRACKS.autumn = { bpm: 118, leadType: 'triangle', leadVol: 0.09, bassVol: 0.065,
+  lead: seq(`G4 B4 D5 G5 F#5 D5 B4 D5  E5 - D5 B4 A4 - G4 -  C5 E5 G5 E5 D5 B4 G4 B4  A4 - - - D5 - - -
+             G4 B4 D5 G5 A5 G5 F#5 E5  D5 - B4 G4 E5 - D5 -  C5 - E5 D5 B4 - A4 -  G4 - - - G4 - - -`),
+  bass: seq(`G2 - D3 - G2 - D3 -  E2 - B2 - E2 - B2 -  C3 - G2 - G2 - D3 -  D2 - A2 - D2 - A2 -
+             G2 - D3 - G2 - D3 -  E2 - B2 - C3 - G2 -  A2 - E2 - D2 - A2 -  G2 - D3 - G2 - - -`) };
+TRACKS.candy = { bpm: 156, leadType: 'square', leadVol: 0.032, bassVol: 0.06,
+  lead: seq(`C5 E5 G5 C6 G5 E5 C5 E5  D5 F5 A5 D6 A5 F5 D5 F5  E5 G5 C6 E6 D6 C6 B5 G5  C6 - G5 - C5 - - -
+             A5 G5 F5 E5 F5 A5 C6 A5  G5 F5 E5 D5 E5 G5 C6 G5  F5 A5 G5 F5 E5 D5 E5 F5  G5 - E5 - C5 - - -`),
+  bass: seq(`C3 - G2 - C3 - G2 -  D3 - A2 - D3 - A2 -  C3 - G2 - G2 - D3 -  C3 - G2 - C3 - - -
+             F2 - C3 - F2 - C3 -  C3 - G2 - C3 - G2 -  F2 - C3 - G2 - D3 -  C3 - G2 - C3 - - -`) };
+TRACKS.moon = { bpm: 92, leadType: 'triangle', leadVol: 0.09, bassVol: 0.07,
+  lead: seq(`E5 - - B5 - - A5 -  G5 - - E5 - - D5 -  E5 - - G5 - - B5 -  A5 - - - - - - -
+             C6 - - B5 - - G5 -  A5 - - E5 - - G5 -  F#5 - - D5 - - E5 -  E5 - - - - - - -`),
+  bass: seq(`E2 - - - B2 - - -  C3 - - - G2 - - -  A2 - - - E2 - - -  B1 - - - F#2 - - -
+             C3 - - - G2 - - -  A2 - - - E2 - - -  D2 - - - A2 - - -  E2 - - - B1 - - -`) };
+TRACKS.storm = { bpm: 140, leadType: 'square', leadVol: 0.032, bassVol: 0.07,
+  lead: seq(`A4 A4 C5 A4 E5 A4 D5 C5  B4 B4 D5 B4 F5 E5 D5 B4  C5 C5 E5 C5 A5 G5 F5 E5  D5 - E5 - A4 - - -
+             F5 F5 E5 D5 C5 D5 E5 F5  G5 G5 F5 E5 D5 E5 F5 G5  A5 G5 F5 E5 D5 C5 B4 C5  A4 - E4 - A4 - - -`),
+  bass: seq(`A2 A2 A2 A2 A2 A2 A2 A2  G2 G2 G2 G2 G2 G2 G2 G2  F2 F2 F2 F2 F2 F2 F2 F2  E2 E2 E2 E2 E2 - E2 -
+             D2 D2 D2 D2 D2 D2 D2 D2  E2 E2 E2 E2 E2 E2 E2 E2  F2 F2 F2 F2 G2 G2 G2 G2  A2 - E2 - A2 - - -`) };
 TRACKS.title = TRACKS.day;
 let musicOn = true, musicGain = null;
 const music = { track: null, step: 0, next: 0 };
@@ -282,6 +303,15 @@ const THEMES = {
             dirt: '#7d7356', dirtDark: '#5e5640', sun: null, stars: false, temple: true },
   city: { top: '#141a38', bot: '#4a3d6b', far: '#2a2d52', near: '#1e2142', grass: '#607d8b', grassHi: '#90a4ae',
           dirt: '#4e4a66', dirtDark: '#3a3650', sun: '#f4f1d0', stars: true, city: true, rain: true },
+  // ---- WORLD 2 ----
+  autumn: { top: '#f6a85b', bot: '#ffe0b2', far: '#d9895a', near: '#b8643f', grass: '#d9822b', grassHi: '#f4b04f',
+            dirt: '#7b4a2d', dirtDark: '#5a3320', sun: '#fff1c1', stars: false, autumn: true },
+  candy: { top: '#ff9ccf', bot: '#fff0f7', far: '#f8bbd0', near: '#f48fb1', grass: '#ff80ab', grassHi: '#ffd1e3',
+           dirt: '#8d5a3b', dirtDark: '#6d4129', sun: '#fff59d', stars: false, candy: true },
+  moon: { top: '#05060f', bot: '#1c2140', far: '#3a3f5c', near: '#2a2e47', grass: '#b0b7c9', grassHi: '#e3e7f0',
+          dirt: '#6b7088', dirtDark: '#4d5168', sun: null, stars: true, moon: true },
+  storm: { top: '#1d2330', bot: '#4b5568', far: '#2f3747', near: '#232a38', grass: '#5d7a5a', grassHi: '#86a682',
+           dirt: '#4a4a58', dirtDark: '#35353f', sun: null, stars: false, storm: true, rain: true },
 };
 
 // ---------- Levels (builder se banaye gaye) ----------
@@ -597,7 +627,147 @@ const LEVELS = [
       L.row(25, 11, '===='); L.row(41, 11, '===='); L.row(32, 8, '===='); L.row(33, 7, 'GG');
     },
   },
+  // =============== WORLD 2: Crystal ki aadhi chamak Toofani Qile tak udd gayi ===============
+  {
+    // patjhad ka jungle: girte patte, girti platform, chalti platform
+    name: 'Patjhad Van', theme: 'autumn', w: 180,
+    build(L) {
+      L.ground(0, 24); L.set(3, 14, '@');
+      L.row(7, 11, 'CBPBC'); L.row(8, 8, 'G G G');
+      L.set(14, 14, 'S'); L.set(20, 14, 'H');
+      L.set(26, 12, 'd'); L.set(29, 11, 'd'); L.row(26, 10, 'GG'); L.row(29, 9, 'GG');
+      L.ground(33, 62);
+      L.row(40, 11, '====='); L.row(41, 10, 'GGG');
+      L.set(37, 14, 'S'); L.set(43, 14, 'H'); L.set(49, 14, 'S'); L.set(55, 14, 'S');
+      L.fill(46, 12, 47, 14, 'B'); L.row(46, 10, 'GG'); L.set(52, 6, 'V');
+      L.set(59, 14, 'K');
+      L.set(64, 11, 'h'); L.row(65, 9, 'GGG');
+      L.ground(72, 108);
+      L.row(76, 14, '^^^'); L.row(75, 11, '====='); L.row(76, 10, 'GGG');
+      L.set(83, 14, 'S'); L.set(88, 14, 'H'); L.set(95, 14, 'S'); L.set(100, 14, 'H');
+      L.row(90, 11, 'CRC'); L.set(97, 7, 'V');
+      L.secret(103, 12, 108, 14); L.row(104, 14, 'GGGG'); L.row(104, 13, 'GGGG');
+      L.set(110, 12, 'v'); L.row(110, 8, 'GGG');
+      L.ground(114, 150);
+      L.set(116, 14, 'K');
+      L.set(120, 14, 'S'); L.set(124, 14, 'H'); L.set(131, 14, 'S'); L.set(137, 14, 'Y'); L.set(146, 14, 'S');
+      L.row(120, 11, 'BWB'); L.row(126, 11, '======'); L.row(127, 8, 'GGGG');
+      L.row(141, 14, '^^');
+      L.ground(154, 179);
+      L.set(158, 14, 'S'); L.set(163, 14, 'H');
+      L.fill(166, 14, 166, 14, 'B'); L.fill(167, 13, 167, 14, 'B'); L.fill(168, 12, 169, 14, 'B'); L.row(167, 10, 'GGG');
+      L.set(175, 13, 'F');
+    },
+  },
+  {
+    // mithai ka sheher: bahut saare spring, chalti platform, fisalne wali chashni
+    name: 'Mithai Nagar', theme: 'candy', w: 185,
+    build(L) {
+      L.ground(0, 22); L.set(3, 14, '@');
+      L.row(7, 11, 'CPC'); L.row(8, 8, 'GGG');
+      L.set(13, 14, 'S'); L.set(18, 15, 'J'); L.row(17, 6, 'GGG');
+      L.set(25, 12, 'h'); L.row(26, 10, 'GG');
+      L.ground(32, 60);
+      L.row(38, 11, 'BTB');
+      L.set(36, 14, 'S'); L.set(41, 14, 'S'); L.set(47, 14, 'H'); L.set(54, 14, 'S');
+      L.fill(44, 12, 45, 14, 'B'); L.row(44, 10, 'GG');
+      L.set(50, 15, 'J'); L.row(48, 7, '======'); L.row(49, 6, 'GGGG');
+      L.set(58, 14, 'K');
+      L.set(62, 13, 'v'); L.row(62, 9, 'GGG');
+      L.ground(68, 100);
+      L.fill(72, 15, 80, 15, 'I');
+      L.set(75, 14, 'S'); L.set(84, 14, 'H'); L.set(90, 14, 'S'); L.set(96, 14, 'S');
+      L.row(77, 11, 'CMC'); L.row(85, 11, '========'); L.row(86, 10, 'GGGGGG');
+      L.set(93, 7, 'V');
+      L.set(102, 12, 'd'); L.set(105, 11, 'd'); L.set(108, 12, 'd');
+      L.row(102, 10, 'GG'); L.row(105, 9, 'GG'); L.row(108, 10, 'GG');
+      L.ground(112, 150);
+      L.set(115, 14, 'K');
+      L.set(119, 14, 'S'); L.set(125, 14, 'Y'); L.set(141, 14, 'H');
+      L.set(128, 15, 'J'); L.row(127, 4, 'GGG');
+      L.secret(133, 12, 138, 14); L.row(134, 14, 'GGGG'); L.row(134, 13, 'GGGG');
+      L.row(144, 14, '^^^'); L.row(143, 11, '====='); L.row(144, 10, 'GGG');
+      L.set(153, 12, 'h'); L.row(154, 10, 'GGG');
+      L.ground(160, 184);
+      L.set(165, 14, 'S'); L.set(170, 14, 'H');
+      L.fill(173, 14, 173, 14, 'B'); L.fill(174, 13, 174, 14, 'B'); L.fill(175, 12, 176, 14, 'B'); L.row(174, 10, 'GGG');
+      L.set(180, 13, 'F');
+    },
+  },
+  {
+    // CHAAND! gravity kam hai: jump bahut ooncha aur door jaata hai
+    name: 'Chanda Mama', theme: 'moon', w: 200, grav: 0.6,
+    build(L) {
+      L.ground(0, 18); L.set(3, 14, '@');
+      L.row(7, 11, 'CPC'); L.row(6, 6, 'G G G G');
+      L.row(20, 8, 'GGGG');
+      L.ground(25, 40, 13);
+      L.secret(26, 10, 29, 12); L.row(27, 12, 'GG'); L.row(27, 11, 'GG');
+      L.set(32, 12, 'S'); L.set(37, 12, 'S'); L.row(31, 5, 'GGGGG');
+      L.row(42, 6, 'GGGG');
+      L.ground(47, 66, 11);
+      L.set(52, 10, 'H'); L.set(59, 10, 'S'); L.row(54, 7, 'BCB');
+      L.set(63, 10, 'K');
+      L.row(70, 9, '===='); L.row(71, 8, 'GG'); L.set(73, 3, 'V');
+      L.ground(80, 100);
+      L.row(84, 14, '^^^^^^'); L.row(84, 9, 'GGGGGG');
+      L.set(94, 14, 'S'); L.set(98, 14, 'Y');
+      L.set(103, 12, 'h'); L.row(104, 9, 'GGG');
+      L.ground(112, 135, 12);
+      L.set(116, 11, 'S'); L.set(122, 11, 'H'); L.set(128, 11, 'S');
+      L.row(118, 8, 'BCB'); L.row(124, 4, 'CWC');
+      L.set(132, 11, 'K');
+      L.row(139, 10, '==='); L.row(139, 7, 'GGG');
+      L.ground(144, 160, 14);
+      L.set(150, 13, 'S'); L.set(156, 13, 'H'); L.set(153, 5, 'V');
+      L.row(162, 8, 'GGGG');
+      L.ground(168, 199);
+      L.set(173, 14, 'S'); L.set(178, 14, 'S'); L.set(183, 14, 'H');
+      L.fill(186, 14, 186, 14, 'B'); L.fill(187, 13, 187, 14, 'B'); L.fill(188, 12, 189, 14, 'B'); L.row(187, 10, 'GGG');
+      L.set(194, 13, 'F');
+    },
+  },
+  {
+    // FINAL: Toofani Qila - baarish, bijli, girte patthar, aag ke chakkar... sab kuch!
+    name: 'Toofani Qila', theme: 'storm', w: 210,
+    build(L) {
+      L.ground(0, 22); L.set(3, 14, '@');
+      L.row(7, 11, 'CPC'); L.row(8, 8, 'GGG');
+      L.set(13, 14, 'S'); L.set(19, 14, 'H');
+      L.set(24, 12, 'd'); L.set(27, 11, 'd'); L.row(24, 10, 'GG'); L.row(27, 9, 'GG');
+      L.ground(31, 64); L.fill(31, 0, 64, 2, 'B');
+      L.set(36, 3, 'r'); L.set(45, 3, 'r'); L.set(56, 3, 'r');
+      L.set(40, 12, 'O'); L.set(51, 11, 'O');
+      L.set(43, 14, 'S'); L.set(48, 14, 'H'); L.set(59, 14, 'S');
+      L.row(36, 12, 'GGG'); L.row(53, 14, 'GG');
+      L.set(62, 14, 'K');
+      L.set(66, 12, 'h'); L.row(67, 10, 'GGG');
+      L.ground(74, 110);
+      L.fill(78, 13, 79, 14, 'B'); L.fill(85, 12, 86, 14, 'B'); L.fill(92, 11, 93, 14, 'B');
+      L.row(85, 10, 'GG'); L.row(92, 9, 'GG');
+      L.set(82, 14, 'S'); L.set(89, 14, 'Y'); L.set(97, 14, 'H'); L.set(104, 14, 'S');
+      L.set(88, 6, 'V'); L.set(101, 7, 'V'); L.row(99, 11, 'CRC');
+      L.set(112, 12, 'v'); L.row(112, 8, 'GGG');
+      L.ground(117, 150); L.fill(117, 0, 150, 2, 'B');
+      L.set(120, 14, 'K');
+      L.set(124, 3, 'r'); L.set(133, 3, 'r'); L.set(143, 3, 'r');
+      L.set(128, 12, 'O'); L.set(139, 12, 'O');
+      L.set(131, 14, 'H'); L.set(136, 14, 'S'); L.set(146, 14, 'Y');
+      L.row(125, 14, '^^'); L.row(133, 10, 'CTC');
+      L.set(152, 11, 'd'); L.set(155, 11, 'd'); L.set(158, 11, 'd'); L.row(152, 9, 'GG GG GG');
+      L.ground(162, 209);
+      L.set(166, 14, 'S'); L.set(171, 14, 'H'); L.set(176, 14, 'S'); L.set(181, 14, 'Y'); L.set(187, 14, 'H');
+      L.set(170, 6, 'V'); L.set(184, 5, 'V');
+      L.row(173, 11, 'BWB'); L.row(178, 8, 'GGGGG');
+      L.secret(190, 12, 195, 14); L.row(191, 14, 'GGGG'); L.row(191, 13, 'GGGG');
+      L.fill(198, 14, 198, 14, 'B'); L.fill(199, 13, 199, 14, 'B'); L.fill(200, 12, 201, 14, 'B'); L.row(199, 10, 'GGG');
+      L.set(205, 13, 'F');
+    },
+  },
 ];
+const W1_END = 11;       // Magma Den: World 1 yahin khatam hota hai
+const W2_START = W1_END + 1;
+const lvGrav = () => (curDef && curDef.grav) || 1;
 
 function buildGrid(def) {
   const g = [], secrets = [];
@@ -659,7 +829,7 @@ const save = { unlocked: 0, stars: [], wallet: 0, owned: ['green'], scarf: 'gree
   chars: ['fox'], char: 'fox',
   stats: { gems: 0, kills: 0, fireKills: 0 }, set: { music: 8, sfx: 8, diff: 1, vib: true }, story: false,
   top: [], tops: { adv: [], endless: [], rush: [], daily: [] }, best: { endless: 0, rush: 0 }, times: {},
-  daily: { date: '', best: 0, streak: 0, last: '' }, custom: null, cloud: '', lastName: '' };
+  daily: { date: '', best: 0, streak: 0, last: '' }, custom: null, cloud: '', lastName: '', story2: false };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
   if (s && typeof s === 'object') for (const k in save) if (k in s && s[k] !== null) {
@@ -669,6 +839,9 @@ try {
   if (save.top.length && !save.tops.adv.length) save.tops.adv = save.top; // purane version se
   save.top = [];
 } catch (e) {}
+// jinhone pehle hi Magmo ko hara diya tha, unke liye World 2 seedha khul jaaye
+function fixUnlock() { if ((save.stars[W1_END] || 0) > 0 && save.unlocked < W2_START) save.unlocked = W2_START; }
+fixUnlock();
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 // Easy / Normal / Hard
 const DIFFS = [
@@ -782,6 +955,7 @@ function startFrom(i) {
   levelIndex = i;
   loadLevel(i);
   if (i === 0 && gameMode === 'adv' && !save.story) startStory(INTRO, () => { save.story = true; persist(); state = 'ready'; stateTimer = 0; });
+  else if (i === W2_START && gameMode === 'adv' && !save.story2) startStory(INTRO2, () => { save.story2 = true; persist(); state = 'ready'; stateTimer = 0; });
   else { state = 'ready'; stateTimer = 0; }
 }
 function startGame() { gameMode = 'adv'; startFrom(0); }
@@ -992,7 +1166,7 @@ function killPlayer(fell, p = player) {
 
 // ---------- Update ----------
 const MENU_STATES = new Set(['title', 'settings', 'shop', 'achievements', 'scores', 'help', 'gameover', 'win',
-                             'result', 'modes', 'chars', 'account']);
+                             'result', 'modes', 'chars', 'account', 'about']);
 const OK_KEYS = ['Enter', 'Space', 'KeyZ', 'PadStart'];
 function isMenuState() { return MENU_STATES.has(state) || state === 'map' || state === 'editor' || (state === 'playing' && paused); }
 
@@ -1067,11 +1241,15 @@ function afterClear() {
   }
   track('world-' + (i + 1) + '-clear', 'World ' + (i + 1) + ' paar kiya');
   levelIndex++; checkpoint = null; levelDeaths = 0; saveHighScore();
-  if (levelIndex >= LEVELS.length) {
-    levelIndex = LEVELS.length - 1;
-    track('win', 'Poora game jeeta');
+  if (levelIndex >= LEVELS.length || i === W1_END) {
+    const w1 = i === W1_END; // World 1 khatam (Magmo) ya World 2 khatam (Toofani Qila)
+    levelIndex = i; winW2 = !w1;
+    track(w1 ? 'win' : 'win2', w1 ? 'World 1 jeeta (Magmo)' : 'World 2 jeeta (poora game)');
     if (save.set.diff === 2) unlock('hard');
-    startStory(ENDING, () => { state = 'win'; stateTimer = 0; endRun('adv', true); });
+    startStory(w1 ? ENDING : ENDING2, () => {
+      state = 'win'; stateTimer = 0; endRun('adv', true);
+      if (w1) toast(t('w2Open'), '#ffcc80');
+    });
   } else {
     loadLevel(levelIndex, { leaf: player.leaf, fire: player.fire, wing: player.wing });
     state = 'ready'; stateTimer = 0;
@@ -1211,7 +1389,8 @@ function playerCore(p) {
     }
     if (p.jumping && !jumpHeld && p.vy < -3) { p.vy *= 0.45; p.jumping = false; }
     if (p.vy >= 0) p.jumping = false;
-    p.vy = Math.min(p.vy + GRAV, MAX_FALL);
+    const g = lvGrav(); // chaand par kam gravity
+    p.vy = Math.min(p.vy + GRAV * g, g < 1 ? MAX_FALL * 0.7 : MAX_FALL);
     // PANKH (ya Chiku ullu): hawa mein jump dabaye rakho to dheere-dheere utro
     p.gliding = (p.wing || st.glide) && !p.onGround && jumpHeld && p.vy > 1.3;
     if (p.gliding) {
@@ -1619,8 +1798,8 @@ function drawBackground(th, cx) {
   }
 
   // clouds
-  ctx.fillStyle = th.stars ? 'rgba(255,255,255,0.08)' : th.embers ? 'rgba(70,35,40,0.55)' : 'rgba(255,255,255,0.85)';
-  for (let i = 0; i < (th.cave || th.water || th.temple ? 0 : th.sky ? 12 : 7); i++) {
+  ctx.fillStyle = th.storm ? 'rgba(62,70,88,0.92)' : th.stars ? 'rgba(255,255,255,0.08)' : th.embers ? 'rgba(70,35,40,0.55)' : 'rgba(255,255,255,0.85)';
+  for (let i = 0; i < (th.cave || th.water || th.temple || th.moon ? 0 : th.sky ? 12 : th.storm ? 11 : 7); i++) {
     const x = ((i * 310 - cx * 0.2 + frame * 0.15) % 1500 + 1500) % 1500 - 200;
     const y = 50 + (i * 53) % 140;
     ctx.beginPath();
@@ -1644,6 +1823,26 @@ function drawBackground(th, cx) {
       const y = ((frame * (0.8 + (i % 4) * 0.3) + i * 47) % (H + 20)) - 10;
       ctx.fillRect(x, y, 2 + (i % 2), 2 + (i % 2));
     }
+  }
+  if (th.autumn) { // patte girte hain
+    for (let i = 0; i < 34; i++) {
+      const x = ((i * 151 - cx * 0.45 + Math.sin(frame * 0.03 + i) * 30) % 1100 + 1100) % 1100 - 70;
+      const y = ((frame * (0.6 + (i % 4) * 0.25) + i * 59) % (H + 20)) - 10;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(frame * 0.04 + i);
+      ctx.fillStyle = ['#e65100', '#ff8f00', '#c62828', '#fbc02d'][i % 4];
+      ctx.beginPath(); ctx.ellipse(0, 0, 5, 2.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+  }
+  if (th.moon) { // aasmaan mein hamari Dharti
+    const ex = 210 - cx * 0.02, ey = 105;
+    ctx.fillStyle = 'rgba(100,181,246,0.25)'; ctx.beginPath(); ctx.arc(ex, ey, 52, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1e88e5'; ctx.beginPath(); ctx.arc(ex, ey, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#43a047';
+    ctx.beginPath(); ctx.ellipse(ex - 12, ey - 8, 16, 11, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex + 17, ey + 15, 12, 8, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath(); ctx.ellipse(ex + 4, ey - 27, 20, 5, 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex - 8, ey + 28, 16, 4, -0.1, 0, Math.PI * 2); ctx.fill();
   }
   if (th.embers) {
     for (let i = 0; i < 40; i++) {
@@ -1703,6 +1902,24 @@ function drawGroundDecor(th, x, y, tx, hsh) {
     return;
   }
   if (th.city) return;
+  if (th.moon) { // chhote gaddhe aur kankad
+    if (kind < 2) { ctx.fillStyle = th.dirtDark; ctx.beginPath(); ctx.ellipse(ox, y + 3, 6, 2, 0, 0, Math.PI * 2); ctx.fill(); }
+    else if (kind === 2) { ctx.fillStyle = '#8d93a8'; ctx.beginPath(); ctx.ellipse(ox, y, 4, 3, 0, Math.PI, 0); ctx.fill(); }
+    return;
+  }
+  if (th.candy) { // chhote lollipop aur sprinkles
+    if (kind < 2) {
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(ox, y - 9, 1.5, 9);
+      ctx.fillStyle = ['#ff4081', '#7c4dff', '#00b8d4'][hsh % 3]; ctx.beginPath(); ctx.arc(ox + 0.7, y - 11, 3.5, 0, Math.PI * 2); ctx.fill();
+    } else if (kind === 2) {
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = ['#ffeb3b', '#69f0ae', '#40c4ff'][i]; ctx.fillRect(ox + i * 5, y - 3 - (i % 2) * 2, 3, 1.5); }
+    }
+    return;
+  }
+  if (th.autumn && kind === 6) { // gira hua patta
+    ctx.fillStyle = '#c62828'; ctx.beginPath(); ctx.ellipse(ox, y - 1, 4, 2, 0.4, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
   if (th.desert) { if (kind < 2) { ctx.fillStyle = '#d9a75a'; ctx.beginPath(); ctx.ellipse(ox, y + 1, 4, 2.5, 0, Math.PI, 0); ctx.fill(); } return; }
   if (th.embers) {
     if (kind < 2) { ctx.fillStyle = `rgba(255,${120 + ((frame * 3 + tx * 40) % 80)},60,0.85)`; ctx.fillRect(ox, y - 2, 3, 2); }
@@ -1773,7 +1990,7 @@ function drawTiles(th) {
       if (openTop && th.snow) {
         ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y - 2, TILE, 5);
         ctx.beginPath(); ctx.ellipse(x + 8 + (hsh % 14), y + 3, 5, 3, 0, 0, Math.PI); ctx.fill();
-      } else if (openTop && !th.cave && !th.embers) { // kaai (moss)
+      } else if (openTop && !th.cave && !th.embers && !th.moon) { // kaai (moss)
         ctx.fillStyle = '#6aa84f'; ctx.fillRect(x, y, TILE, 3);
         for (let i = 0; i < 3; i++) ctx.fillRect(x + 3 + ((hsh >> (i * 3)) % 24), y + 3, 3, 2 + ((hsh >> i) % 5));
       }
@@ -1936,6 +2153,35 @@ function drawScenery(th, cx) {
       for (let sg = 1; sg <= 6; sg++) ctx.lineTo(x + Math.sin(frame * 0.03 + sg * 0.9 + k) * 2 * sg, base - hgt * sg / 6);
       ctx.stroke(); ctx.lineCap = 'butt';
     }
+    else if (th.autumn) { if (kind === 2) bush(x, base, 20, '#c0582b'); else roundTree(x, base, size + 30, '#5d4037', kind === 0 ? '#e65100' : '#f9a825'); }
+    else if (th.candy) {
+      if (kind === 2) { // candy cane
+        ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.strokeStyle = '#ffffff';
+        ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base - size); ctx.arc(x + 14, base - size, 14, Math.PI, 0); ctx.stroke();
+        ctx.strokeStyle = '#e53935'; ctx.setLineDash([8, 8]); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
+      } else { // bada lollipop
+        ctx.fillStyle = '#fafafa'; ctx.fillRect(x - 3, base - size - 10, 6, size + 10);
+        const r = 20 + (h >> 6) % 12, cy = base - size - 10 - r;
+        ctx.fillStyle = ['#ff4081', '#7c4dff', '#ffab00', '#00b8d4'][(kind + 4) % 4]; ctx.beginPath(); ctx.arc(x, cy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(x, cy, r * 0.6, 0.3, 4.5); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, cy, r * 0.25, 1, 5.5); ctx.stroke();
+      }
+    }
+    else if (th.moon) {
+      if (kind === 0) { // chaand pe chhota base
+        ctx.fillStyle = '#9aa3b8'; ctx.beginPath(); ctx.arc(x, base, 34, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = 'rgba(129,212,250,0.55)'; ctx.beginPath(); ctx.arc(x, base, 26, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#cfd8dc'; ctx.fillRect(x + 30, base - 72, 3, 72);
+        ctx.fillStyle = frame % 60 < 30 ? '#ff5252' : '#5d1010'; ctx.beginPath(); ctx.arc(x + 31.5, base - 74, 4, 0, Math.PI * 2); ctx.fill();
+      } else spire(x, base, size * 0.6, '#3b3f58');
+    }
+    else if (th.storm) { // door qile ke burj
+      const tw = 34 + (h >> 4) % 20, thh = size * 1.6 + 30;
+      ctx.fillStyle = '#1b2130'; ctx.fillRect(x - tw / 2, base - thh, tw, thh);
+      for (let c = 0; c < 3; c++) ctx.fillRect(x - tw / 2 + c * (tw / 2.5), base - thh - 10, tw / 5, 10);
+      if (kind === 0) { ctx.fillStyle = 'rgba(255,213,79,0.7)'; ctx.fillRect(x - 4, base - thh + 20, 8, 12); }
+    }
     else if (th.sky && kind === 0) { // door tairte chhote tapu
       const iy = 200 + ((h >> 11) % 120), w = 30 + ((h >> 13) % 30);
       ctx.fillStyle = '#9ccf9f'; ctx.beginPath(); ctx.ellipse(x, iy, w, 7, 0, Math.PI, 0); ctx.fill();
@@ -1954,7 +2200,7 @@ function drawScenery(th, cx) {
       ctx.fillStyle = '#3f8f45'; ctx.beginPath(); ctx.ellipse(vx + 4, len, 5, 3, 0.5, 0, Math.PI * 2); ctx.fill();
     }
   }
-  if (th.stars && !th.city) { // jugnu
+  if (th.stars && !th.city && !th.moon) { // jugnu
     for (let i = 0; i < 18; i++) {
       const fx = ((i * 211 + frame * 0.3 * ((i % 3) + 1) - cx * 0.7) % (W + 100) + W + 100) % (W + 100) - 50;
       const fy = 260 + Math.sin(frame * 0.02 + i) * 50 + ((i * 37) % 120);
@@ -2810,6 +3056,7 @@ function renderWorld() {
 }
 
 let resultInfo = { title: '', lines: [], won: false };
+let winW2 = false; // win screen: World 2 jeeta ya World 1
 function readyTitle() {
   return gameMode === 'endless' ? 'ENDLESS RUN' : gameMode === 'daily' ? t('dailyName') : gameMode === 'custom' ? t('myLevel')
     : gameMode === 'rush' ? `BOSS RUSH  ${rushIdx + 1}/${RUSH.length}` : 'WORLD ' + (levelIndex + 1);
@@ -2829,6 +3076,8 @@ function renderScene() {
     if (online()) drawButton('👤 ' + myName() + (accKind() === 'guest' ? '  ·  ' + t('accLoginShort') : ''), W - 246, 44, 232, 30, false,
       () => { SFX.tick(); openAccount('title'); }, 15);
     drawLogo(GAME_TITLE, W / 2, 92, 80);
+    text(t('madeBy'), 18, 62, 14, 'rgba(255,255,255,0.85)', 'left');
+    ui.push({ x: 10, y: 50, w: 200, h: 24, act: () => { SFX.tick(); goState('about'); } });
     text(t('subtitle'), W / 2, 150, 22, '#ffe9b0');
     ctx.save(); ctx.translate(140, 470); ctx.scale(3, 3);
     drawHero(0, 0, 1, frame * 0.3, { kind: save.char, running: true, leaf: true, scarf: scarfCol() }); ctx.restore();
@@ -2844,6 +3093,7 @@ function renderScene() {
     if (gameMode !== 'endless') text(level.name, W / 2, 275, 30);
     if (curDef.boss) text(t('bossLevel'), W / 2, 170, 28, '#ff7043');
     else if (curDef.water) text(t('waterTip'), W / 2, 170, 20, '#81d4fa');
+    else if (curDef.grav) text(t('moonTip'), W / 2, 170, 20, '#e1f5fe');
     const who = gameMode === 'duo' ? `${charName(players[0].ch)} + ${charName(players[1].ch)}` : charName();
     if (gameMode === 'trial') text(t('trialTip'), W / 2, 330, 22);
     else text(who + ' x ' + lives, W / 2, 330, 22);
@@ -2877,7 +3127,7 @@ function renderScene() {
     overlay(0.6);
     if (newHigh) text(t('newHigh'), W / 2, 70, 30, '#ffeb3b');
     text(t('winTitle'), W / 2, 125, 68, '#ffcc4d');
-    text(t('winLine', charName()), W / 2, 180, 24);
+    text(t(winW2 ? 'winLine2' : 'winLine', charName()), W / 2, 180, 24);
     text(t('final') + ': ' + score + '     ' + t('best') + ': ' + highScore, W / 2, 215, 24, '#b3e5fc');
     if (rankLine()) text(rankLine(), W / 2, 30, 20, '#a5d6a7');
     ctx.save(); ctx.translate(W / 2, 318); ctx.scale(1.9, 1.9);
@@ -2942,7 +3192,8 @@ function drawLighting(th) {
       ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 14);
     }
     ctx.stroke();
-    if (frame % 700 < 8 && frame % 700 !== 4) { ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(0, 0, W, H); }
+    const per = th.storm ? 330 : 700;
+    if (frame % per < 8 && frame % per !== 4) { ctx.fillStyle = `rgba(255,255,255,${th.storm ? 0.3 : 0.22})`; ctx.fillRect(0, 0, W, H); }
   }
   const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.7); // kinaare halke andhere
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.28)');
@@ -3014,7 +3265,18 @@ Object.assign(STR.hi, {
   st2: 'Ek raat gussail MAGMO aaya aur crystal chura le gaya!\nUska dost FROSTO barf ke kile mein pehra de raha hai.',
   st3: 'Jungle murjhaane laga. Tikku ne apna scarf baandha...\n...aur crystal wapas laane nikal pada!',
   st4: 'Magmo haar gaya! Sooraj-Crystal wapas Tikku ke paas!',
-  st5: 'Jungle phir se chamak utha. Sab ne Tikku ko shukriya kaha!\nTHE END - khelne ke liye dhanyavaad!',
+  st5: 'Jungle phir se chamak utha. Sab ne Tikku ko shukriya kaha!\nPar kahani abhi baaki hai... WORLD 2 khul gaya!',
+  st6: 'Jashn ke beech zor ki bijli kadki - aur Crystal ki aadhi chamak\nudd ke door TOOFANI QILE ki taraf chali gayi!',
+  st7: 'Patjhad ka jungle, Mithai Nagar, aur chaand tak ka safar...\nTikku phir nikal pada - WORLD 2 shuru!',
+  st8: 'Toofani Qila paar! Crystal ki chamak wapas aa gayi.',
+  st9: 'Crystal ab pehle se bhi zyada chamak raha hai!\nTHE END - khelne ke liye dhanyavaad!',
+  w2Open: 'WORLD 2 khul gaya! World Map par jao 🍂', w2Label: '✨ WORLD 2',
+  winLine2: n => `${n} ne Toofani Qila paar karke WORLD 2 jeet liya!`,
+  moonTip: 'Chaand par gravity kam hai - jump bahut ooncha jaata hai!',
+  mAbout: 'BANANE WALA', aboutTitle: 'GAME BANANE WALA',
+  aboutRole: 'PhD Scholar, IIT Roorkee   ·   Game Developer',
+  aboutMsg: 'Game pasand aaya? Follow karo aur doston ko bhejo! ❤',
+  madeBy: 'Banaya: Harsh Bamniya ›',
   storyNext: 'ENTER / tap = aage      ESC = skip',
   help: [
     'Keyboard: ← → chalo,  Space/↑ jump,  Shift daudo,  F fire,  P pause',
@@ -3062,7 +3324,18 @@ Object.assign(STR.en, {
   st2: 'One night, angry MAGMO came and stole the crystal!\nHis friend FROSTO guards the ice fort.',
   st3: 'The jungle began to wilt. Tikku tied on the scarf...\n...and set off to bring the crystal back!',
   st4: 'Magmo is beaten! The Sun Crystal is back with Tikku!',
-  st5: 'The jungle shines again. Everyone thanked Tikku!\nTHE END - thanks for playing!',
+  st5: 'The jungle shines again. Everyone thanked Tikku!\nBut the story is not over... WORLD 2 is open!',
+  st6: 'In the middle of the party, lightning struck - and half the\nCrystal\'s glow flew away to the far STORM CASTLE!',
+  st7: 'Autumn woods, Candy Town, and a trip to the Moon...\nTikku sets off again - WORLD 2 begins!',
+  st8: 'The Storm Castle is cleared! The Crystal\'s glow is back.',
+  st9: 'The Crystal shines brighter than ever!\nTHE END - thanks for playing!',
+  w2Open: 'WORLD 2 is open! Go to the World Map 🍂', w2Label: '✨ WORLD 2',
+  winLine2: n => `${n} cleared the Storm Castle and won WORLD 2!`,
+  moonTip: 'Low gravity on the Moon - your jumps go really high!',
+  mAbout: 'ABOUT / CREATOR', aboutTitle: 'MADE BY',
+  aboutRole: 'PhD Scholar, IIT Roorkee   ·   Game Developer',
+  aboutMsg: 'Enjoying the game? Follow and share it with friends! ❤',
+  madeBy: 'Made by Harsh Bamniya ›',
   storyNext: 'ENTER / tap = next      ESC = skip',
   help: [
     'Keyboard: ← → move,  Space/↑ jump,  Shift run,  F fire,  P pause',
@@ -3138,7 +3411,7 @@ function goState(s) { state = s; menuFor = null; }
 let accFrom = 'title';
 function menuBack() { SFX.tick(); if (state === 'gameover') openMap(); else if (state === 'account') goState(accFrom); else goState('title'); }
 function openAccount(from) { accFrom = from; goState('account'); authInit(); }
-function openMap() { goState('map'); paused = false; mapSel = Math.min(save.unlocked, LEVELS.length - 1); }
+function openMap() { fixUnlock(); goState('map'); paused = false; mapSel = Math.min(save.unlocked, LEVELS.length - 1); }
 function toggleLang() { setLang(lang === 'hi' ? 'en' : 'hi'); }
 
 function menuItems() {
@@ -3152,6 +3425,7 @@ function menuItems() {
       { label: t('mScores'), act: () => goState('scores') },
       { label: t('mSettings'), act: () => goState('settings') },
       { label: t('mHelp'), act: () => goState('help') },
+      { label: t('mAbout'), act: () => { track('about', 'About khola'); goState('about'); } },
     ];
     if (canInstall()) it.push({ label: t('mInstall'), act: doInstall });
     it.cols = 2;
@@ -3207,6 +3481,8 @@ function menuItems() {
     it.push({ label: t('accOldCode'), act: cloudDownload }, { label: t('back'), act: menuBack });
     return it;
   }
+  if (state === 'about') return [...CREATOR.links.map(l => ({ label: l.label, act: () => openLink(l) })),
+                                  { label: t('back'), act: menuBack }];
   if (state === 'achievements' || state === 'help') return [{ label: t('back'), act: menuBack }];
   if (state === 'gameover') return [
     { label: t('retry'), act: () => startFrom(levelIndex) },
@@ -3277,9 +3553,13 @@ function drawMenuGrid(items, x, y, w, h, gx, gy, cols, size = 19) {
   });
 }
 let mapSel = 0;
-const mapNode = i => ({ x: 62 + i * (836 / (LEVELS.length - 1)), y: 262 + Math.sin(i * 1.25 + 0.4) * 72 });
+// World 1 upar wali line mein (baayein se daayein), World 2 neeche (daayein se baayein, saanp jaisa raasta)
+const mapNode = i => i < W2_START
+  ? { x: 62 + i * (836 / (W2_START - 1)), y: 178 + Math.sin(i * 1.25 + 0.4) * 48 }
+  : { x: 898 - (i - W2_START) * 170, y: 326 + Math.sin((i - W2_START) * 1.4) * 16 };
 const NODE_COL = { day: '#4caf50', sunset: '#ff8a65', water: '#29b6f6', night: '#5c6bc0', snow: '#90caf9',
-                   cave: '#7e57c2', sky: '#4fc3f7', lava: '#ff5722', desert: '#ffb74d', temple: '#66bb6a', city: '#9575cd' };
+                   cave: '#7e57c2', sky: '#4fc3f7', lava: '#ff5722', desert: '#ffb74d', temple: '#66bb6a', city: '#9575cd',
+                   autumn: '#ef6c00', candy: '#f06292', moon: '#26c6da', storm: '#8e24aa' };
 function toastLocked() { toast(t('locked'), '#ffcc80'); SFX.bump(); }
 function mapBack() { SFX.tick(); goState(gameMode === 'adv' ? 'title' : 'modes'); }
 function updateMap() {
@@ -3300,6 +3580,8 @@ function drawMap() {
   ctx.save(); ctx.setLineDash([12, 10]); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(110,70,30,0.6)';
   ctx.beginPath(); LEVELS.forEach((_, i) => { const n = mapNode(i); i ? ctx.lineTo(n.x, n.y) : ctx.moveTo(n.x, n.y); }); ctx.stroke();
   ctx.restore();
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(170, 306, 170, 40, 12); ctx.fill();
+  text(t('w2Label'), 255, 326, 19, maxU >= W2_START ? '#ffcc4d' : '#bdbdbd');
   LEVELS.forEach((L, i) => {
     const n = mapNode(i), open = i <= maxU, sel = i === mapSel, r = L.boss ? 26 : 21;
     if (sel) {
@@ -3338,6 +3620,8 @@ function drawMap() {
 // ---------- Kahani (shuru aur end mein) ----------
 const INTRO = [{ th: 'day', scene: 'home', key: 'st1' }, { th: 'lava', scene: 'steal', key: 'st2' }, { th: 'sunset', scene: 'go', key: 'st3' }];
 const ENDING = [{ th: 'lava', scene: 'beat', key: 'st4' }, { th: 'day', scene: 'party', key: 'st5' }];
+const INTRO2 = [{ th: 'storm', scene: 'gone', key: 'st6' }, { th: 'autumn', scene: 'go', key: 'st7' }];
+const ENDING2 = [{ th: 'storm', scene: 'home', key: 'st8' }, { th: 'day', scene: 'party', key: 'st9' }];
 let story = null;
 function startStory(pages, after) { story = { pages, i: 0, t: 0, after }; state = 'story'; menuFor = null; }
 function finishStory() { const a = story.after; story = null; a(); }
@@ -3376,6 +3660,10 @@ function drawStory() {
     drawBossAt('magmo', 700, G, 1); ctx.restore();
     heroAt(400, G, 2.6, { leaf: true });
     drawCrystal(415, G - 150 - Math.abs(Math.sin(T * 0.08)) * 8, 22);
+  } else if (pg.scene === 'gone') { // crystal ki chamak udd ke door chali gayi
+    heroAt(300, G, 2.6);
+    drawCrystal(560 + Math.min(T * 2.4, 380), 270 - Math.min(T * 1.2, 190), Math.max(8, 22 - T * 0.06));
+    if (Math.floor(T / 20) % 2 === 0) text('?!', 318, 300, 48, '#ffeb3b');
   } else {
     heroAt(480, G, 2.8, { leaf: true });
     drawCrystal(480, 200, 34);
@@ -3519,8 +3807,40 @@ function drawAccount() {
   else { text(t('accVia', t('accKinds')[k], accEmail()), W / 2, 128, 16, '#a5d6a7'); text(t('accSafe'), W / 2, 152, 14, '#cfd8dc'); }
   drawMenu(menuItems(), W / 2 - 220, 186, 440, 42, 50, 18);
 }
+// ---------- Game banane wala (About) ----------
+// Yahan apni details badlo: naam, kaam, aur links
+const CREATOR = {
+  name: 'Harsh Bamniya',
+  links: [
+    { label: '🌐   WEBSITE  -  Harsh Bamniya', url: 'https://harshraja1234.github.io/harshbamniya.github.io/', id: 'web' },
+    { label: '📷   INSTAGRAM   @harsh_raja_', url: 'https://www.instagram.com/harsh_raja_/', id: 'insta' },
+    { label: '🎨   INSTA PAGE   @_the.artsy.lens_', url: 'https://www.instagram.com/_the.artsy.lens_/', id: 'page' },
+    { label: '✉   harshbamniya1997@gmail.com', url: 'mailto:harshbamniya1997@gmail.com', id: 'mail' },
+    { label: '🏛   harsh_b@ct.iitr.ac.in  (Official)', url: 'mailto:harsh_b@ct.iitr.ac.in', id: 'mail-official' },
+  ],
+};
+function openLink(l) {
+  track('about-' + l.id, 'About: ' + l.id + ' khola');
+  try {
+    const a = document.createElement('a'); a.href = l.url;
+    if (!l.url.startsWith('mailto:')) { a.target = '_blank'; a.rel = 'noopener'; }
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { location.href = l.url; }
+}
+function drawAbout() {
+  text(t('aboutTitle'), W / 2, 36, 30, '#ffcc4d');
+  ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(110, 60, 740, 100, 16); ctx.fill();
+  const g = ctx.createLinearGradient(130, 76, 194, 140); g.addColorStop(0, '#38bdf8'); g.addColorStop(1, '#818cf8');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(166, 110, 36, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+  text('HB', 166, 111, 26, '#04111d');
+  text(CREATOR.name, 220, 88, 28, '#ffffff', 'left');
+  text(t('aboutRole'), 220, 118, 15, '#b3e5fc', 'left');
+  text(t('aboutMsg'), 220, 142, 14, '#ffe082', 'left');
+  drawMenu(menuItems(), W / 2 - 240, 176, 480, 42, 50, 17);
+}
 const SUB_SCREENS = { settings: drawSettings, shop: drawShop, achievements: drawAchievements, scores: drawScores, help: drawHelp,
-                      modes: drawModes, chars: drawChars, account: drawAccount };
+                      modes: drawModes, chars: drawChars, account: drawAccount, about: drawAbout };
 
 
 // ---------- Naam / code likhne ka box ----------
@@ -4245,7 +4565,7 @@ function cloudDownload() {
 
 // ---------- LEVEL EDITOR ----------
 const ED_TOOLS = ['#', 'B', 'I', '=', '^', 'J', 'C', 'P', 'R', 'T', 'M', 'W', 'G', 'S', 'H', 'V', 'Y', 'O', 'r', 'h', 'v', 'd', 'K', '@', 'F', '.'];
-const ED_THEMES = ['day', 'sunset', 'night', 'snow', 'cave', 'sky', 'desert', 'temple', 'city', 'lava'];
+const ED_THEMES = ['day', 'sunset', 'night', 'snow', 'cave', 'sky', 'desert', 'temple', 'city', 'lava', 'autumn', 'candy', 'moon', 'storm'];
 const ED_W = 120, ED_S = 0.8;
 let ed = null;
 function edNew() {
