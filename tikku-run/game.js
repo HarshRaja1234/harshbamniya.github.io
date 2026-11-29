@@ -4246,6 +4246,7 @@ const CREATOR = {
     { label: '✉   harshbamniya1997@gmail.com', url: 'mailto:harshbamniya1997@gmail.com', id: 'mail' },
     { label: '🏛   harsh_b1@ct.iitr.ac.in  (Official)', url: 'mailto:harsh_b1@ct.iitr.ac.in', id: 'mail-official' },
     { label: '💼   LINKEDIN  -  Harsh Bamniya', url: 'https://www.linkedin.com/in/harsh-bamniya-622303116/', id: 'linkedin' },
+    { label: '📄   TERMS  ·  REFUND  ·  PRIVACY', url: 'https://harshraja1234.github.io/harshbamniya.github.io/tikku-run/policies.html', id: 'policies' },
   ],
 };
 function openLink(l) {
@@ -4266,7 +4267,7 @@ function drawAbout() {
   text(CREATOR.name, 220, 88, 28, '#ffffff', 'left');
   text(t('aboutRole'), 220, 118, 15, '#b3e5fc', 'left');
   text(t('aboutMsg'), 220, 142, 14, '#ffe082', 'left');
-  drawMenu(menuItems(), W / 2 - 240, 174, 480, 38, 45, 16);
+  drawMenu(menuItems(), W / 2 - 240, 172, 480, 35, 41, 15);
 }
 const SUB_SCREENS = { settings: drawSettings, shop: drawShop, achievements: drawAchievements, scores: drawScores, help: drawHelp,
                       modes: drawModes, chars: drawChars, account: drawAccount, about: drawAbout };
@@ -5611,7 +5612,39 @@ function drawMapBoosts() {
 // grants/<Player ID> document mein "gems" (ab tak ke kul kharide gems) likhta hai. Game wo gems khud de deta hai.
 const PAY = window.PAY_CONFIG || {};
 const GEM_PACKS = [{ id: 'p10', rs: 10, gems: 500 }, { id: 'p49', rs: 49, gems: 3000, tag: '+20%' }, { id: 'p99', rs: 99, gems: 7000, tag: 'BEST' }];
-const payOn = () => !!(PAY.upi || PAY.link);
+const payOn = () => !!(PAY.worker || PAY.upi || PAY.link);
+const rzpOn = () => !!PAY.worker;
+// Razorpay: server (Cloudflare Worker) order banata hai, payment ke baad signature check karke khud gems deta hai
+let rzpBusy = false;
+function loadRzp() {
+  if (window.Razorpay) return Promise.resolve();
+  return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+}
+async function rzpBuy(pk) {
+  if (rzpBusy) return;
+  rzpBusy = true; toast(t('working'));
+  const post = (path, body) => fetch(PAY.worker.replace(/\/$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.error || r.status); return j; }));
+  try {
+    await loadRzp();
+    const o = await post('/order', { pack: pk.id, uid: me.uid });
+    const rz = new window.Razorpay({
+      key: o.key_id, amount: o.amount, currency: o.currency, order_id: o.order_id,
+      name: 'Tikku Run', description: `${pk.gems} gems`, theme: { color: '#e8731f' },
+      notes: { uid: me.uid, pack: pk.id },
+      handler: async resp => {
+        try { await post('/verify', resp); toast(t('payDone'), '#a5d6a7'); }
+        catch (e) { toast(t('payLater'), '#ffcc80'); }
+        grantCheck(0); setTimeout(() => grantCheck(0), 8000);
+      },
+      modal: { ondismiss: () => toast(t('payCancel'), '#ffcc80') },
+    });
+    rz.on('payment.failed', () => toast(t('payFail'), '#ff8a80'));
+    rz.open();
+  } catch (e) { toast(t('payErr'), '#ff8a80'); }
+  finally { rzpBusy = false; }
+}
 let storeFrom = 'title';
 function openGemStore() {
   if (state !== 'gemstore') storeFrom = state;
@@ -5626,6 +5659,7 @@ function copyText(s, okMsg) {
 function buyPack(pk) {
   if (!payOn()) { toast(t('paySoon'), '#ffcc80'); SFX.bump(); return; }
   if (!online() || !me) { toast(t('refOffline'), '#ffcc80'); authInit(); return; }
+  if (rzpOn()) { track('rzp-' + pk.id, 'Razorpay khola: Rs ' + pk.rs); rzpBuy(pk); return; }
   const note = `TikkuRun ${pk.gems} ${me.uid}`;
   track('pay-' + pk.id, 'Kharidne gaya: Rs ' + pk.rs);
   buyRequest(pk);
@@ -5670,7 +5704,7 @@ function drawGemStore() {
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(34, 80, 410, 400, 18); ctx.fill();
   for (let i = 0; i < 3; i++) drawGemShape(170 + i * 50, 132 - (i === 1 ? 10 : 0), 22 + (i === 1 ? 6 : 0));
   text(t('storeWhat'), 239, 190, 16, '#ffffff');
-  [t('payHow1'), t('payHow2'), t('payHow3')].forEach((s, i) => text(s, 56, 232 + i * 30, 14, '#e0e0e0', 'left'));
+  (rzpOn() ? [t('rzpHow1'), t('rzpHow2'), t('rzpHow3')] : [t('payHow1'), t('payHow2'), t('payHow3')]).forEach((s, i) => text(s, 56, 232 + i * 30, 14, '#e0e0e0', 'left'));
   text(t('payIdLabel'), 56, 340, 13, '#b3e5fc', 'left');
   text(me ? me.uid : t('accWait'), 56, 362, 13, '#ffe082', 'left');
   text(t('payKids'), 239, 410, 13, '#ffab91');
@@ -5701,7 +5735,11 @@ Object.assign(STR.hi, {
   packLabel: (rs, g, tag, on) => `₹${rs}  →  ${g.toLocaleString('en-IN')} 💎${tag ? '   ' + tag : ''}${on ? '' : '   (jald)'}`,
   payCheck: '🔄  KHARIDE GEMS CHECK KARO', payCopy: '📋  PLAYER ID COPY KARO', payIdCopied: 'Player ID copy ho gaya - payment note mein paste karna',
   paySoon: 'Asli paise se kharidna jald shuru hoga - abhi ad se gems lo!', payUpiPhone: u => `Phone se ${u} par UPI karo, note mein Player ID daalo`,
-  payGot: n => `🎉 Tumhare kharide ${n} gems aa gaye! Dhanyavaad ❤️`, payNone: 'Abhi koi naye kharide gems nahi aaye',
+  payGot: n => `🎉 Tumhare kharide ${n} gems aa gaye! Dhanyavaad ❤️`,
+  rzpHow1: '1. Pack chuno', rzpHow2: '2. UPI, card ya wallet se pay karo (Razorpay)', rzpHow3: '3. Gems turant apne aap mil jaate hain ⚡',
+  payDone: 'Payment ho gaya! Gems aa rahe hain…', payLater: 'Payment mil gaya - gems 1-2 minute mein aa jayenge',
+  payCancel: 'Payment band kiya - koi paise nahi kate', payFail: 'Payment fail hua - paise kate hon to apne aap wapas aa jayenge',
+  payErr: 'Abhi payment nahi khul raha - thodi der baad try karo', payNone: 'Abhi koi naye kharide gems nahi aaye',
   noGemsBuy: 'Gems kam hain - ad dekh ke ya kharid ke lo!', adLifeStep: (n, m) => `Ad ${n}/${m} poora! ${m - n} aur dekho to jaan milegi`,
   contAd: (n, m) => `📺  ${m} AD DEKHO: 1 JAAN WAPAS   (${n}/${m})`,
 });
@@ -5714,7 +5752,11 @@ Object.assign(STR.en, {
   packLabel: (rs, g, tag, on) => `₹${rs}  →  ${g.toLocaleString('en-IN')} 💎${tag ? '   ' + tag : ''}${on ? '' : '   (soon)'}`,
   payCheck: '🔄  CHECK MY PURCHASES', payCopy: '📋  COPY PLAYER ID', payIdCopied: 'Player ID copied - paste it in the payment note',
   paySoon: 'Real-money purchases are coming soon - get gems from ads for now!', payUpiPhone: u => `Pay ${u} by UPI from your phone, with your Player ID in the note`,
-  payGot: n => `🎉 Your ${n} purchased gems have arrived! Thank you ❤️`, payNone: 'No new purchased gems yet',
+  payGot: n => `🎉 Your ${n} purchased gems have arrived! Thank you ❤️`,
+  rzpHow1: '1. Pick a pack', rzpHow2: '2. Pay with UPI, card or wallet (Razorpay)', rzpHow3: '3. Gems arrive instantly ⚡',
+  payDone: 'Payment done! Your gems are on the way…', payLater: 'Payment received - gems will arrive in 1-2 minutes',
+  payCancel: 'Payment closed - no money was taken', payFail: 'Payment failed - any deducted money is refunded automatically',
+  payErr: 'Payment can\'t open right now - try again later', payNone: 'No new purchased gems yet',
   noGemsBuy: 'Not enough gems - watch ads or buy some!', adLifeStep: (n, m) => `Ad ${n}/${m} done! Watch ${m - n} more for a life`,
   contAd: (n, m) => `📺  WATCH ${m} ADS: GET 1 LIFE BACK   (${n}/${m})`,
 });

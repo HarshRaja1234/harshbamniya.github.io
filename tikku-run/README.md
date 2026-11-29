@@ -10,6 +10,7 @@ Ek chhote fox ka bada safar: 3 worlds aur 21 levels wala free platformer game. P
 | 📊 **Dashboard (stats)** | https://harshraja1234.github.io/harshbamniya.github.io/tikku-run/stats.html |
 | 💰 **Admin (kharid → gems)** | https://harshraja1234.github.io/harshbamniya.github.io/tikku-run/admin.html |
 | 🔒 Privacy policy | https://harshraja1234.github.io/harshbamniya.github.io/tikku-run/privacy.html |
+| 📄 Terms, Refund, Contact | https://harshraja1234.github.io/harshbamniya.github.io/tikku-run/policies.html |
 | 📈 GoatCounter (visitors, events) | https://harshbamniya1432.goatcounter.com |
 | 🔥 Firebase database | https://console.firebase.google.com/project/tikku-run/firestore |
 | 👤 Firebase users | https://console.firebase.google.com/project/tikku-run/authentication/users |
@@ -46,7 +47,9 @@ Gems se ye cheezein bina ad ke bhi milti hain:
 
 Packs: **₹10 = 500 💎**, **₹49 = 3,000 💎**, **₹99 = 7,000 💎**. Ye game.js mein `GEM_PACKS` mein badal sakte ho.
 
-**Chalu karne ke liye:** `index.html` mein `PAY_CONFIG` bharo:
+**Sabse achha: Razorpay (gems apne aap milte hain).** Payment server ka code aur poora setup guide PC par `F:\harsh\ai models\New Game\payments-worker\` folder mein hai (`SETUP - Razorpay.md`). Server ka link `PAY_CONFIG.worker` mein daalte hi UPI ki jagah Razorpay chalega.
+
+**Bina Razorpay ke:** `index.html` mein `PAY_CONFIG` bharo:
 - `upi: 'tumhari-upi-id@bank'`: phone par pack dabate hi UPI app khulega, amount aur note pehle se bhara hoga
 - ya `link: 'https://rzp.io/...'`: Razorpay ya Instamojo payment page
 
