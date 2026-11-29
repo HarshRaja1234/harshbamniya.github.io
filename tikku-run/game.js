@@ -830,7 +830,7 @@ const save = { unlocked: 0, stars: [], wallet: 0, owned: ['green'], scarf: 'gree
   stats: { gems: 0, kills: 0, fireKills: 0 }, set: { music: 8, sfx: 8, diff: 1, vib: true }, story: false,
   top: [], tops: { adv: [], endless: [], rush: [], daily: [] }, best: { endless: 0, rush: 0 }, times: {},
   daily: { date: '', best: 0, streak: 0, last: '' }, custom: null, cloud: '', lastName: '', story2: false,
-  refBy: '', refDone: false, refClaimed: 0 };
+  refBy: '', refDone: false, refClaimed: 0, champWk: 0 };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
   if (s && typeof s === 'object') for (const k in save) if (k in s && s[k] !== null) {
@@ -3075,7 +3075,7 @@ function renderScene() {
     overlay(0.3);
     drawButton(t('langBtn'), 14, 10, 300, 36, false, () => { setLang(lang === 'hi' ? 'en' : 'hi'); SFX.tick(); }, 17);
     text(t('high') + ' ' + String(highScore).padStart(6, '0'), W - 20, 28, 20, '#ffe082', 'right');
-    if (online()) drawButton('👤 ' + myName() + (accKind() === 'guest' ? '  ·  ' + t('accLoginShort') : ''), W - 246, 44, 232, 30, false,
+    if (online()) drawButton((amChamp() ? '👑 ' : '👤 ') + myName() + (accKind() === 'guest' ? '  ·  ' + t('accLoginShort') : ''), W - 246, 44, 232, 30, false,
       () => { SFX.tick(); openAccount('title'); }, 15);
     drawLogo(GAME_TITLE, W / 2, 92, 80);
     text(t('madeBy'), 18, 62, 14, 'rgba(255,255,255,0.85)', 'left');
@@ -3085,6 +3085,7 @@ function renderScene() {
     drawHero(0, 0, 1, frame * 0.3, { kind: save.char, running: true, leaf: true, scarf: scarfCol() }); ctx.restore();
     drawBossAt('magmo', 840, 470, 1);
     drawMenuGrid(menuItems(), W / 2 - 255, 182, 250, 38, 10, 9, 2, 18);
+    drawChampBanner();
     text(touchMode ? t('touchCtrl') : t('ctrl1'), W / 2, 526, 14, 'rgba(255,255,255,0.85)');
     return;
   }
@@ -3248,7 +3249,7 @@ Object.assign(STR.hi, {
   diffs: ['AASAAN', 'NORMAL', 'MUSHKIL'],
   shop: 'DUKAAN', owned: 'PEHNO', equipped: 'PEHNA HUA ✓', buy: n => `${n} gems`,
   noGems: 'Itne gems nahi hain - aur khelo!', bought: 'Naya scarf mil gaya!',
-  scarves: { green: 'Hara Scarf', red: 'Laal Scarf', blue: 'Neela Scarf', purple: 'Baingani Scarf', gold: 'Sone ka Scarf', rainbow: 'Satrangi Scarf', friend: 'Dosti Scarf' },
+  scarves: { green: 'Hara Scarf', red: 'Laal Scarf', blue: 'Neela Scarf', purple: 'Baingani Scarf', gold: 'Sone ka Scarf', rainbow: 'Satrangi Scarf', friend: 'Dosti Scarf', champ: 'Champion Scarf 👑' },
   shopNote: 'Gems khel ke kamao - asli paise nahi lagte',
   achTitle: 'ACHIEVEMENTS', achGot: 'ACHIEVEMENT MILA!',
   scoresTitle: 'TOP SCORES', noScores: 'Abhi koi score nahi - pehle khelo!', localNote: 'Ye scores is phone/PC mein save hote hain',
@@ -3318,7 +3319,7 @@ Object.assign(STR.en, {
   diffs: ['EASY', 'NORMAL', 'HARD'],
   shop: 'SHOP', owned: 'WEAR', equipped: 'WEARING ✓', buy: n => `${n} gems`,
   noGems: 'Not enough gems - keep playing!', bought: 'New scarf unlocked!',
-  scarves: { green: 'Green Scarf', red: 'Red Scarf', blue: 'Blue Scarf', purple: 'Purple Scarf', gold: 'Golden Scarf', rainbow: 'Rainbow Scarf', friend: 'Friendship Scarf' },
+  scarves: { green: 'Green Scarf', red: 'Red Scarf', blue: 'Blue Scarf', purple: 'Purple Scarf', gold: 'Golden Scarf', rainbow: 'Rainbow Scarf', friend: 'Friendship Scarf', champ: 'Champion Scarf 👑' },
   shopNote: 'Earn gems by playing - no real money',
   achTitle: 'ACHIEVEMENTS', achGot: 'ACHIEVEMENT UNLOCKED!',
   scoresTitle: 'TOP SCORES', noScores: 'No scores yet - go play!', localNote: 'Scores are saved on this phone/PC',
@@ -3412,17 +3413,20 @@ const SCARVES = [
   { id: 'blue', col: '#1e88e5', price: 100 }, { id: 'purple', col: '#8e24aa', price: 150 },
   { id: 'gold', col: '#ffc107', price: 300 }, { id: 'rainbow', col: null, price: 600 },
   { id: 'friend', col: '#ff4081', price: 0, ref: 3 }, // sirf 3 dost bulane par milta hai
+  { id: 'champ', col: '#ffd700', price: 0, champ: true }, // sirf hafte ka Top 3 banne par milta hai
 ];
 function scarfCol(id = save.scarf) {
   if (id === 'rainbow') return `hsl(${(frame * 4) % 360},85%,55%)`;
+  if (id === 'champ') return `hsl(46,100%,${52 + 14 * Math.sin(frame * 0.15)}%)`; // chamakta sona
   const s = SCARVES.find(s => s.id === id); return s ? s.col : '#2e9d5b';
 }
 function shopLabel(s) {
-  const st = save.scarf === s.id ? t('equipped') : save.owned.includes(s.id) ? t('owned') : s.ref ? t('refNeed', s.ref) : t('buy', s.price);
+  const st = save.scarf === s.id ? t('equipped') : save.owned.includes(s.id) ? t('owned') : s.champ ? t('champNeed') : s.ref ? t('refNeed', s.ref) : t('buy', s.price);
   return `${t('scarves')[s.id]}   -   ${st}`;
 }
 function shopBuy(s) {
   if (save.owned.includes(s.id)) { save.scarf = s.id; persist(); return; }
+  if (s.champ) { toast(t('champNeedLong'), '#ffcc80'); SFX.bump(); return; }
   if (s.ref) { toast(t('refNeedLong', s.ref), '#ffcc80'); SFX.bump(); return; }
   if (save.wallet < s.price) { toast(t('noGems'), '#ff8a80'); SFX.bump(); return; }
   save.wallet -= s.price; save.owned.push(s.id); save.scarf = s.id; persist();
@@ -3727,7 +3731,7 @@ function drawShop() {
   ctx.save(); ctx.translate(220, 400); ctx.scale(4.2, 4.2);
   drawHero(0, 0, 1, frame * 0.2, { kind: save.char, running: true, scarf: scarfCol(cur) }); ctx.restore();
   text(t('scarves')[cur], 220, 440, 22, '#fff');
-  drawMenu(items, 420, 90, 490, 42, 49, 17);
+  drawMenu(items, 420, 84, 490, 40, 45, 16);
   text(t('shopNote'), W / 2, 512, 14, '#cfd8dc');
 }
 function drawHelp() {
@@ -3778,7 +3782,7 @@ function drawScores() {
     ctx.fillStyle = mine ? 'rgba(46,125,50,0.55)' : i % 2 ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.45)'; rr(150, y - 12, 660, 25, 8); ctx.fill();
     text(i < 3 ? ['🥇', '🥈', '🥉'][i] : `${i + 1}.`, 182, y, 16, c);
     if (on) drawCharIcon(r.c, 222, y);
-    text(String(r.n), on ? 240 : 215, y, 16, c, 'left');
+    text(String(r.n) + (on && champIds(b).has(r.id) ? ' 👑' : ''), on ? 240 : 215, y, 16, c, 'left');
     text(String(r.s), 600, y, 16, c, 'right');
     const info = b === 'adv' ? (+r.w ? `${t('world')} ${r.w}` : '★ ' + t('win')) : b === 'daily' && r.w ? String(r.w).slice(6) + '/' + String(r.w).slice(4, 6) : '';
     text(info, 635, y, 13, '#b3e5fc', 'left');
@@ -4489,7 +4493,7 @@ function mergeSave(r) {
   }
   if (r.daily && (r.daily.date > save.daily.date || (r.daily.date === save.daily.date && r.daily.streak > save.daily.streak))) save.daily = r.daily;
   save.story = save.story || !!r.story; save.story2 = save.story2 || !!r.story2;
-  save.refClaimed = mx(save.refClaimed, r.refClaimed); save.refDone = save.refDone || !!r.refDone;
+  save.refClaimed = mx(save.refClaimed, r.refClaimed); save.refDone = save.refDone || !!r.refDone; save.champWk = mx(save.champWk, r.champWk);
   if (!save.refBy && r.refBy) save.refBy = r.refBy;
   if (!save.custom && r.custom) save.custom = r.custom;
   if (r.lastName) save.lastName = r.lastName;
@@ -4878,6 +4882,115 @@ function drawInvite() {
 }
 SUB_SCREENS.invite = drawInvite;
 MENU_STATES.add('invite');
+
+// ---------- HAFTE KA CHAMPION: pichhle hafte ke Top 3 (har board ke) ----------
+// Title par unka naam ghoomta hai, leaderboard mein naam ke aage 👑, aur khud champion ho to inaam (gems + Champion Scarf).
+const CHAMP_BOARDS = ['adv', 'endless', 'rush'], CHAMP_GEMS = [300, 200, 100];
+const lastWeek = () => weekKey() - 1;
+let champData = { st: 'idle', wk: 0, rows: {}, at: 0 };
+function champView() {
+  if (!online()) return champData;
+  const wk = lastWeek(), fresh = champData.wk === wk && performance.now() - champData.at < 300000;
+  if (champData.st === 'loading' || (champData.st !== 'idle' && fresh)) return champData;
+  champData = { ...champData, st: 'loading', at: performance.now() };
+  Promise.all(CHAMP_BOARDS.map(b => lbTop(`lbw_${b}_${wk}`, 3).catch(() => [])))
+    .then(res => { const rows = {}; CHAMP_BOARDS.forEach((b, i) => { rows[b] = res[i]; }); champData = { st: 'ok', wk, rows, at: performance.now() }; })
+    .catch(() => { champData = { st: 'err', wk, rows: {}, at: performance.now() }; });
+  return champData;
+}
+const champIds = b => new Set(((champView().rows || {})[b] || []).map(r => r.id));
+// meri jagah har board mein (0 = pehla). Na ho to -1
+function myChampPlaces() {
+  const out = {}, R = champView().rows || {};
+  if (!me) return out;
+  for (const b of CHAMP_BOARDS) { const i = (R[b] || []).findIndex(r => r.id === me.uid); if (i >= 0) out[b] = i; }
+  return out;
+}
+const amChamp = () => Object.keys(myChampPlaces()).length > 0;
+const champPrize = () => Object.values(myChampPlaces()).reduce((s, i) => s + CHAMP_GEMS[i], 0);
+const champCanClaim = () => champData.st === 'ok' && champData.wk === lastWeek() && amChamp() && (save.champWk || 0) < lastWeek();
+function champClaim() {
+  if (!champCanClaim()) { toast(t('refNothing'), '#ffcc80'); return; }
+  const g = champPrize();
+  save.wallet += g; save.champWk = lastWeek();
+  let msg = t('champGot', g);
+  if (!save.owned.includes('champ')) { save.owned.push('champ'); msg += '  ' + t('champScarf'); }
+  persist(); SFX.power(); toast(msg, '#ffe082'); track('champ-claim', 'Champion inaam liya');
+}
+// "dd/mm - dd/mm" pichhle hafte ka (Somvar se Ravivar)
+function weekRange(k) {
+  const d = n => { const x = new Date((k * 7 - 3 + n) * 864e5); return String(x.getUTCDate()).padStart(2, '0') + '/' + String(x.getUTCMonth() + 1).padStart(2, '0'); };
+  return d(0) + ' - ' + d(6);
+}
+function drawChampBanner() {
+  if (!online()) return;
+  const C = champView(), list = CHAMP_BOARDS.filter(b => C.rows && C.rows[b] && C.rows[b].length);
+  let msg, col = '#ffe082';
+  if (champCanClaim()) { msg = t('champYou'); col = '#69f0ae'; }
+  else if (list.length) { const b = list[Math.floor(frame / 240) % list.length], r = C.rows[b][0]; msg = t('champLine', t('boards')[b], r.n, r.s); }
+  else if (C.st === 'ok') msg = t('champNone');
+  else return;
+  const w = 600, x = W / 2 - w / 2, y = 470;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; rr(x, y, w, 28, 14); ctx.fill();
+  ctx.strokeStyle = champCanClaim() ? `rgba(105,240,174,${0.5 + 0.4 * Math.sin(frame * 0.12)})` : 'rgba(255,213,79,0.7)'; ctx.lineWidth = 2; ctx.stroke();
+  text(msg, W / 2, y + 14, 15, col);
+  ui.push({ x, y, w, h: 28, act: () => { SFX.tick(); track('champ-open', 'Champion screen khola'); goState('champs'); } });
+}
+function drawChamps() {
+  text(t('champTitle'), W / 2, 36, 32, '#ffcc4d');
+  const C = champView();
+  text(t('champWeek', weekRange(lastWeek())), W / 2, 66, 15, '#b3e5fc');
+  const myId = me && me.uid;
+  CHAMP_BOARDS.forEach((b, k) => {
+    const x = 70 + k * 280, rows = (C.rows || {})[b] || [];
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(x, 84, 260, 168, 14); ctx.fill();
+    text(t('boards')[b], x + 130, 104, 17, '#ffcc4d');
+    if (!rows.length) text(C.st === 'loading' || C.st === 'idle' ? t('loading') : C.st === 'err' ? t('loadFail') : t('champEmpty'), x + 130, 170, 14, '#cfd8dc');
+    rows.forEach((r, i) => {
+      const y = 140 + i * 38, mine = r.id === myId, c = mine ? '#69f0ae' : ['#ffd54f', '#e0e0e0', '#ffab91'][i];
+      if (mine) { ctx.fillStyle = 'rgba(46,125,50,0.55)'; rr(x + 8, y - 16, 244, 32, 8); ctx.fill(); }
+      text(['🥇', '🥈', '🥉'][i], x + 26, y, 18, c);
+      drawCharIcon(r.c, x + 52, y);
+      text(String(r.n), x + 66, y - 6, 15, c, 'left');
+      text(String(r.s), x + 66, y + 10, 12, '#b3e5fc', 'left');
+      text('+' + CHAMP_GEMS[i] + '💎', x + 244, y, 12, '#b3e5fc', 'right');
+    });
+  });
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(90, 262, 780, 52, 12); ctx.fill();
+  text(t('champHow1'), W / 2, 280, 14, '#ffffff');
+  text(t('champHow2'), W / 2, 300, 14, '#ffe082');
+  drawMenu(menuItems(), W / 2 - 230, 328, 460, 42, 50, 17);
+}
+SUB_SCREENS.champs = drawChamps;
+MENU_STATES.add('champs');
+{
+  const baseItems = menuItems;
+  menuItems = function () {
+    if (state !== 'champs') return baseItems();
+    const it = [{ label: t('champScores'), act: () => { scoreOnline = true; scoreWeek = true; scoreBoard = 1; goState('scores'); } },
+                { label: t('back'), act: menuBack }];
+    if (champCanClaim()) it.unshift({ label: () => t('champClaim', champPrize()), act: champClaim });
+    return it;
+  };
+}
+Object.assign(STR.hi, {
+  champTitle: '👑 HAFTE KE CHAMPION', champWeek: r => `Pichhla hafta (${r})  ·  har board ke Top 3`,
+  champLine: (b, n, s) => `👑 Pichhle hafte ka champion (${b}): ${n}  ·  ${s}   ›`,
+  champNone: '👑 Is hafte Top 3 mein aao aur CHAMPION bano!   ›', champYou: '👑 Tum pichhle hafte ke CHAMPION ho! Inaam lo   ›',
+  champEmpty: 'Koi nahi khela - mauka tumhara!', champHow1: 'Har Somvar naya hafta. Pichhle hafte ke Top 3 ka naam yahan aur title par aata hai.',
+  champHow2: 'Inaam: 🥇 300  🥈 200  🥉 100 💎  +  Champion Scarf  +  leaderboard par 👑',
+  champClaim: n => `🎁  CHAMPION INAAM LO  (+${n} 💎)`, champGot: n => `👑 +${n} gems mil gaye!`, champScarf: 'Champion Scarf bhi mila!',
+  champScores: '📊  IS HAFTE KE SCORES', champNeed: '👑 Champion ke liye', champNeedLong: 'Ye scarf sirf hafte ke Top 3 ko milta hai!',
+});
+Object.assign(STR.en, {
+  champTitle: '👑 WEEKLY CHAMPIONS', champWeek: r => `Last week (${r})  ·  Top 3 of every board`,
+  champLine: (b, n, s) => `👑 Last week's champion (${b}): ${n}  ·  ${s}   ›`,
+  champNone: '👑 Reach the Top 3 this week and become CHAMPION!   ›', champYou: '👑 You were last week\'s CHAMPION! Claim reward   ›',
+  champEmpty: 'Nobody played - your chance!', champHow1: 'A new week starts every Monday. Last week\'s Top 3 show here and on the title screen.',
+  champHow2: 'Rewards: 🥇 300  🥈 200  🥉 100 💎  +  Champion Scarf  +  👑 on the leaderboard',
+  champClaim: n => `🎁  CLAIM CHAMPION REWARD  (+${n} 💎)`, champGot: n => `👑 +${n} gems added!`, champScarf: 'Champion Scarf unlocked!',
+  champScores: '📊  THIS WEEK\'S SCORES', champNeed: '👑 Champions only', champNeedLong: 'This scarf is only for the weekly Top 3!',
+});
 
 // online (account + leaderboard) shuru karo - net na ho to game waise hi chalta hai
 authInit();
