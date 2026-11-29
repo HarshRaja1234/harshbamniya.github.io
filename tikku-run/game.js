@@ -5611,6 +5611,8 @@ function drawMapBoosts() {
 // Asli paise: khiladi pay karta hai, payment note mein uska Player ID jaata hai. Harsh Firebase console mein
 // grants/<Player ID> document mein "gems" (ab tak ke kul kharide gems) likhta hai. Game wo gems khud de deta hai.
 const PAY = window.PAY_CONFIG || {};
+// sirf is PC par test: http://127.0.0.1:8765/index.html?rzptest=1 -> Razorpay (Test Mode) wala server. Live site par kabhi nahi chalta.
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]rzptest=1/.test(location.search)) PAY.worker = 'https://tikku-run-pay.hb8084.workers.dev';
 const GEM_PACKS = [{ id: 'p10', rs: 10, gems: 500 }, { id: 'p49', rs: 49, gems: 3000, tag: '+20%' }, { id: 'p99', rs: 99, gems: 7000, tag: 'BEST' }];
 const payOn = () => !!(PAY.worker || PAY.upi || PAY.link);
 const rzpOn = () => !!PAY.worker;
