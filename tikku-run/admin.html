@@ -15,7 +15,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
   .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 60px; }
-  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 18px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 18px; }
   h1 { margin: 0; font-size: 24px; } h1 span { color: var(--accent); }
   .who { color: var(--ink2); font-size: 14px; margin-left: auto; }
   button { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
@@ -39,13 +39,16 @@
   .msg.show { display: block; } .msg.ok { background: var(--okbg); color: var(--ok); } .msg.err { background: #fdecea; color: var(--bad); }
   form { display: flex; gap: 8px; flex-wrap: wrap; }
   input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-  input#mid { flex: 1 1 260px; } input#mgems { width: 110px; }
+  input#mid, input#aemail { flex: 1 1 260px; } input#mgems { width: 110px; }
   #login { text-align: center; padding: 40px 18px; }
   .kgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
   .ktile { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--bg); }
   .ktile .k { color: var(--ink2); font-size: 13px; }
   .ktile .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
   .ktile .s { color: var(--ink2); font-size: 13px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .arow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .arow:first-child { border-top: 0; } .arow .e { flex: 1; word-break: break-all; }
+  .tag { font-size: 12px; color: var(--ink2); border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; }
   @media (max-width: 560px) { .row { grid-template-columns: 1fr; } .acts { justify-content: flex-start; } }
 </style>
 </head>
@@ -54,41 +57,52 @@
   <header>
     <h1>🦊 Tikku Run <span>Admin</span></h1>
     <div class="who" id="who"></div>
-    <button id="logout" style="display:none">Logout</button>
+    <button id="lang" title="Language / Bhasha">🌐 English</button>
+    <button id="logout" style="display:none" data-t="logout"></button>
   </header>
   <div class="msg" id="msg"></div>
 
   <div class="card" id="login">
-    <p>Ye page sirf game ke malik ke liye hai.<br>Game wale Google account se login karo.</p>
-    <button class="go" id="loginBtn">Google se login</button>
+    <p data-t="loginNote"></p>
+    <button class="go" id="loginBtn" data-t="loginBtn"></button>
   </div>
 
   <div id="app" style="display:none">
     <div class="card">
-      <h2>💰 Kamaai</h2>
-      <p class="note">Khiladiyon ne jitna pay kiya (Razorpay + seedha UPI, jo tumne "Gems do" se approve kiya). Razorpay apni fees (lagbhag 2% + GST) kaat ke bank mein bhejta hai. Bank mein kitna aaya, ye Razorpay → <b>Settlements</b> mein dikhta hai.</p>
-      <div class="kgrid" id="kamaai"><div class="empty">Load ho raha hai…</div></div>
+      <h2 data-t="kTitle"></h2>
+      <p class="note" data-t="kNote"></p>
+      <div class="kgrid" id="kamaai"></div>
     </div>
 
     <div class="card">
-      <h2>⏳ Pending kharid <span class="pill" id="pcount">0</span> <button id="reload" style="margin-left:auto">↻ Refresh</button></h2>
-      <p class="note">Khiladi ne pack dabaya hai. <b>Pehle apne UPI app mein check karo ki utne paise aaye hain</b> (note mein Player ID hota hai). Aaye hon to <b>✅ Gems do</b> dabao. Khiladi ko 15 second mein gems mil jayenge. Paise nahi aaye ya ek hi kharid do baar likhi hai, to <b>Hatao</b> dabao.</p>
-      <div id="pending"><div class="empty">Load ho raha hai…</div></div>
+      <h2><span data-t="pTitle"></span> <span class="pill" id="pcount">0</span> <button id="reload" style="margin-left:auto" data-t="refresh"></button></h2>
+      <p class="note" data-t="pNote"></p>
+      <div id="pending"></div>
     </div>
 
     <div class="card">
-      <h2>✍️ Haath se gems do</h2>
-      <p class="note">Kisi ne bina pack dabaye pay kiya ho, ya inaam dena ho, to Player ID aur gems likho.</p>
+      <h2 data-t="mTitle"></h2>
+      <p class="note" data-t="mNote"></p>
       <form id="manual">
-        <input id="mid" placeholder="Player ID" required minlength="10" maxlength="40" pattern="[A-Za-z0-9]+">
-        <input id="mgems" type="number" placeholder="Gems" min="1" max="100000" required>
-        <button class="go" type="submit">Gems do</button>
+        <input id="mid" data-ph="phId" required minlength="10" maxlength="40" pattern="[A-Za-z0-9]+">
+        <input id="mgems" type="number" data-ph="phGems" min="1" max="100000" required>
+        <button class="go" type="submit" data-t="give"></button>
       </form>
     </div>
 
     <div class="card">
-      <h2>✅ Haal ke diye gaye</h2>
-      <div id="done"><div class="empty">Load ho raha hai…</div></div>
+      <h2 data-t="aTitle"></h2>
+      <p class="note" data-t="aNote"></p>
+      <div id="admins"></div>
+      <form id="addAdmin" style="margin-top:10px">
+        <input id="aemail" type="email" data-ph="phEmail" required>
+        <button class="go" type="submit" data-t="aAdd"></button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 data-t="dTitle"></h2>
+      <div id="done"></div>
     </div>
   </div>
 </div>
@@ -96,6 +110,63 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
+// ---------- bhasha (Hinglish / English) ----------
+const STR = {
+  hi: {
+    logout: 'Logout', loginBtn: 'Google se login',
+    loginNote: 'Ye page sirf game ke malik aur unke banaye admins ke liye hai.<br>Apne Google account se login karo.',
+    kTitle: '💰 Kamaai', kNote: 'Khiladiyon ne jitna pay kiya (Razorpay + seedha UPI, jo "Gems do" se approve hua). Razorpay apni fees (lagbhag 2% + GST) kaat ke bank mein bhejta hai. Bank mein kitna aaya, ye Razorpay → <b>Settlements</b> mein dikhta hai.',
+    kToday: 'Aaj', kMonth: 'Is mahine', kAll: 'Ab tak kul', kRzp: 'Razorpay', kUpi: 'UPI', kPay: 'payment', kSold: 'Beche gems', kFree: 'Free diye', kGems: 'gems', kTimes: 'baar',
+    kNoRzp: 'Razorpay wala hisaab abhi padh nahi paaye.',
+    pTitle: '⏳ Pending kharid', refresh: '↻ Refresh',
+    pNote: 'Khiladi ne pack dabaya hai. <b>Pehle apne UPI app mein check karo ki utne paise aaye hain</b> (note mein Player ID hota hai). Aaye hon to <b>✅ Gems do</b> dabao. Paise nahi aaye ya ek hi kharid do baar likhi hai, to <b>Hatao</b> dabao.',
+    noPending: 'Koi pending kharid nahi 🎉', nothing: 'Abhi kuch nahi', loading: 'Load ho raha hai…',
+    giveBtn: '✅ Gems do', drop: 'Hatao', given: '✅ Gems diye', dropped: '🗑️ Hataya', pid: 'Player ID',
+    mTitle: '✍️ Haath se gems do', mNote: 'Kisi ne bina pack dabaye pay kiya ho, ya inaam / gift dena ho, to Player ID aur gems likho. Gems wapas nahi liye ja sakte.',
+    phId: 'Player ID', phGems: 'Gems', give: 'Gems do',
+    aTitle: '👥 Admins', aNote: 'Yahan jode gaye Google emails bhi ye page khol sakte hain: kharid approve karna, gems dena aur kamaai dekhna. Admin jodna/hatana sirf game ka malik kar sakta hai. Sirf bharose wale logon ko jodna.',
+    phEmail: 'Google email (jaise dost@gmail.com)', aAdd: '+ Admin jodo', aRemove: 'Hatao', aOwner: 'Malik', aNone: 'Abhi koi aur admin nahi',
+    dTitle: '✅ Haal ke diye gaye',
+    cGive: (n, g, rs) => `${n} ko ${g} gems dene hain?\n(UPI mein ₹${rs} aaye hain na?)`, cManual: (id, g) => `${id} ko ${g} gems dene hain?`,
+    cAddAdmin: e => `${e} ko admin banana hai?\nWo kharid approve aur gems de payega.`, cRemoveAdmin: e => `${e} ko admin se hatana hai?`,
+    sGiven: (g, t) => `✅ ${g} gems de diye (is khiladi ke kul: ${t})`, sDropped: 'Hata diya', sFail: e => `Nahi hua (${e}) - dobara try karo`,
+    sBadInput: 'Player ID ya gems sahi nahi', sBadEmail: 'Email sahi nahi', sAdded: e => `✅ ${e} ab admin hai`, sRemoved: e => `${e} ko hata diya`,
+    sOwnerOnly: 'Admin jodna/hatana sirf game ka malik kar sakta hai', sNoAccess: 'Is Google account ko admin access nahi hai.',
+    sLoadFail: e => `Load nahi hua (${e})`, sPopup: 'Browser ne login popup rok diya - address bar mein popup "Allow" karo aur dobara dabao', sLoginFail: e => `Login nahi hua: ${e}`,
+  },
+  en: {
+    logout: 'Logout', loginBtn: 'Sign in with Google',
+    loginNote: 'This page is only for the game owner and the admins they add.<br>Sign in with your Google account.',
+    kTitle: '💰 Earnings', kNote: 'What players paid (Razorpay + direct UPI approved with "Give gems"). Razorpay deducts its fee (about 2% + GST) before sending money to the bank. The bank amount is in Razorpay → <b>Settlements</b>.',
+    kToday: 'Today', kMonth: 'This month', kAll: 'All time', kRzp: 'Razorpay', kUpi: 'UPI', kPay: 'payments', kSold: 'Gems sold', kFree: 'Given free', kGems: 'gems', kTimes: 'times',
+    kNoRzp: 'Could not read Razorpay records yet.',
+    pTitle: '⏳ Pending purchases', refresh: '↻ Refresh',
+    pNote: 'A player tapped a pack. <b>First check in your UPI app that the money arrived</b> (the note has the Player ID). If it did, tap <b>✅ Give gems</b>. If not, or if the same purchase is listed twice, tap <b>Remove</b>.',
+    noPending: 'No pending purchases 🎉', nothing: 'Nothing yet', loading: 'Loading…',
+    giveBtn: '✅ Give gems', drop: 'Remove', given: '✅ Gems given', dropped: '🗑️ Removed', pid: 'Player ID',
+    mTitle: '✍️ Give gems manually', mNote: 'If someone paid without tapping a pack, or you want to give a prize / gift, enter the Player ID and gems. Gems cannot be taken back.',
+    phId: 'Player ID', phGems: 'Gems', give: 'Give gems',
+    aTitle: '👥 Admins', aNote: 'Google emails added here can also open this page: approve purchases, give gems and see earnings. Only the game owner can add or remove admins. Add only people you trust.',
+    phEmail: 'Google email (e.g. friend@gmail.com)', aAdd: '+ Add admin', aRemove: 'Remove', aOwner: 'Owner', aNone: 'No other admins yet',
+    dTitle: '✅ Recently handled',
+    cGive: (n, g, rs) => `Give ${g} gems to ${n}?\n(Did ₹${rs} arrive by UPI?)`, cManual: (id, g) => `Give ${g} gems to ${id}?`,
+    cAddAdmin: e => `Make ${e} an admin?\nThey will be able to approve purchases and give gems.`, cRemoveAdmin: e => `Remove ${e} as admin?`,
+    sGiven: (g, t) => `✅ Gave ${g} gems (this player's total: ${t})`, sDropped: 'Removed', sFail: e => `Failed (${e}) - try again`,
+    sBadInput: 'Player ID or gems not valid', sBadEmail: 'Email not valid', sAdded: e => `✅ ${e} is now an admin`, sRemoved: e => `Removed ${e}`,
+    sOwnerOnly: 'Only the game owner can add or remove admins', sNoAccess: 'This Google account does not have admin access.',
+    sLoadFail: e => `Could not load (${e})`, sPopup: 'The browser blocked the sign-in popup - allow popups in the address bar and try again', sLoginFail: e => `Sign-in failed: ${e}`,
+  },
+};
+let lang = localStorage.getItem('tr_admin_lang') || 'hi';
+const t = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = t(el.dataset.t); });
+  document.querySelectorAll('[data-ph]').forEach(el => { el.placeholder = t(el.dataset.ph); });
+  document.getElementById('lang').textContent = lang === 'hi' ? '🌐 English' : '🌐 Hinglish';
+}
+
+// ---------- Firebase ----------
 const FB = { projectId: 'tikku-run', apiKey: 'AIzaSyArnNNOIrpiCz-pmDAskoE5Xvk0qHzCd94' };
 const BASE = `https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents`;
 firebase.initializeApp({ apiKey: FB.apiKey, projectId: FB.projectId, authDomain: FB.projectId + '.firebaseapp.com' });
@@ -103,8 +174,8 @@ const auth = firebase.auth();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = n => Number(n).toLocaleString('en-IN');
-const when = ts => ts ? new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
-function say(t, ok = true) { const m = $('msg'); m.textContent = t; m.className = 'msg show ' + (ok ? 'ok' : 'err'); clearTimeout(say.t); say.t = setTimeout(() => m.className = 'msg', 6000); }
+const when = ts => ts ? new Date(ts).toLocaleString(lang === 'hi' ? 'en-IN' : 'en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+function say(msg, ok = true) { const m = $('msg'); m.textContent = msg; m.className = 'msg show ' + (ok ? 'ok' : 'err'); clearTimeout(say.t); say.t = setTimeout(() => m.className = 'msg', 6000); }
 
 async function api(path, opts = {}) {
   const tok = await auth.currentUser.getIdToken();
@@ -116,11 +187,16 @@ async function api(path, opts = {}) {
 const val = f => f ? (f.stringValue ?? f.integerValue ?? f.doubleValue ?? f.timestampValue ?? '') : '';
 const rowOf = d => { const f = d.fields || {}; return { id: d.name.split('/').pop(), uid: val(f.uid), name: val(f.name), gems: +val(f.gems), rs: +val(f.rs), ts: val(f.ts), status: val(f.status), doneAt: val(f.doneAt) }; };
 async function list(status) {
-  const q = { structuredQuery: { from: [{ collectionId: 'buyreq' }], limit: 200,
+  const q = { structuredQuery: { from: [{ collectionId: 'buyreq' }], limit: 500,
     where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: status } } } } };
   const r = await api(':runQuery', { method: 'POST', body: JSON.stringify(q) });
   if (!r.ok) throw new Error(r.status);
   return (await r.json()).filter(x => x.document).map(x => rowOf(x.document));
+}
+async function listAll(coll) { // poori collection (padh na paaye to null)
+  const r = await api(':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: coll }], limit: 5000 } }) }).catch(() => null);
+  if (!r || !r.ok) return null;
+  return (await r.json()).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...rowOf(x.document) }));
 }
 
 // khiladi ke kul kharide gems mein jodo (grants/<uid>.gems = ab tak ke kul)
@@ -140,81 +216,126 @@ async function setStatus(id, status) {
   if (!r.ok) throw new Error(r.status);
 }
 
-function renderRows(el, rows, pending) {
-  if (!rows.length) { el.innerHTML = `<div class="empty">${pending ? 'Koi pending kharid nahi 🎉' : 'Abhi kuch nahi'}</div>`; return; }
-  el.innerHTML = rows.map(r => `<div class="row" data-id="${esc(r.id)}">
-    <div><div class="big">₹${fmt(r.rs)} → ${fmt(r.gems)} 💎 <span style="font-weight:400">· ${esc(r.name || '?')}</span></div>
-      <div class="meta">${when(r.ts)} · Player ID: <b>${esc(r.uid)}</b></div>
-      ${pending ? '' : `<div class="done">${r.status === 'done' ? '✅ Gems diye' : '🗑️ Hataya'} · ${when(r.doneAt)}</div>`}</div>
-    ${pending ? `<div class="acts"><button class="go" data-act="give">✅ Gems do</button><button class="no" data-act="drop">Hatao</button></div>` : '<div></div>'}
-  </div>`).join('');
-}
-// --- Kamaai: Razorpay (rzp) + UPI (buyreq done) + free gifts ---
-async function listAll(coll) { // admin ke liye poori collection (403 ho to khaali)
-  const r = await api(':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: coll }], limit: 5000 } }) }).catch(e => null);
-  if (!r || !r.ok) return null;
-  return (await r.json()).filter(x => x.document).map(x => { const f = x.document.fields || {};
-    return { rs: +val(f.rs) || 0, gems: +val(f.gems) || 0, ts: val(f.doneAt) || val(f.ts) }; });
-}
+// ---------- Kamaai ----------
+let lastK = null;
 function renderKamaai(rzpRows, upiRows, giftRows) {
+  lastK = [rzpRows, upiRows, giftRows];
   const now = new Date(), today = now.toDateString(), month = now.getFullYear() + '-' + now.getMonth();
   const inP = (ts, p) => { if (p === 'all') return true; const d = new Date(ts); return p === 'day' ? d.toDateString() === today : d.getFullYear() + '-' + d.getMonth() === month; };
-  const sum = (rows, p) => { const r = (rows || []).filter(x => inP(x.ts, p)); return { n: r.length, rs: r.reduce((a, x) => a + x.rs, 0), gems: r.reduce((a, x) => a + x.gems, 0) }; };
+  const sum = (rows, p) => { const r = (rows || []).filter(x => inP(x.ts, p)); return { n: r.length, rs: r.reduce((a, x) => a + (x.rs || 0), 0), gems: r.reduce((a, x) => a + (x.gems || 0), 0) }; };
   const tile = (title, p) => {
     const a = sum(rzpRows, p), b = sum(upiRows, p), g = sum(giftRows, p);
     return `<div class="ktile"><div class="k">${title}</div><div class="v">₹${fmt(a.rs + b.rs)}</div>
-      <div class="s">💳 Razorpay: ₹${fmt(a.rs)} <span style="color:var(--muted)">(${a.n} payment)</span><br>
-      📲 UPI: ₹${fmt(b.rs)} <span style="color:var(--muted)">(${b.n} payment)</span><br>
-      💎 Beche gems: ${fmt(a.gems + b.gems)}<br>
-      🎁 Free diye: ${fmt(g.gems)} gems <span style="color:var(--muted)">(${g.n} baar)</span></div></div>`;
+      <div class="s">💳 ${t('kRzp')}: ₹${fmt(a.rs)} <span style="color:var(--muted)">(${a.n} ${t('kPay')})</span><br>
+      📲 ${t('kUpi')}: ₹${fmt(b.rs)} <span style="color:var(--muted)">(${b.n} ${t('kPay')})</span><br>
+      💎 ${t('kSold')}: ${fmt(a.gems + b.gems)}<br>
+      🎁 ${t('kFree')}: ${fmt(g.gems)} ${t('kGems')} <span style="color:var(--muted)">(${g.n} ${t('kTimes')})</span></div></div>`;
   };
-  $('kamaai').innerHTML = tile('Aaj', 'day') + tile('Is mahine', 'month') + tile('Ab tak kul', 'all')
-    + (rzpRows === null ? '<div class="empty">Razorpay wala hisaab abhi padh nahi paaye (Firebase rule baaki).</div>' : '');
+  $('kamaai').innerHTML = tile(t('kToday'), 'day') + tile(t('kMonth'), 'month') + tile(t('kAll'), 'all')
+    + (rzpRows === null ? `<div class="empty">${t('kNoRzp')}</div>` : '');
 }
-let pendingRows = [];
+
+// ---------- kharid ki list ----------
+let pendingRows = [], doneRows = [];
+function renderRows(el, rows, pending) {
+  if (!rows.length) { el.innerHTML = `<div class="empty">${pending ? t('noPending') : t('nothing')}</div>`; return; }
+  el.innerHTML = rows.map(r => `<div class="row" data-id="${esc(r.id)}">
+    <div><div class="big">₹${fmt(r.rs)} → ${fmt(r.gems)} 💎 <span style="font-weight:400">· ${esc(r.name || '?')}</span></div>
+      <div class="meta">${when(r.ts)} · ${t('pid')}: <b>${esc(r.uid)}</b></div>
+      ${pending ? '' : `<div class="done">${r.status === 'done' ? t('given') : t('dropped')} · ${when(r.doneAt)}</div>`}</div>
+    ${pending ? `<div class="acts"><button class="go" data-act="give">${t('giveBtn')}</button><button class="no" data-act="drop">${t('drop')}</button></div>` : '<div></div>'}
+  </div>`).join('');
+}
+
+// ---------- admins ----------
+let adminRows = null;
+function renderAdmins() {
+  const el = $('admins');
+  if (adminRows === null) { el.innerHTML = `<div class="empty">${t('loading')}</div>`; return; }
+  const me = (auth.currentUser && auth.currentUser.email || '').toLowerCase();
+  const rows = adminRows.map(a => `<div class="arow"><span class="e">${esc(a.id)}${a.id === me ? ' <span class="tag">you</span>' : ''}</span>
+    <button class="no" data-rm="${esc(a.id)}">${t('aRemove')}</button></div>`).join('');
+  el.innerHTML = rows || `<div class="empty">${t('aNone')}</div>`;
+}
+async function loadAdmins() {
+  const r = await listAll('admins');
+  adminRows = (r || []).map(x => ({ id: x.id })).sort((a, b) => a.id.localeCompare(b.id));
+  renderAdmins();
+}
+
 async function load() {
   try {
     const [p, d, x] = await Promise.all([list('pending'), list('done'), list('rejected')]);
-    Promise.all([listAll('rzp'), listAll('gifts')]).then(([rz, gf]) => renderKamaai(rz, d.map(r => ({ rs: r.rs, gems: r.gems, ts: r.doneAt || r.ts })), gf || []));
     pendingRows = p.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+    doneRows = [...d, ...x].sort((a, b) => String(b.doneAt).localeCompare(String(a.doneAt))).slice(0, 25);
     $('pcount').textContent = pendingRows.length;
     renderRows($('pending'), pendingRows, true);
-    renderRows($('done'), [...d, ...x].sort((a, b) => String(b.doneAt).localeCompare(String(a.doneAt))).slice(0, 25), false);
+    renderRows($('done'), doneRows, false);
     document.title = (pendingRows.length ? `(${pendingRows.length}) ` : '') + 'Tikku Run - Admin';
+    Promise.all([listAll('rzp'), listAll('gifts')]).then(([rz, gf]) =>
+      renderKamaai(rz, d.map(r => ({ rs: r.rs, gems: r.gems, ts: r.doneAt || r.ts })), gf || []));
+    loadAdmins();
   } catch (e) {
-    if (e.message === '403') { say('Is Google account ko admin access nahi hai. Game wale account se login karo.', false); auth.signOut(); }
-    else say('Load nahi hua (' + e.message + ')', false);
+    if (e.message === '403') { say(t('sNoAccess'), false); auth.signOut(); }
+    else say(t('sLoadFail', e.message), false);
   }
 }
+
+// ---------- buttons ----------
 $('pending').addEventListener('click', async e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const id = b.closest('.row').dataset.id, r = pendingRows.find(x => x.id === id); if (!r) return;
   const give = b.dataset.act === 'give';
-  if (give && !confirm(`${r.name || r.uid} ko ${fmt(r.gems)} gems dene hain?\n(UPI mein ₹${r.rs} aaye hain na?)`)) return;
+  if (give && !confirm(t('cGive', r.name || r.uid, fmt(r.gems), r.rs))) return;
   b.closest('.acts').querySelectorAll('button').forEach(x => x.disabled = true);
   try {
-    if (give) { const total = await addGems(r.uid, r.gems); await setStatus(id, 'done'); say(`✅ ${fmt(r.gems)} gems de diye (is khiladi ke kul kharide: ${fmt(total)})`); }
-    else { await setStatus(id, 'rejected'); say('Hata diya'); }
-  } catch (err) { say('Nahi hua (' + err.message + ') - dobara try karo', false); }
+    if (give) { const total = await addGems(r.uid, r.gems); await setStatus(id, 'done'); say(t('sGiven', fmt(r.gems), fmt(total))); }
+    else { await setStatus(id, 'rejected'); say(t('sDropped')); }
+  } catch (err) { say(t('sFail', err.message), false); }
   load();
 });
 $('manual').addEventListener('submit', async e => {
   e.preventDefault();
   const uid = $('mid').value.trim(), g = Math.floor(+$('mgems').value);
-  if (!/^[A-Za-z0-9]{10,40}$/.test(uid) || !(g > 0)) { say('Player ID ya gems sahi nahi', false); return; }
-  if (!confirm(`${uid} ko ${fmt(g)} gems dene hain?`)) return;
+  if (!/^[A-Za-z0-9]{10,40}$/.test(uid) || !(g > 0)) { say(t('sBadInput'), false); return; }
+  if (!confirm(t('cManual', uid, fmt(g)))) return;
   try {
     const total = await addGems(uid, g);
-    // free gift ka hisaab (Kamaai box mein "Free diye")
     await api('/gifts', { method: 'POST', body: JSON.stringify({ fields: { uid: { stringValue: uid }, gems: { integerValue: String(g) },
       ts: { timestampValue: new Date().toISOString() } } }) }).catch(() => {});
-    say(`✅ ${fmt(g)} gems de diye (kul: ${fmt(total)})`); $('manual').reset(); load();
-  }
-  catch (err) { say('Nahi hua (' + err.message + ')', false); }
+    say(t('sGiven', fmt(g), fmt(total))); $('manual').reset(); load();
+  } catch (err) { say(t('sFail', err.message), false); }
+});
+$('addAdmin').addEventListener('submit', async e => {
+  e.preventDefault();
+  const em = $('aemail').value.trim().toLowerCase();
+  if (!/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(em)) { say(t('sBadEmail'), false); return; }
+  if (!confirm(t('cAddAdmin', em))) return;
+  try {
+    const r = await api(`/admins/${encodeURIComponent(em)}`, { method: 'PATCH',
+      body: JSON.stringify({ fields: { by: { stringValue: (auth.currentUser.email || '').toLowerCase() }, ts: { timestampValue: new Date().toISOString() } } }) });
+    if (!r.ok) throw new Error(r.status);
+    say(t('sAdded', em)); $('addAdmin').reset(); loadAdmins();
+  } catch (err) { say(err.message === '403' ? t('sOwnerOnly') : t('sFail', err.message), false); }
+});
+$('admins').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-rm]'); if (!b) return;
+  const em = b.dataset.rm;
+  if (!confirm(t('cRemoveAdmin', em))) return;
+  try {
+    const r = await api(`/admins/${encodeURIComponent(em)}`, { method: 'DELETE' });
+    if (!r.ok) throw new Error(r.status);
+    say(t('sRemoved', em)); loadAdmins();
+  } catch (err) { say(err.message === '403' ? t('sOwnerOnly') : t('sFail', err.message), false); }
 });
 $('reload').onclick = load;
+$('lang').onclick = () => {
+  lang = lang === 'hi' ? 'en' : 'hi'; localStorage.setItem('tr_admin_lang', lang); applyLang();
+  renderRows($('pending'), pendingRows, true); renderRows($('done'), doneRows, false); renderAdmins();
+  if (lastK) renderKamaai(...lastK);
+};
 $('loginBtn').onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e =>
-  say(e.code === 'auth/popup-blocked' ? 'Browser ne login popup rok diya - address bar mein popup "Allow" karo aur dobara dabao' : 'Login nahi hua: ' + e.message, false));
+  say(e.code === 'auth/popup-blocked' ? t('sPopup') : t('sLoginFail', e.message), false));
 $('logout').onclick = () => auth.signOut();
 auth.onAuthStateChanged(u => {
   const ok = u && !u.isAnonymous;
@@ -222,6 +343,8 @@ auth.onAuthStateChanged(u => {
   $('who').textContent = ok ? (u.email || '') : '';
   if (ok) load();
 });
+applyLang();
+$('kamaai').innerHTML = $('pending').innerHTML = $('done').innerHTML = `<div class="empty">${t('loading')}</div>`;
 setInterval(() => { if (auth.currentUser && !document.hidden) load(); }, 30000);
 </script>
 </body>
