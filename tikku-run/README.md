@@ -55,6 +55,8 @@ Packs: **₹10 = 500 💎**, **₹49 = 3,000 💎**, **₹99 = 7,000 💎**. Ye 
 
 Jab tak dono khaali hain, packs par "(jald)" likha aata hai.
 
+**Admin page mein aur kya hai:** 💰 Kamaai (aaj / is mahine / kul), ✍️ haath se free gems, 🌐 Hinglish/English button, aur 👥 **Admins**. Admins box mein malik (hb8084@gmail.com) kisi ka Google email daal ke use admin bana sakta hai ya hata sakta hai. Admin kharid approve kar sakte hain, gems de sakte hain aur kamaai dekh sakte hain. Admin jodna/hatana sirf malik kar sakta hai.
+
 **Payment aane ke baad gems kaise dein (aasaan tarika: Admin page):**
 1. **Admin page** kholo: https://harshraja1234.github.io/harshbamniya.github.io/tikku-run/admin.html. Ye sirf game wale Google account se khulta hai.
 2. Jo khiladi pack dabata hai, uski kharid **"Pending kharid"** list mein apne aap aa jaati hai: naam, ₹, gems, Player ID, time.
