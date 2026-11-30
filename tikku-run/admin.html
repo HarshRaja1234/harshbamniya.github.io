@@ -41,6 +41,11 @@
   input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
   input#mid { flex: 1 1 260px; } input#mgems { width: 110px; }
   #login { text-align: center; padding: 40px 18px; }
+  .kgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .ktile { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--bg); }
+  .ktile .k { color: var(--ink2); font-size: 13px; }
+  .ktile .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+  .ktile .s { color: var(--ink2); font-size: 13px; line-height: 1.6; font-variant-numeric: tabular-nums; }
   @media (max-width: 560px) { .row { grid-template-columns: 1fr; } .acts { justify-content: flex-start; } }
 </style>
 </head>
@@ -59,6 +64,12 @@
   </div>
 
   <div id="app" style="display:none">
+    <div class="card">
+      <h2>💰 Kamaai</h2>
+      <p class="note">Khiladiyon ne jitna pay kiya (Razorpay + seedha UPI, jo tumne "Gems do" se approve kiya). Razorpay apni fees (lagbhag 2% + GST) kaat ke bank mein bhejta hai. Bank mein kitna aaya, ye Razorpay → <b>Settlements</b> mein dikhta hai.</p>
+      <div class="kgrid" id="kamaai"><div class="empty">Load ho raha hai…</div></div>
+    </div>
+
     <div class="card">
       <h2>⏳ Pending kharid <span class="pill" id="pcount">0</span> <button id="reload" style="margin-left:auto">↻ Refresh</button></h2>
       <p class="note">Khiladi ne pack dabaya hai. <b>Pehle apne UPI app mein check karo ki utne paise aaye hain</b> (note mein Player ID hota hai). Aaye hon to <b>✅ Gems do</b> dabao. Khiladi ko 15 second mein gems mil jayenge. Paise nahi aaye ya ek hi kharid do baar likhi hai, to <b>Hatao</b> dabao.</p>
@@ -138,10 +149,33 @@ function renderRows(el, rows, pending) {
     ${pending ? `<div class="acts"><button class="go" data-act="give">✅ Gems do</button><button class="no" data-act="drop">Hatao</button></div>` : '<div></div>'}
   </div>`).join('');
 }
+// --- Kamaai: Razorpay (rzp) + UPI (buyreq done) + free gifts ---
+async function listAll(coll) { // admin ke liye poori collection (403 ho to khaali)
+  const r = await api(':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: coll }], limit: 5000 } }) }).catch(e => null);
+  if (!r || !r.ok) return null;
+  return (await r.json()).filter(x => x.document).map(x => { const f = x.document.fields || {};
+    return { rs: +val(f.rs) || 0, gems: +val(f.gems) || 0, ts: val(f.doneAt) || val(f.ts) }; });
+}
+function renderKamaai(rzpRows, upiRows, giftRows) {
+  const now = new Date(), today = now.toDateString(), month = now.getFullYear() + '-' + now.getMonth();
+  const inP = (ts, p) => { if (p === 'all') return true; const d = new Date(ts); return p === 'day' ? d.toDateString() === today : d.getFullYear() + '-' + d.getMonth() === month; };
+  const sum = (rows, p) => { const r = (rows || []).filter(x => inP(x.ts, p)); return { n: r.length, rs: r.reduce((a, x) => a + x.rs, 0), gems: r.reduce((a, x) => a + x.gems, 0) }; };
+  const tile = (title, p) => {
+    const a = sum(rzpRows, p), b = sum(upiRows, p), g = sum(giftRows, p);
+    return `<div class="ktile"><div class="k">${title}</div><div class="v">₹${fmt(a.rs + b.rs)}</div>
+      <div class="s">💳 Razorpay: ₹${fmt(a.rs)} <span style="color:var(--muted)">(${a.n} payment)</span><br>
+      📲 UPI: ₹${fmt(b.rs)} <span style="color:var(--muted)">(${b.n} payment)</span><br>
+      💎 Beche gems: ${fmt(a.gems + b.gems)}<br>
+      🎁 Free diye: ${fmt(g.gems)} gems <span style="color:var(--muted)">(${g.n} baar)</span></div></div>`;
+  };
+  $('kamaai').innerHTML = tile('Aaj', 'day') + tile('Is mahine', 'month') + tile('Ab tak kul', 'all')
+    + (rzpRows === null ? '<div class="empty">Razorpay wala hisaab abhi padh nahi paaye (Firebase rule baaki).</div>' : '');
+}
 let pendingRows = [];
 async function load() {
   try {
     const [p, d, x] = await Promise.all([list('pending'), list('done'), list('rejected')]);
+    Promise.all([listAll('rzp'), listAll('gifts')]).then(([rz, gf]) => renderKamaai(rz, d.map(r => ({ rs: r.rs, gems: r.gems, ts: r.doneAt || r.ts })), gf || []));
     pendingRows = p.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
     $('pcount').textContent = pendingRows.length;
     renderRows($('pending'), pendingRows, true);
@@ -169,7 +203,13 @@ $('manual').addEventListener('submit', async e => {
   const uid = $('mid').value.trim(), g = Math.floor(+$('mgems').value);
   if (!/^[A-Za-z0-9]{10,40}$/.test(uid) || !(g > 0)) { say('Player ID ya gems sahi nahi', false); return; }
   if (!confirm(`${uid} ko ${fmt(g)} gems dene hain?`)) return;
-  try { const total = await addGems(uid, g); say(`✅ ${fmt(g)} gems de diye (kul: ${fmt(total)})`); $('manual').reset(); }
+  try {
+    const total = await addGems(uid, g);
+    // free gift ka hisaab (Kamaai box mein "Free diye")
+    await api('/gifts', { method: 'POST', body: JSON.stringify({ fields: { uid: { stringValue: uid }, gems: { integerValue: String(g) },
+      ts: { timestampValue: new Date().toISOString() } } }) }).catch(() => {});
+    say(`✅ ${fmt(g)} gems de diye (kul: ${fmt(total)})`); $('manual').reset(); load();
+  }
   catch (err) { say('Nahi hua (' + err.message + ')', false); }
 });
 $('reload').onclick = load;
