@@ -751,6 +751,18 @@
       #net, .cursor-glow { display: none; }
     }
     @media (hover: none) { .cursor-glow { display: none; } }
+      /* live traffic cameras */
+    .livecams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    @media (max-width: 960px) { .livecams { grid-template-columns: 1fr; } }
+    .lc-viz { border-radius: 14px; overflow: hidden; background: #05080f; border: 1px solid var(--glass-border); margin: .3rem 0 .4rem; aspect-ratio: 704 / 576; }
+    .lc-viz video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .lc-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; margin-right: .4rem; vertical-align: middle; animation: lcblink 1.4s infinite; }
+    @keyframes lcblink { 50% { opacity: .3; } }
+    .lc-age { font-family: var(--mono); font-size: .7rem; color: var(--dim); }
+    .lc-counts { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; margin-top: .5rem; }
+    .lc-counts div { text-align: center; padding: .45rem .2rem; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid var(--glass-border); }
+    .lc-counts b { display: block; font-family: var(--mono); font-size: 1.15rem; }
+    .lc-counts span { font-size: .68rem; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
   </style>
   <!-- Visitor counter (GoatCounter): dashboard -> https://harshbamniya1432.goatcounter.com -->
   <script data-goatcounter="https://harshbamniya1432.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -1064,6 +1076,26 @@
               <span class="chip">YOLO</span><span class="chip">ROI lanes</span><span class="chip">Excel reports</span>
             </div>
           </article>
+        </div>
+
+        <!-- ===== LIVE DEMO: real London traffic cameras (updated every 30 min by .github/workflows/site.yml) ===== -->
+        <div id="livecams-wrap" hidden>
+          <div class="sub-head reveal"><span class="sec-label">Live demo · real traffic cameras</span></div>
+          <div class="livecams" id="livecams">
+          <article class="card rp reveal" style="--c: var(--green)">
+            <div class="rp-top"><span class="rp-status"><span class="lc-dot"></span>LONDON · CAM 1</span><span class="lc-age" data-age></span></div>
+            <div class="lc-viz"><video muted loop playsinline autoplay preload="metadata"></video></div>
+            <h3 data-name></h3>
+            <div class="lc-counts" data-counts></div>
+          </article>
+          <article class="card rp reveal" style="--c: var(--cyan)">
+            <div class="rp-top"><span class="rp-status"><span class="lc-dot"></span>LONDON · CAM 2</span><span class="lc-age" data-age></span></div>
+            <div class="lc-viz"><video muted loop playsinline autoplay preload="metadata"></video></div>
+            <h3 data-name></h3>
+            <div class="lc-counts" data-counts></div>
+          </article>
+          </div>
+          <p class="feed-caption reveal">My YOLO + ByteTrack pipeline on public TfL JamCam clips · refreshed every 30 min · each moving vehicle gets an ID and is counted once<br>Camera images: Powered by TfL Open Data</p>
         </div>
       </div>
     </section>
@@ -2456,5 +2488,30 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
   })();
   </script>
+<script>
+/* Live traffic cameras: traffic-live/latest.json is rewritten every 30 min by GitHub Actions.
+   The section stays hidden until that file loads. */
+(function () {
+  const wrap = document.getElementById('livecams-wrap'); if (!wrap) return;
+  const KINDS = [['car', '#38bdf8'], ['bike', '#4ade80'], ['cycle', '#dcdc3c'], ['bus', '#fbbf24'], ['truck', '#fb7185']];
+  const ago = s => s < 90 ? s + ' sec ago' : s < 5400 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago';
+  fetch('traffic-live/latest.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+    const v = encodeURIComponent(d.updated);
+    const age = Math.max(0, (Date.now() - Date.parse(d.updated)) / 1000 | 0);
+    wrap.querySelectorAll('#livecams article').forEach((a, i) => {
+      const c = d.cams[i]; if (!c) { a.remove(); return; }
+      a.querySelector('[data-name]').textContent = c.name;
+      a.querySelector('[data-age]').textContent = 'updated ' + ago(age);
+      const vid = a.querySelector('video');
+      vid.poster = 'traffic-live/' + c.poster + '?v=' + v;
+      vid.src = 'traffic-live/' + c.video + '?v=' + v;
+      a.querySelector('[data-counts]').innerHTML = KINDS.map(([k, col]) =>
+        `<div style="border-top:2px solid ${col}"><b>${c.counts[k] ?? 0}</b><span>${k}</span></div>`).join('');
+    });
+    wrap.hidden = false;
+    wrap.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
+  }).catch(() => {});
+})();
+</script>
 </body>
 </html>
