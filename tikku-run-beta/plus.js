@@ -1,0 +1,865 @@
+// =====================================================
+//  TIKKU RUN - PLUS: naye features (game.js ke baad load hota hai)
+//  🪙 Sikke, Hathiyar Dukaan, Robot Bolt-u + Drone, guns (Laser / Paani / Bijli),
+//  bomb (Grenade / Freeze), skins, World 3 ke 2 naye level + BAADAL RAJA boss,
+//  beta ki suraksha, maut ki jagah ki ginti, aur auto-tester (?autotest=1).
+//  Plan: "PLAN - Tikku Run aage ka kaam.md"
+// =====================================================
+const L2 = (hi, en) => (lang === 'hi' ? hi : en);
+
+// ---------- Beta: online cheezein band (asli account / leaderboard / kharid na chhedo) ----------
+if (BETA) {
+  track = function () {}; // beta ki ginti asli dashboard mein na jaaye
+  cloudPush = async function () {};
+  lbSubmit = async function () {};
+  { const base = openGemStore; openGemStore = function () { toast(L2('BETA mein kharidna band hai', 'Buying is off in BETA'), '#ffcc80'); }; void base; }
+}
+
+// ---------- Naya save hissa (save.plus) ----------
+const PLUS_DEF = { ver: 2, sikke: 0, guns: [], gun: '', bombs: { grenade: 0, freeze: 0 }, bombSel: 'grenade',
+  drone: false, skins: [], skin: '', bossPaid: {} };
+(function loadPlus() {
+  let stored = null;
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); stored = s && s.plus; } catch (e) {}
+  save.plus = Object.assign(JSON.parse(JSON.stringify(PLUS_DEF)), stored || {});
+  save.plus.bombs = Object.assign({ grenade: 0, freeze: 0 }, save.plus.bombs || {});
+  if (!Array.isArray(save.plus.guns)) save.plus.guns = [];
+  if (!Array.isArray(save.plus.skins)) save.plus.skins = [];
+  save.plus.ver = 2;
+})();
+const P = () => save.plus;
+function addSikke(n, why) {
+  P().sikke += n; persist();
+  toast(`🪙 +${n}  ${why || ''}`, '#ffd54f'); SFX.life();
+}
+
+// ---------- Hathiyar: data ----------
+const GUNS = {
+  laser: { name: { hi: 'LASER GUN', en: 'LASER GUN' }, price: 30, dmg: 3, cd: 22, ammo: 20, col: '#ff5252' },
+  paani: { name: { hi: 'PAANI PISTOL', en: 'WATER PISTOL' }, price: 8, dmg: 1, cd: 9, ammo: 40, col: '#4fc3f7' },
+  bijli: { name: { hi: 'BIJLI GUN', en: 'THUNDER GUN' }, price: 25, dmg: 2, cd: 30, ammo: 15, col: '#ffeb3b' },
+};
+const BOMBS = {
+  grenade: { name: { hi: 'GRENADE', en: 'GRENADE' }, price: 5 },
+  freeze: { name: { hi: 'FREEZE BOMB', en: 'FREEZE BOMB' }, price: 3 },
+};
+const SKINS = {
+  ninja: { name: { hi: 'NINJA', en: 'NINJA' }, price: 10 },
+  astro: { name: { hi: 'ASTRONAUT', en: 'ASTRONAUT' }, price: 12 },
+  raja: { name: { hi: 'RAJA', en: 'KING' }, price: 15 },
+};
+const DRONE_PRICE = 12, ROBOT_PRICE = 25;
+// Competitive modes (time trial, boss rush, daily, endless) mein hathiyar band, taaki leaderboard barabar rahe
+const weaponsOK = () => gameMode === 'adv' || gameMode === 'duo' || gameMode === 'custom';
+const BOSS_BOMB_MAX = 2;
+
+// world ke hisaab se damage
+function gunMult(g, target) {
+  const th = level ? level.themeName : '';
+  const wet = target ? inWater(target.x + target.w / 2, target.y + target.h / 2) : false;
+  if (g === 'laser') return ['moon', 'sky', 'clouds', 'night'].includes(th) ? 2 : (th === 'water' || wet) ? 0.5 : 1;
+  if (g === 'paani') return th === 'lava' || (boss && boss.kind === 'magmo' && target === boss) ? 3 : ['snow', 'icecave'].includes(th) ? 0.5 : 1;
+  if (g === 'bijli') return (th === 'water' || wet) ? 2 : 1;
+  return 1;
+}
+
+// ---------- Damage: dushman (2 jaan) aur boss (6 damage = 1 chot) ----------
+let beams = [], drops = [], bombsLive = [], booms = [], bossBombsUsed = 0;
+function dmgEnemy(e, d) {
+  if (!e || e.dead) return;
+  e.hp = (e.hp === undefined ? 2 : e.hp) - d; e.hitT = 8;
+  floatText(e.x + e.w / 2, e.y - 4, '-' + (Math.round(d * 10) / 10), '#ff8a80', 13);
+  if (e.hp <= 0) { e.frozen = 0; killEnemy(e, true); }
+}
+function bossLive() { return boss && bossStarted && !boss.dead && !boss.gone; }
+function dmgBoss(d, queue) {
+  const b = boss;
+  if (!bossLive()) return;
+  if (b.invuln > 0 && !queue) { b.flash = 3; return; }
+  b.gunDmg = (b.gunDmg || 0) + d; b.flash = 6;
+  floatText(b.x + b.w / 2, b.y - 4, '-' + (Math.round(d * 10) / 10), '#ffcc80', 14);
+  if (b.invuln === 0 && b.gunDmg >= 6) { b.gunDmg -= 6; damageBoss(); }
+}
+
+// seedhi lakeer (laser) kahan tak jaati hai: deewar tak
+function beamEnd(x, y, dir, max) {
+  for (let d = 0; d <= max; d += 8) if (isSolid(Math.floor((x + dir * d) / TILE), Math.floor(y / TILE))) return x + dir * d;
+  return x + dir * max;
+}
+function beamTarget(x, y, x2, dir) {
+  let best = null, bd = 1e9;
+  const lo = Math.min(x, x2), hi = Math.max(x, x2);
+  for (const e of enemies) {
+    if (!e.active || e.dead) continue;
+    if (y < e.y - 6 || y > e.y + e.h + 6 || e.x + e.w < lo || e.x > hi) continue;
+    const d = Math.abs(e.x + e.w / 2 - x); if (d < bd) { bd = d; best = e; }
+  }
+  if (bossLive() && y > boss.y - 6 && y < boss.y + boss.h + 6 && boss.x + boss.w > lo && boss.x < hi) {
+    const d = Math.abs(boss.x + boss.w / 2 - x); if (d < bd) { bd = d; best = boss; }
+  }
+  return best;
+}
+function fireBeam(x, y, dir, range, dmg, col, gun) {
+  let x2 = beamEnd(x, y, dir, range);
+  const t = beamTarget(x, y, x2, dir);
+  if (t) {
+    x2 = dir > 0 ? t.x : t.x + t.w;
+    const d = dmg * (gun ? gunMult(gun, t) : 1);
+    if (t === boss) dmgBoss(d); else dmgEnemy(t, d);
+  }
+  beams.push({ x1: x, y1: y, x2, y2: y, col, life: 9 });
+}
+
+// ---------- Khiladi: gun, aankh ka laser, bomb ----------
+function gunFor(p) {
+  if (p.trial > 0) return 'laser';
+  const g = P().gun;
+  return g && P().guns.includes(g) ? g : '';
+}
+function canShoot(p) { return weaponsOK() && !!gunFor(p) && (p.trial > 0 || p.ammo > 0); }
+function hasBomb() { const b = P().bombs; return weaponsOK() && (b.grenade > 0 || b.freeze > 0); }
+const BOMB_KEYS = ['KeyB', 'KeyV'];
+
+function weaponsTick(p) {
+  if (p.dying || !weaponsOK()) return;
+  const C = ctrlFor(p);
+  if (p.gunCd > 0) p.gunCd--;
+  if (p.eyeCd > 0) p.eyeCd--;
+  const fireHit = hit(...C.fire);
+  if (fireHit && !p.fire) {
+    const g = gunFor(p);
+    if (g && (p.trial > 0 || p.ammo > 0) && !(p.gunCd > 0)) shootGun(p, g);
+    else if (p.ch === 'robot' && !(p.eyeCd > 0)) { // Bolt-u ki aankh ka laser
+      fireBeam(p.x + p.w / 2 + p.facing * 10, p.y + 7, p.facing, 170, 2, '#ff1744', 'laser');
+      p.eyeCd = 150; p.shootT = 10; beep(1400, 500, 0.12, 'square', 0.04);
+    }
+  }
+  if (p.idx === 0 && hit(...BOMB_KEYS)) throwBomb(p);
+}
+function shootGun(p, g) {
+  const G = GUNS[g];
+  if (p.trial > 0) p.trial--; else p.ammo--;
+  p.gunCd = G.cd; p.shootT = 10;
+  const mx = p.x + p.w / 2 + p.facing * 16, my = p.y + 14;
+  if (g === 'laser') { fireBeam(mx, my, p.facing, 330, G.dmg, G.col, 'laser'); beep(1600, 400, 0.12, 'square', 0.05); }
+  else if (g === 'paani') { drops.push({ x: mx, y: my - 3, w: 8, h: 8, vx: 8.5 * p.facing, vy: -1.2, life: 70 }); beep(900, 600, 0.06, 'sine', 0.05); }
+  else if (g === 'bijli') { // 3 dushman tak bijli koodti hai
+    let from = { x: mx, y: my }, hits = [], range = 240;
+    for (let k = 0; k < 3; k++) {
+      let best = null, bd = range;
+      const pool = enemies.filter(e => e.active && !e.dead && !hits.includes(e));
+      if (bossLive() && !hits.includes(boss)) pool.push(boss);
+      for (const e of pool) {
+        const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
+        if (k === 0 && Math.sign(ex - p.x - p.w / 2) !== p.facing) continue;
+        const d = Math.hypot(ex - from.x, ey - from.y); if (d < bd) { bd = d; best = e; }
+      }
+      if (!best) break;
+      const to = { x: best.x + best.w / 2, y: best.y + best.h / 2 };
+      beams.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y, col: '#fff59d', life: 10, zig: true });
+      const d = G.dmg * gunMult('bijli', best);
+      if (best === boss) dmgBoss(d); else dmgEnemy(best, d);
+      hits.push(best); from = to; range = 150;
+    }
+    if (!hits.length) beams.push({ x1: mx, y1: my, x2: mx + p.facing * 60, y2: my, col: '#fff59d', life: 6, zig: true });
+    beep(300, 1800, 0.12, 'sawtooth', 0.04);
+  }
+  if (p.trial === 0 && gunFor(p) === '' && !P().guns.includes('laser')) toast(L2('Laser khatam! Hamesha ke liye: Hathiyar Dukaan 🪙 30', 'Laser empty! Keep it forever: Armory 🪙 30'), '#ff8a80');
+}
+function throwBomb(p) {
+  if (p.dying) return;
+  const b = P().bombs;
+  let kind = P().bombSel;
+  if (!(b[kind] > 0)) kind = b.grenade > 0 ? 'grenade' : b.freeze > 0 ? 'freeze' : '';
+  if (!kind) { toast(L2('Bomb nahi hai - Hathiyar Dukaan se lo', 'No bombs - get some in the Armory'), '#ffcc80'); SFX.bump(); return; }
+  if (kind === 'grenade' && bossLive() && bossBombsUsed >= BOSS_BOMB_MAX) { toast(L2('Is boss par max 2 grenade!', 'Max 2 grenades per boss!'), '#ff8a80'); SFX.bump(); return; }
+  b[kind]--; persist();
+  bombsLive.push({ kind, x: p.x + p.w / 2 - 7, y: p.y + 2, w: 14, h: 14, vx: p.facing * 5.5 + p.vx * 0.4, vy: -7.5, t: 0, prevBottom: 0 });
+  beep(500, 300, 0.1, 'triangle', 0.05);
+}
+function explode(o) {
+  const cx = o.x + o.w / 2, cy = o.y + o.h / 2, R = o.kind === 'freeze' ? 230 : 105;
+  booms.push({ x: cx, y: cy, r: R, life: 22, kind: o.kind });
+  shake = Math.max(shake, o.kind === 'freeze' ? 4 : 10); buzz(70);
+  if (o.kind === 'freeze') {
+    beep(1800, 300, 0.4, 'triangle', 0.06);
+    for (const e of enemies) if (e.active && !e.dead && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < R) { e.frozen = 300; e.fx = e.x; e.fy = e.y; }
+    return;
+  }
+  beep(120, 40, 0.5, 'sawtooth', 0.12);
+  for (const e of enemies) if (e.active && !e.dead && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < R) dmgEnemy(e, 8);
+  if (bossLive() && Math.hypot(boss.x + boss.w / 2 - cx, boss.y + boss.h / 2 - cy) < R + boss.w / 2) {
+    bossBombsUsed++; dmgBoss(6 * 0.5 * 2, true); // aadha damage (6) x2 = ek poori chot, invuln ke baad lagti hai
+  }
+  for (let i = 0; i < 18; i++) particles.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.5) * 9, life: 28,
+    color: ['#ffca28', '#ff7043', '#fff59d'][i % 3] });
+}
+
+// ---------- Drone (sirf Robot ke saath) ----------
+let drone = null;
+function droneTick() {
+  const p = player;
+  if (!(weaponsOK() && P().drone && p && p.ch === 'robot' && !p.dying)) { drone = null; return; }
+  if (!drone) drone = { x: p.x, y: p.y - 40, cd: 60 };
+  const tx = p.x + p.w / 2 - p.facing * 28, ty = p.y - 34 + Math.sin(frame * 0.08) * 4;
+  drone.x += (tx - drone.x) * 0.12; drone.y += (ty - drone.y) * 0.12;
+  for (const g of gems) { // aas-paas ke gems khiladi ki taraf
+    if (g.got) continue;
+    const dx = p.x + p.w / 2 - (g.x + 8), dy = p.y + p.h / 2 - (g.y + 10), d = Math.hypot(dx, dy);
+    if (Math.hypot(g.x - drone.x, g.y - drone.y) < 130 && d > 1) { const s = Math.min(d, 6) / d; g.x += dx * s; g.y += dy * s; }
+  }
+  if (--drone.cd <= 0) {
+    let best = null, bd = 230;
+    for (const e of enemies) if (e.active && !e.dead) { const d = Math.hypot(e.x + e.w / 2 - drone.x, e.y + e.h / 2 - drone.y); if (d < bd) { bd = d; best = e; } }
+    if (bossLive() && Math.hypot(boss.x + boss.w / 2 - drone.x, boss.y + boss.h / 2 - drone.y) < bd) best = boss;
+    if (best) {
+      beams.push({ x1: drone.x, y1: drone.y + 2, x2: best.x + best.w / 2, y2: best.y + best.h / 2, col: '#ff8a80', life: 7 });
+      if (best === boss) dmgBoss(0.5); else dmgEnemy(best, 0.5);
+      beep(2000, 1200, 0.05, 'square', 0.02);
+      drone.cd = 110;
+    } else drone.cd = 20;
+  }
+}
+
+// ---------- Har frame: goliyan, bomb, jame hue dushman, boss ki baaki chot ----------
+function plusTick() {
+  for (const p of players) if (!p.dying) weaponsTick(p);
+  for (const b of beams) b.life--;
+  beams = beams.filter(b => b.life > 0);
+  for (const o of drops) {
+    o.life--; o.vy = Math.min(o.vy + 0.15, 6);
+    o.x += o.vx; collideX(o);
+    o.prevBottom = o.y + o.h; o.y += o.vy; collideY(o, false);
+    if (o.hitWall || o.onGround || o.life <= 0) { o.dead = true; fizzle(o, '#b3e5fc'); continue; }
+    for (const e of enemies) if (e.active && !e.dead && overlap(o, e)) { dmgEnemy(e, GUNS.paani.dmg * gunMult('paani', e)); o.dead = true; break; }
+    if (!o.dead && bossLive() && overlap(o, boss)) { dmgBoss(GUNS.paani.dmg * gunMult('paani', boss)); o.dead = true; }
+  }
+  drops = drops.filter(o => !o.dead);
+  for (const o of bombsLive) {
+    o.t++; o.vy = Math.min(o.vy + 0.45, 9);
+    o.x += o.vx; collideX(o); if (o.hitWall) o.vx *= -0.4;
+    o.prevBottom = o.y + o.h; o.y += o.vy; collideY(o, false);
+    if (o.onGround) { o.vx *= 0.8; if (o.vy === 0 && Math.abs(o.vx) > 0.5) o.vy = -2; }
+    const touch = enemies.some(e => e.active && !e.dead && overlap(o, e)) || (bossLive() && overlap(o, boss));
+    if (o.t > 75 || touch || o.y > ROWS * TILE) { o.dead = true; if (o.y <= ROWS * TILE) explode(o); }
+  }
+  bombsLive = bombsLive.filter(o => !o.dead);
+  for (const b of booms) b.life--;
+  booms = booms.filter(b => b.life > 0);
+  for (const e of enemies) if (e.frozen > 0) { e.frozen--; if (e.hitT > 0) e.hitT--; }
+  else if (e.hitT > 0) e.hitT--;
+  if (bossLive() && boss.invuln === 0 && (boss.gunDmg || 0) >= 6) { boss.gunDmg -= 6; damageBoss(); }
+  droneTick();
+  // boss pehli baar haraya: 🪙 2
+  if (boss && boss.dead === 99 && !P().bossPaid[boss.kind] && gameMode !== 'rush') {
+    P().bossPaid[boss.kind] = 1; addSikke(2, L2('Boss haraya!', 'Boss beaten!'));
+  }
+}
+
+// ---------- Hooks: game ke functions mein jodna ----------
+{ const base = updatePlaying; updatePlaying = function () {
+  base();
+  if (state === 'playing') plusTick();
+  const fb = document.getElementById('firebtn');
+  if (fb && player) fb.classList.toggle('off', !(player.fire || canShoot(player) || (player.ch === 'robot' && weaponsOK())));
+  const bb = document.getElementById('bombbtn');
+  if (bb) bb.classList.toggle('hide', !hasBomb());
+}; }
+// jame hue dushman: na chalte, na chot dete
+{ const base = updateEnemies; updateEnemies = function () {
+  const fz = enemies.filter(e => e.frozen > 0 && !e.dead);
+  if (!fz.length) return base();
+  enemies = enemies.filter(e => !(e.frozen > 0 && !e.dead));
+  base();
+  for (const e of fz) { e.x = e.fx; e.y = e.fy; }
+  enemies = enemies.concat(fz);
+}; }
+// naya khiladi (level shuru / jaan wapas): poori goli
+{ const base = newPlayer; newPlayer = function (...a) {
+  const p = base(...a);
+  const g = P().gun && P().guns.includes(P().gun) ? P().gun : '';
+  p.ammo = g ? GUNS[g].ammo : 0; p.trial = 0; p.gunCd = 0; p.eyeCd = 0;
+  return p;
+}; }
+{ const base = loadLevel; loadLevel = function (...a) {
+  beams = []; drops = []; bombsLive = []; booms = []; drone = null; bossBombsUsed = 0;
+  base(...a);
+}; }
+// Laser Trial dabba ('L' tile): 10 goli free
+CRATES.L = 'laser'; SOLID.add('L');
+POWER_TXT.laser = 'LASER x10!'; POWER_COL.laser = '#ff5252';
+{ const base = playerCore; playerCore = function (p) {
+  for (const it of items) if (!it.got && it.kind === 'laser' && it.y <= it.targetY + 10 && overlap(p, it)) {
+    it.got = true; SFX.power(); buzz(30); score += 500;
+    floatText(it.x + 12, it.y - 6, POWER_TXT.laser, POWER_COL.laser, 18);
+    if (weaponsOK()) p.trial = 10;
+  }
+  base(p);
+}; }
+{ const base = drawItems; drawItems = function () {
+  const las = items.filter(it => it.kind === 'laser' && !it.got);
+  items = items.filter(it => !(it.kind === 'laser' && !it.got));
+  base();
+  items = items.concat(las);
+  for (const it of las) {
+    const bob = it.y <= it.targetY ? Math.sin(it.phase) * 3 : 0, cx = it.x + 12, cy = it.y + 12 + bob;
+    ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#ff5252'; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    drawGunIcon('laser', cx - 1, cy + 1, 0.85);
+  }
+  drawPlusWorld();
+}; }
+// Chanda Mama (World 15) mein ek Laser Trial dabba
+{ const base = buildGrid; buildGrid = function (def) {
+  const g = base(def);
+  if (def.name === 'Chanda Mama' && !def.noTrial) {
+    for (let x = 22; x < def.w - 10; x++) {
+      if (g[11][x] === '.' && g[12][x] === '.' && g[13][x] === '.' && g[14][x] === '.' && SOLID.has(g[15][x]) && g[10][x] === '.') { g[11][x] = 'L'; break; }
+    }
+  }
+  return g;
+}; }
+// maut kahan hui (GoatCounter event) - mushkil jagah pehchaanne ke liye
+{ const base = killPlayer; killPlayer = function (fell, p = player) {
+  if (!p.dying && !BETA && gameMode === 'adv' && levelIndex >= 0) {
+    const bucket = Math.floor(p.x / TILE / 10) * 10;
+    track(`die-w${levelIndex + 1}-x${bucket}`, `Maut: World ${levelIndex + 1}, khaana ${bucket}-${bucket + 9}${fell ? ' (gira)' : ''}`);
+  }
+  return base(fell, p);
+}; }
+
+// ---------- Drawing: duniya mein (camera ke andar) ----------
+function drawPlusWorld() {
+  for (const e of enemies) if (e.frozen > 0 && !e.dead) { // barf ka dabba
+    const a = e.frozen < 60 && frame % 10 < 5 ? 0.25 : 0.5;
+    ctx.fillStyle = `rgba(179,229,252,${a})`; rr(e.x - 3, e.y - 3, e.w + 6, e.h + 6, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.5; rr(e.x - 3, e.y - 3, e.w + 6, e.h + 6, 5); ctx.stroke();
+  }
+  for (const b of beams) {
+    ctx.save(); ctx.globalAlpha = Math.min(1, b.life / 6); ctx.strokeStyle = b.col; ctx.lineWidth = b.zig ? 3 : 4;
+    ctx.shadowColor = b.col; ctx.shadowBlur = 10; ctx.beginPath(); ctx.moveTo(b.x1, b.y1);
+    if (b.zig) { const n = 6; for (let i = 1; i < n; i++) ctx.lineTo(b.x1 + (b.x2 - b.x1) * i / n + (Math.random() - 0.5) * 10, b.y1 + (b.y2 - b.y1) * i / n + (Math.random() - 0.5) * 10); }
+    ctx.lineTo(b.x2, b.y2); ctx.stroke();
+    if (!b.zig) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.shadowBlur = 0; ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); }
+    ctx.restore();
+  }
+  for (const o of drops) { ctx.fillStyle = '#4fc3f7'; ctx.beginPath(); ctx.ellipse(o.x + 4, o.y + 4, 5, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#e1f5fe'; ctx.fillRect(o.x + 2, o.y + 2, 2, 2); }
+  for (const o of bombsLive) drawBombIcon(o.kind, o.x + 7, o.y + 8, 0.7, o.t * 0.2);
+  for (const b of booms) {
+    const k = 1 - b.life / 22;
+    ctx.save(); ctx.globalAlpha = 1 - k;
+    ctx.fillStyle = b.kind === 'freeze' ? 'rgba(179,229,252,0.45)' : 'rgba(255,171,64,0.55)';
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (0.3 + k * 0.7), 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = b.kind === 'freeze' ? '#e1f5fe' : '#fff59d'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+  }
+  if (drone) { ctx.save(); ctx.translate(drone.x, drone.y); ctx.scale(1.4, 1.4); drawDroneShape(); ctx.restore(); }
+}
+
+// ---------- Chhote chitra: gun, bomb, drone, robot, skins ----------
+function drawGunIcon(g, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const body = { laser: '#eceff1', paani: '#42a5f5', bijli: '#7e57c2' }[g] || '#999', grip = { laser: '#37474f', paani: '#1565c0', bijli: '#311b92' }[g] || '#333';
+  ctx.fillStyle = grip; rr(-4, 0, 7, 9, 2); ctx.fill();
+  ctx.fillStyle = body; rr(-9, -6, 22, 8, 4); ctx.fill();
+  if (g === 'laser') { ctx.fillStyle = '#ff5252'; rr(11, -4.5, 6, 5, 2); ctx.fill(); ctx.fillStyle = '#4fc3f7'; ctx.fillRect(-4, -4, 10, 2.2); }
+  else if (g === 'paani') { ctx.fillStyle = '#ffeb3b'; rr(-4, -11, 7, 6, 3); ctx.fill(); ctx.fillStyle = '#90caf9'; ctx.beginPath(); ctx.arc(16, -2, 2, 0, Math.PI * 2); ctx.fill(); }
+  else if (g === 'bijli') { ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.moveTo(14, -9); ctx.lineTo(11, -2); ctx.lineTo(15, -2); ctx.lineTo(12, 5); ctx.lineTo(19, -4); ctx.lineTo(15, -4); ctx.lineTo(18, -9); ctx.fill(); }
+  ctx.restore();
+}
+function drawBombIcon(kind, x, y, s = 1, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(rot);
+  ctx.fillStyle = kind === 'freeze' ? '#4fc3f7' : '#558b2f'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+  if (kind === 'freeze') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; for (let a = 0; a < 3; a++) { ctx.beginPath(); ctx.moveTo(Math.cos(a * 1.05) * 6, Math.sin(a * 1.05) * 6); ctx.lineTo(-Math.cos(a * 1.05) * 6, -Math.sin(a * 1.05) * 6); ctx.stroke(); } }
+  else { ctx.strokeStyle = '#33691e'; ctx.lineWidth = 1.3; for (const yy of [-4, 1, 6]) { ctx.beginPath(); ctx.moveTo(-8.5, yy); ctx.lineTo(8.5, yy); ctx.stroke(); } }
+  ctx.fillStyle = '#78909c'; ctx.fillRect(-3, -14, 6, 5);
+  ctx.fillStyle = '#ffca28'; ctx.beginPath(); ctx.arc(6, -15, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function drawDroneShape() {
+  ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-9, -2); ctx.lineTo(9, -2); ctx.stroke();
+  const spin = Math.sin(frame * 1.3) * 3.4;
+  for (const px of [-10, 10]) { ctx.fillStyle = 'rgba(207,216,220,0.6)'; ctx.beginPath(); ctx.ellipse(px, -4, Math.abs(spin) + 1, 0.9, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#b0bec5'; ctx.beginPath(); ctx.ellipse(0, 1, 7, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0d2a3a'; ctx.beginPath(); ctx.ellipse(1.5, 1, 3.4, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#4fc3f7'; ctx.beginPath(); ctx.arc(2.3, 0.6, 1.2, 0, Math.PI * 2); ctx.fill();
+}
+function drawRobotHero(opts) {
+  const t = frame, running = opts.running;
+  if (opts.flap) { // rocket jump ki aag
+    const g = ctx.createLinearGradient(0, 0, 0, 18); g.addColorStop(0, '#fff59d'); g.addColorStop(0.4, '#ff9800'); g.addColorStop(1, 'rgba(255,87,34,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-5, -1); ctx.quadraticCurveTo(0, 20 + Math.sin(t) * 3, 5, -1); ctx.fill();
+  }
+  const sp = running ? Math.abs(Math.sin(opts.anim || 0)) * 2 : 0;
+  ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 1.4;
+  for (const lx of [-4, 4]) { ctx.beginPath(); for (let i = 0; i <= 5; i++) ctx.lineTo(lx + (i % 2 ? 2 : -2), -1 - i * (1 + sp * 0.1)); ctx.stroke(); }
+  ctx.fillStyle = '#546e7a'; ctx.fillRect(-8, -2, 6, 3); ctx.fillRect(2, -2, 6, 3);
+  ctx.translate(0, -sp);
+  ctx.fillStyle = '#78909c'; rr(-10, -21, 20, 15, 4); ctx.fill();
+  ctx.fillStyle = '#b0bec5'; rr(-10, -21, 20, 5, 4); ctx.fill();
+  ctx.fillStyle = opts.scarf || '#2e9d5b'; ctx.fillRect(-10, -17, 20, 2.5);
+  ctx.fillStyle = '#ffca28'; ctx.beginPath(); ctx.arc(-4, -10, 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#66bb6a'; ctx.beginPath(); ctx.arc(0.5, -10, 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ef5350'; ctx.beginPath(); ctx.arc(5, -10, 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#90a4ae'; rr(opts.shoot ? 9 : 8, -18, opts.shoot ? 9 : 6, 4, 2); ctx.fill(); rr(-14, -18, 6, 4, 2); ctx.fill();
+  ctx.fillStyle = '#90a4ae'; rr(-9, -35, 18, 14, 4); ctx.fill();
+  ctx.fillStyle = '#0d2a3a'; rr(-6, -32, 13, 9, 3); ctx.fill();
+  const blink = (t % 200) < 6;
+  ctx.fillStyle = opts.shoot ? '#ff5252' : '#4fc3f7';
+  if (opts.dead) { ctx.fillRect(-4, -28, 4, 1.5); ctx.fillRect(2, -28, 4, 1.5); }
+  else if (blink || opts.shoot) { ctx.fillRect(-4, -29, 4, 2.5); ctx.fillRect(2, -29, 4, 2.5); }
+  else { ctx.beginPath(); ctx.arc(-1.8, -28, 1.6, 0, Math.PI * 2); ctx.arc(3.8, -28, 1.6, 0, Math.PI * 2); ctx.fill(); }
+  ctx.strokeStyle = '#b0bec5'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(0, -35); ctx.lineTo(0, -40); ctx.stroke();
+  ctx.fillStyle = frame % 40 < 20 ? '#ff5252' : '#b71c1c'; ctx.beginPath(); ctx.arc(0, -41, 2.2, 0, Math.PI * 2); ctx.fill();
+}
+function drawSkinOverlay(skin) {
+  if (skin === 'ninja') {
+    ctx.fillStyle = '#263238'; ctx.fillRect(-4, -29.5, 17, 4.2);
+    ctx.beginPath(); ctx.moveTo(-3, -28); ctx.lineTo(-13, -31 + Math.sin(frame * 0.3) * 2); ctx.lineTo(-12, -26); ctx.fill();
+    ctx.fillStyle = '#e53935'; ctx.fillRect(0, -28.6, 3, 2.4);
+  } else if (skin === 'raja') {
+    ctx.fillStyle = '#ffca28'; ctx.beginPath(); ctx.moveTo(-3, -35); ctx.lineTo(-3, -42); ctx.lineTo(0.5, -38.5); ctx.lineTo(4, -44); ctx.lineTo(7.5, -38.5); ctx.lineTo(11, -42); ctx.lineTo(11, -35); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.arc(4, -38, 1.3, 0, Math.PI * 2); ctx.fill();
+  } else if (skin === 'astro') {
+    ctx.fillStyle = 'rgba(128,216,255,0.22)'; ctx.beginPath(); ctx.arc(4, -26, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#b3e5fc'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.ellipse(-3, -34, 4.5, 2, -0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#90a4ae'; rr(-16, -22, 7, 13, 3); ctx.fill();
+  }
+}
+{ const base = drawHero; drawHero = function (cx, by, facing, anim, opts = {}) {
+  if (opts.kind === 'robot') {
+    ctx.save(); ctx.translate(cx, by); ctx.scale(facing * (opts.sx || 1), opts.sy || 1);
+    if (opts.rot) ctx.rotate(opts.rot);
+    if (opts.ghost) ctx.globalAlpha *= 0.4;
+    if (opts.star) { ctx.fillStyle = `hsla(${(frame * 8) % 360},100%,60%,0.45)`; ctx.beginPath(); ctx.arc(0, -18, 24, 0, Math.PI * 2); ctx.fill(); }
+    drawRobotHero({ ...opts, anim });
+    if (opts.shield) { // shield ka bulbula (game jaisa)
+      const pr = 25 + Math.sin(frame * 0.15) * 1.2;
+      ctx.fillStyle = 'rgba(128,216,255,0.16)'; ctx.beginPath(); ctx.arc(0, -20, pr, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(128,216,255,${0.55 + 0.3 * Math.sin(frame * 0.2)})`; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+  base(cx, by, facing, anim, opts);
+  const skin = P().skin;
+  if (skin && (opts.kind || 'fox') === save.char) {
+    ctx.save(); ctx.translate(cx, by); ctx.scale(facing * (opts.sx || 1), opts.sy || 1); if (opts.rot) ctx.rotate(opts.rot);
+    drawSkinOverlay(skin); ctx.restore();
+  }
+}; }
+{ const base = drawCharIcon; drawCharIcon = function (id, x, y) {
+  if (id === 'robot') { ctx.fillStyle = '#90a4ae'; rr(x - 7, y - 7, 14, 14, 3); ctx.fill(); ctx.fillStyle = '#4fc3f7'; ctx.fillRect(x - 4, y - 2, 3, 3); ctx.fillRect(x + 1, y - 2, 3, 3); return; }
+  base(id, x, y);
+}; }
+
+// ---------- Robot Bolt-u: naya kirdaar (🪙 25) ----------
+CHARS.robot = { name: 'Bolt-u', price: 0, sikke: ROBOT_PRICE, jump: 1, speed: 0.97, glide: false, tough: false, flap: 1 };
+CHAR_IDS.push('robot');
+if (STR.hi.charDesc) Object.assign(STR.hi.charDesc, { robot: 'Rocket jump + aankh ka laser (F)' });
+if (STR.en.charDesc) Object.assign(STR.en.charDesc, { robot: 'Rocket jump + eye laser (F)' });
+{ const base = charLabel; charLabel = function (id) {
+  const c = CHARS[id];
+  if (!c.sikke) return base(id);
+  const st = save.char === id ? t('selected') : save.chars.includes(id) ? t('select') : `🪙 ${c.sikke}`;
+  return `${c.name}   -   ${st}`;
+}; }
+{ const base = charBuy; charBuy = function (id) {
+  const c = CHARS[id];
+  if (!c.sikke || save.chars.includes(id)) return base(id);
+  if (P().sikke < c.sikke) { toast(L2(`🪙 ${c.sikke - P().sikke} sikke kam hain - Hathiyar Dukaan mein gems badlo`, `Need 🪙 ${c.sikke - P().sikke} more - convert gems in the Armory`), '#ff8a80'); SFX.bump(); return; }
+  P().sikke -= c.sikke; save.chars.push(id); save.char = id; persist();
+  SFX.power(); toast(t('newFriend', c.name), '#a5d6a7'); unlock('friend');
+  track('char-' + id, 'Kirdaar khola: ' + c.name);
+}; }
+// kirdaar aur dukaan screen par sikke bhi dikhao
+function drawSikkeBox(x, y) {
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(x, y, 130, 34, 10); ctx.fill();
+  ctx.fillStyle = '#ffca28'; ctx.beginPath(); ctx.arc(x + 20, y + 17, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ff8f00'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff59d'; ctx.fillRect(x + 18.5, y + 11, 3, 12);
+  text(String(P().sikke), x + 38, y + 17, 20, '#ffe082', 'left');
+}
+{ const base = drawChars; drawChars = function () { base(); drawSikkeBox(W - 200, 66); }; }
+{ const base = drawShop; drawShop = function () { base(); drawSikkeBox(W - 200, 66); }; }
+
+// ---------- 🪙 HATHIYAR DUKAAN (Armory) ----------
+let convArm = null; // badalne se pehle "pakka?" (3 sec mein dobara dabao)
+function convert(gems, coins) {
+  if (save.wallet < gems) { toast(L2(`💎 ${gems} chahiye (tumhare paas ${save.wallet})`, `Need 💎 ${gems} (you have ${save.wallet})`), '#ff8a80'); SFX.bump(); return; }
+  if (!convArm || convArm.g !== gems || frame - convArm.f > 180) {
+    convArm = { g: gems, f: frame };
+    toast(L2(`Pakka? 💎 ${gems} → 🪙 ${coins}. Sikke wapas gems nahi bante. Dobara dabao.`, `Sure? 💎 ${gems} → 🪙 ${coins}. Coins can't turn back into gems. Press again.`), '#ffe082');
+    return;
+  }
+  convArm = null; save.wallet -= gems; persist(); addSikke(coins, L2('badle!', 'converted!'));
+  track('convert-' + gems, `Gems badle: ${gems} -> ${coins}`);
+}
+function pay(n, what) {
+  if (P().sikke < n) { toast(L2(`🪙 ${n - P().sikke} kam hain - gems badlo`, `Need 🪙 ${n - P().sikke} more - convert gems`), '#ff8a80'); SFX.bump(); return false; }
+  P().sikke -= n; persist(); SFX.power(); track('buy-' + what, 'Sikke se kharida: ' + what); return true;
+}
+function armoryItems() {
+  const back = { label: t('back'), act: () => { SFX.tick(); goState('shop'); } };
+  const it = [
+    { label: () => L2('💎 100  →  🪙 1', '💎 100  →  🪙 1'), act: () => convert(100, 1), pv: 'coin' },
+    { label: () => L2('💎 1000  →  🪙 11  (+10%)', '💎 1000  →  🪙 11  (+10%)'), act: () => convert(1000, 11), pv: 'coin' },
+    { label: () => L2('💎 5000  →  🪙 60  (+20%)', '💎 5000  →  🪙 60  (+20%)'), act: () => convert(5000, 60), pv: 'coin' },
+  ];
+  for (const g of Object.keys(GUNS)) {
+    const G = GUNS[g];
+    it.push({ pv: 'gun:' + g, label: () => {
+      const own = P().guns.includes(g), on = P().gun === g;
+      return `${G.name[lang]}  -  ${on ? L2('✔ LAGI HAI', '✔ EQUIPPED') : own ? L2('LAGAO', 'EQUIP') : '🪙 ' + G.price}`;
+    }, act: () => {
+      if (P().guns.includes(g)) { P().gun = P().gun === g ? '' : g; persist(); SFX.tick(); return; }
+      if (pay(G.price, g)) { P().guns.push(g); P().gun = g; persist(); toast(L2(`${G.name.hi} mil gayi! F se chalao`, `${G.name.en} unlocked! Press F to shoot`), '#a5d6a7'); }
+    } });
+  }
+  for (const k of Object.keys(BOMBS)) {
+    const B = BOMBS[k];
+    it.push({ pv: 'bomb:' + k, label: () => `${B.name[lang]}  x${P().bombs[k]}  -  +1  🪙 ${B.price}${P().bombSel === k ? '  ✔' : ''}`,
+      act: () => { if (pay(B.price, k)) { P().bombs[k]++; P().bombSel = k; persist(); toast(L2(`${B.name.hi} +1 (B se phenko)`, `${B.name.en} +1 (press B to throw)`), '#a5d6a7'); } } });
+  }
+  it.push({ pv: 'drone', label: () => `DRONE  -  ${P().drone ? L2('✔ MIL GAYA', '✔ OWNED') : !save.chars.includes('robot') ? L2('pehle Robot lo', 'get the Robot first') : '🪙 ' + DRONE_PRICE}`,
+    act: () => {
+      if (P().drone) return;
+      if (!save.chars.includes('robot')) { toast(L2('Drone sirf Robot Bolt-u ke saath! Kirdaar screen se Robot lo', 'The Drone needs Robot Bolt-u - get it on the Characters screen'), '#ffcc80'); SFX.bump(); return; }
+      if (pay(DRONE_PRICE, 'drone')) { P().drone = true; persist(); toast(L2('Drone mil gaya! Robot ke saath udega', 'Drone ready! It flies with the Robot'), '#a5d6a7'); }
+    } });
+  for (const k of Object.keys(SKINS)) {
+    const S = SKINS[k];
+    it.push({ pv: 'skin:' + k, label: () => {
+      const own = P().skins.includes(k), on = P().skin === k;
+      return `${L2('SKIN', 'SKIN')}: ${S.name[lang]}  -  ${on ? L2('✔ PEHNA', '✔ WEARING') : own ? L2('PEHNO', 'WEAR') : '🪙 ' + S.price}`;
+    }, act: () => {
+      if (P().skins.includes(k)) { P().skin = P().skin === k ? '' : k; persist(); SFX.tick(); return; }
+      if (pay(S.price, 'skin-' + k)) { P().skins.push(k); P().skin = k; persist(); }
+    } });
+  }
+  it.push(back);
+  return it;
+}
+const ARM_DESC = {
+  coin: { hi: '100 gems = 1 sikka. Bade pack par bonus. Sikke wapas gems nahi bante.', en: '100 gems = 1 coin. Bonus on bigger swaps. Coins never turn back into gems.' },
+  'gun:laser': { hi: '3 damage, lambi beam. Chaand/aasmaan mein 2x, paani mein aadha.', en: '3 damage, long beam. 2x on the moon / in the sky, half in water.' },
+  'gun:paani': { hi: '1 damage, tez. Lava (Magmo) par 3x, barf mein aadha.', en: '1 damage, fast. 3x on lava (Magmo), half on ice.' },
+  'gun:bijli': { hi: '2 damage, 3 dushman tak koodti hai. Paani mein 2x.', en: '2 damage, jumps to 3 enemies. 2x in water.' },
+  'bomb:grenade': { hi: 'B dabao: aas-paas sab ko 8 damage. Ek boss par max 2.', en: 'Press B: 8 damage around it. Max 2 per boss.' },
+  'bomb:freeze': { hi: 'B dabao: aas-paas ke dushman 5 sec jam jaate hain.', en: 'Press B: nearby enemies freeze for 5 sec.' },
+  drone: { hi: 'Robot ke saath udta hai: gems kheenchta hai, chhota laser (0.5).', en: 'Flies with the Robot: pulls gems, small laser (0.5).' },
+  'skin:ninja': { hi: 'Sirf dikhawat. Taakat wahi rehti hai.', en: 'Looks only. Powers stay the same.' },
+  'skin:astro': { hi: 'Sirf dikhawat. Antariksh ki taiyaari!', en: 'Looks only. Ready for space!' },
+  'skin:raja': { hi: 'Sirf dikhawat. Jungle ka raja!', en: 'Looks only. King of the jungle!' },
+};
+function drawArmory() {
+  text(L2('🪙 HATHIYAR DUKAAN', '🪙 ARMORY'), W / 2, 36, 30, '#ffcc4d');
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(W - 200, 14, 180, 36, 12); ctx.fill();
+  drawGemShape(W - 172, 32, 11); text(String(save.wallet), W - 150, 32, 20, '#b3e5fc', 'left');
+  drawSikkeBox(W - 200, 54);
+  const items = armoryItems(), cur = items[menuSel] && items[menuSel].pv;
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; rr(30, 70, 330, 400, 20); ctx.fill();
+  ctx.save(); ctx.translate(195, 250);
+  if (!cur || cur === 'coin') { ctx.scale(4, 4); ctx.fillStyle = '#ffca28'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#ff8f00'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = '#fff59d'; ctx.fillRect(-2, -9, 4, 18); }
+  else if (cur.startsWith('gun:')) drawGunIcon(cur.slice(4), -10, 10, 5);
+  else if (cur.startsWith('bomb:')) drawBombIcon(cur.slice(5), 0, 10, 5);
+  else if (cur === 'drone') { ctx.scale(6, 6); drawDroneShape(); }
+  else if (cur.startsWith('skin:')) { ctx.restore(); ctx.save(); ctx.translate(195, 330); ctx.scale(4, 4);
+    const was = P().skin; P().skin = cur.slice(5); drawHero(0, 0, 1, frame * 0.2, { kind: save.char === 'robot' ? 'fox' : save.char, running: true, scarf: scarfCol() }); P().skin = was; }
+  ctx.restore();
+  if (cur && ARM_DESC[cur]) {
+    const d = ARM_DESC[cur][lang], words = d.split(' '); let line = '', yy = 410;
+    for (const w of words) { if ((line + w).length > 34) { text(line, 195, yy, 13, '#ffe082'); line = ''; yy += 18; } line += w + ' '; }
+    text(line, 195, yy, 13, '#ffe082');
+  }
+  drawMenu(items, 390, 98, 540, 27, 31, 14);
+}
+SUB_SCREENS.armory = drawArmory;
+MENU_STATES.add('armory');
+{ const base = menuItems; menuItems = function () {
+  if (state === 'armory') return armoryItems();
+  const it = base();
+  if (state === 'shop') it.splice(1, 0, { label: () => L2(`🪙 HATHIYAR & SKINS  (🪙 ${P().sikke})`, `🪙 ARMORY & SKINS  (🪙 ${P().sikke})`), act: () => { SFX.tick(); menuSel = 0; goState('armory'); } });
+  return it;
+}; }
+
+// ---------- HUD: goli aur bomb ----------
+{ const base = drawHUD; drawHUD = function () {
+  base();
+  if (!player || !weaponsOK()) return;
+  const g = gunFor(player), b = P().bombs, robot = player.ch === 'robot';
+  if (!g && !robot && !(b.grenade > 0 || b.freeze > 0)) return;
+  ctx.fillStyle = 'rgba(10,14,30,0.5)'; rr(8, 47, 230, 26, 9); ctx.fill();
+  let x = 24;
+  if (g) { drawGunIcon(g, x, 61, 0.8); text(player.trial > 0 ? `${player.trial} ★` : String(player.ammo), x + 18, 60, 14, player.trial > 0 || player.ammo > 0 ? '#fff' : '#ff8a80', 'left'); x += 62; }
+  else if (robot) { ctx.fillStyle = player.eyeCd > 0 ? '#616161' : '#ff1744'; ctx.fillRect(x - 6, 57, 12, 4); text(L2('aankh', 'eye'), x + 12, 60, 12, '#fff', 'left'); x += 62; }
+  if (b.grenade > 0) { drawBombIcon('grenade', x, 62, 0.55); text('x' + b.grenade, x + 10, 60, 13, '#fff', 'left'); x += 46; }
+  if (b.freeze > 0) { drawBombIcon('freeze', x, 62, 0.55); text('x' + b.freeze, x + 10, 60, 13, '#fff', 'left'); }
+}; }
+
+// ---------- WORLD 3: 2 naye level + BAADAL RAJA ----------
+LEVELS.push({
+  // indradhanush ka pul: gaayab hone wale baadal (girti platform), springs, hawa mein dushman
+  name: 'Indradhanush Pul', theme: 'clouds', w: 236,
+  build(L) {
+    L.ground(0, 22); L.set(3, 14, '@');
+    L.row(7, 11, 'CUC'); L.row(8, 8, 'GGG'); L.set(15, 14, 'S'); L.set(20, 14, 'H');
+    L.set(25, 12, 'd'); L.set(28, 11, 'd'); L.set(31, 12, 'd'); L.row(25, 10, 'GG'); L.row(28, 9, 'GG'); L.row(31, 10, 'GG');
+    L.ground(35, 70);
+    L.set(39, 14, 'S'); L.set(45, 14, 'Y'); L.set(52, 14, 'H'); L.set(60, 14, 'S'); L.set(49, 6, 'V');
+    L.row(42, 11, 'BNB'); L.row(55, 11, '====='); L.row(56, 10, 'GGG');
+    L.set(64, 15, 'J'); L.row(63, 4, 'GGG');
+    L.set(67, 14, 'K');
+    L.set(73, 12, 'h'); L.row(74, 10, 'GGG');
+    L.set(81, 11, 'd'); L.set(84, 10, 'd'); L.set(87, 11, 'd'); L.set(90, 12, 'd');
+    L.row(81, 9, 'GG'); L.row(84, 8, 'GG'); L.row(87, 9, 'GG'); L.row(90, 10, 'GG');
+    L.ground(94, 132);
+    L.set(98, 14, 'H'); L.set(104, 14, 'S'); L.set(110, 14, 'Y'); L.set(118, 14, 'S'); L.set(124, 14, 'H');
+    L.row(100, 11, 'CTC'); L.set(107, 5, 'V'); L.set(115, 6, 'V'); L.row(112, 14, '^^');
+    L.row(113, 10, '===='); L.row(114, 9, 'GG');
+    L.secret(126, 12, 131, 14); L.row(127, 14, 'GGGG'); L.row(127, 13, 'GGGG');
+    L.set(135, 12, 'v'); L.row(135, 8, 'GGG');
+    L.ground(141, 180);
+    L.set(144, 14, 'K');
+    L.set(148, 14, 'S'); L.set(154, 14, 'H'); L.set(160, 14, 'S'); L.set(167, 14, 'Y'); L.set(173, 14, 'H');
+    L.row(150, 11, 'BWB'); L.row(157, 8, '====='); L.row(158, 7, 'GGG'); L.set(164, 5, 'V');
+    L.set(170, 15, 'J'); L.row(169, 5, 'GGG');
+    L.set(184, 12, 'h'); L.row(185, 10, 'GGG');
+    L.set(192, 11, 'd'); L.set(195, 10, 'd'); L.set(198, 11, 'd'); L.row(192, 9, 'GG'); L.row(195, 8, 'GG'); L.row(198, 9, 'GG');
+    L.ground(202, 235);
+    L.set(206, 14, 'S'); L.set(212, 14, 'H'); L.set(218, 14, 'S'); L.row(214, 11, 'CRC');
+    L.fill(223, 14, 223, 14, 'B'); L.fill(224, 13, 224, 14, 'B'); L.fill(225, 12, 226, 14, 'B'); L.row(224, 10, 'GGG');
+    L.set(231, 13, 'F');
+  },
+}, {
+  // WORLD 3 BOSS: Baadal Raja - upar tairta hai, ole girata hai, phir zameen par baith ke thak jaata hai (tab sar pe koodo!)
+  name: 'Baadal Raja ka Darbar', theme: 'clouds', w: 50, boss: 'baadal',
+  build(L) {
+    L.ground(0, 49); L.set(3, 14, '@');
+    L.row(6, 10, 'GGGG'); L.row(8, 11, 'UBP'); L.set(13, 14, 'K');
+    L.row(26, 11, '===='); L.row(40, 11, '===='); L.row(33, 8, '===='); L.row(34, 7, 'GG');
+  },
+});
+RUSH.push(LEVELS.length - 1);
+NODE_COL.clouds = NODE_COL.clouds || '#ec407a';
+// jo Baadal Mahal pehle hi jeet chuke hain, unke liye naya level khul jaaye
+if ((save.stars[20] || 0) > 0 && save.unlocked < 21) { save.unlocked = 21; persist(); }
+
+Object.assign(STR.hi, {
+  baadalName: 'BAADAL RAJA', baadalIntro: 'BAADAL RAJA aa gaya!',
+  baadalHint: n => `Jab Raja zameen par baith ke thak jaaye, sar pe koodo - ${n} baar! Parchhai = ole girne wale hain`,
+  baadalDown: 'Baadal Raja bikhar gaya! Portal khul gaya!',
+});
+Object.assign(STR.en, {
+  baadalName: 'CLOUD KING', baadalIntro: 'THE CLOUD KING IS HERE!',
+  baadalHint: n => `When the King sinks down tired, stomp his head - ${n} times! Shadow = hail coming`,
+  baadalDown: 'The Cloud King burst! The portal is open!',
+});
+{ const base = t; t = function (key, ...args) {
+  if (boss && boss.kind === 'baadal' && /^boss[A-Z]/.test(key)) { const k = 'baadal' + key.slice(4); if (STR.en[k] !== undefined) return base(k, ...args); }
+  return base(key, ...args);
+}; }
+{ const base = makeBoss; makeBoss = function (kind) {
+  if (kind !== 'baadal') return base(kind);
+  const hp = diff().boss;
+  return { kind, x: 36 * TILE, y: 2.5 * TILE, w: 124, h: 72, vx: 0, vy: 0, hp, maxHp: hp, mode: 'hover', timer: 0, invuln: 0,
+    squash: 0, dead: 0, gone: false, face: -1, noPlat: true, noGlow: true, fireHits: 0, flash: 0, gunDmg: 0 };
+}; }
+function dropHail(b, anger) {
+  const n = 1 + (anger >= 2 ? 1 : 0) + (anger >= 4 ? 1 : 0);
+  const live = alivePlayers();
+  for (let i = 0; i < n; i++) {
+    const tp = live[i % Math.max(1, live.length)] || player;
+    const x = Math.max((ARENA_LEFT + 1) * TILE, Math.min(level.w * TILE - 40, tp.x + (i - (n - 1) / 2) * 120 + (Math.random() - 0.5) * 30));
+    hazards.push({ type: 'rock', ice: true, x, y: b.y + b.h - 10, w: 22, h: 30, st: 'shake', t: 0, vy: 0 });
+  }
+  beep(1000, 500, 0.2, 'triangle', 0.05);
+}
+function baadalMove(b, p) {
+  const anger = b.maxHp - b.hp, floorY = 15 * TILE - b.h + 8;
+  const minX = (ARENA_LEFT + 1) * TILE, maxX = level.w * TILE - TILE - b.w;
+  const hoverY = 3 * TILE + Math.sin(frame * 0.04) * 12;
+  if (b.mode === 'hover') {
+    const target = Math.max(minX, Math.min(maxX, p.x + p.w / 2 - b.w / 2));
+    const spd = 1.2 + anger * 0.22;
+    b.x += Math.max(-spd, Math.min(spd, (target - b.x) * 0.04));
+    b.y += (hoverY - b.y) * 0.08;
+    b.face = p.x + p.w / 2 < b.x + b.w / 2 ? -1 : 1;
+    b.timer++;
+    const every = Math.max(48, 100 - anger * 10);
+    if (bossIntro === 0 && b.timer % every === 40) dropHail(b, anger);
+    if (bossIntro === 0 && b.timer > Math.max(150, 260 - anger * 20)) { b.mode = 'rain'; b.timer = 0; beep(200, 90, 0.5, 'sawtooth', 0.06); }
+  } else if (b.mode === 'rain') { // kaala ho ke kaanpta hai: ab neeche aayega
+    b.timer++; b.x += Math.sin(frame * 1.5) * 1.6;
+    if (b.timer > 44 - anger * 3) { b.mode = 'sink'; b.timer = 0; }
+  } else if (b.mode === 'sink') {
+    b.y += 4 + anger * 0.3;
+    if (b.y >= floorY) {
+      b.y = floorY; b.mode = 'stun'; b.timer = 0; b.squash = 14; shake = 10; buzz(80);
+      beep(90, 40, 0.35, 'sawtooth', 0.1);
+      for (let i = 0; i < 16; i++) particles.push({ x: b.x + Math.random() * b.w, y: b.y + b.h - 6, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 3, life: 30, color: '#eceff1' });
+    }
+  } else if (b.mode === 'stun') {
+    b.timer++;
+    if (b.timer > Math.max(80, 140 - anger * 8) || b.invuln > 60) { b.mode = 'rise'; b.timer = 0; }
+  } else if (b.mode === 'rise') {
+    b.y -= 2.6 + anger * 0.2;
+    if (b.y <= hoverY) { b.mode = 'hover'; b.timer = 0; }
+  }
+}
+{ const base = updateBoss; updateBoss = function () {
+  const b = boss;
+  if (!b || b.kind !== 'baadal' || !bossStarted || b.gone) return base();
+  if (bossIntro > 0) bossIntro--;
+  if (b.dead) {
+    b.dead++; b.y += 0.6;
+    if (b.dead % 3 === 0) particles.push({ x: b.x + Math.random() * b.w, y: b.y + Math.random() * b.h, vx: (Math.random() - 0.5) * 6,
+      vy: -Math.random() * 5, life: 40, color: ['#ffffff', '#cfd8dc', '#ffd54f'][b.dead % 3] });
+    if (b.dead === 100) {
+      b.gone = true; shake = 14;
+      portal = { x: 34 * TILE, y: 13 * TILE, w: 32, h: 64 };
+      hazards = hazards.filter(h => !h.ice);
+      SFX.clear(); unlock(b.kind);
+    }
+    return;
+  }
+  if (b.invuln > 0) b.invuln--;
+  if (b.squash > 0) b.squash--;
+  if (frame % 5 === 0) particles.push({ x: b.x + 10 + Math.random() * (b.w - 20), y: b.y + b.h - 8, vx: 0, vy: 1.5, g: 0.1, r: 1.6, life: 22,
+    color: b.mode === 'rain' ? '#90caf9' : 'rgba(255,255,255,0.7)' });
+  baadalMove(b, nearestPlayer(b.x + b.w / 2));
+  // ooper hawa mein (hover) chhoone par chot, zameen par baitha ho to sar pe koodo
+  bossContact(b);
+}; }
+function drawBaadalBody(b, hurt) {
+  const anger = b.maxHp - b.hp, grey = Math.min(1, anger / Math.max(1, b.maxHp - 1));
+  const base = hurt ? '#ffffff' : b.mode === 'rain' ? '#78909c' : `rgb(${Math.round(245 - grey * 80)},${Math.round(247 - grey * 75)},${Math.round(250 - grey * 60)})`;
+  const shade = hurt ? '#ffffff' : b.mode === 'rain' ? '#546e7a' : `rgb(${Math.round(207 - grey * 70)},${Math.round(216 - grey * 70)},${Math.round(220 - grey * 60)})`;
+  ctx.fillStyle = shade;
+  for (const [x, y, r] of [[-44, -22, 22], [44, -22, 22], [-20, -16, 24], [22, -16, 24]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = base;
+  for (const [x, y, r] of [[-40, -30, 22], [40, -30, 22], [-18, -44, 28], [18, -46, 30], [0, -28, 30]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  // taj
+  ctx.fillStyle = '#ffca28'; ctx.beginPath(); ctx.moveTo(-14, -70); ctx.lineTo(-14, -84); ctx.lineTo(-6, -76); ctx.lineTo(2, -90); ctx.lineTo(10, -76); ctx.lineTo(18, -84); ctx.lineTo(18, -70); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.arc(2, -78, 2.6, 0, Math.PI * 2); ctx.fill();
+  // chehra
+  ctx.save(); ctx.scale(b.face, 1);
+  if (b.mode === 'stun') {
+    ctx.strokeStyle = '#37474f'; ctx.lineWidth = 3;
+    for (const ex of [-12, 14]) { ctx.beginPath(); ctx.moveTo(ex - 5, -46); ctx.lineTo(ex + 5, -36); ctx.moveTo(ex + 5, -46); ctx.lineTo(ex - 5, -36); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(2, -24, 6, 0, Math.PI * 2); ctx.stroke();
+  } else {
+    for (const ex of [-12, 14]) {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(ex, -41, 7, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = b.mode === 'rain' ? '#d50000' : '#263238'; ctx.beginPath(); ctx.arc(ex + 2, -40, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = '#37474f'; ctx.lineWidth = 3; // gusse wali bhauhein
+    ctx.beginPath(); ctx.moveTo(-20, -54); ctx.lineTo(-5, -49); ctx.moveTo(22, -54); ctx.lineTo(7, -49); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-8, -22); ctx.quadraticCurveTo(2, -28 + (anger > 1 ? 0 : 8), 12, -22); ctx.stroke(); // moonchh jaisa munh
+  }
+  ctx.restore();
+  if (b.mode === 'rain') { ctx.strokeStyle = 'rgba(144,202,249,0.8)'; ctx.lineWidth = 2; for (let i = 0; i < 6; i++) { const x = -50 + i * 20 + (frame * 3 % 20); ctx.beginPath(); ctx.moveTo(x, 2); ctx.lineTo(x - 4, 14); ctx.stroke(); } }
+  if (b.mode === 'stun') for (let i = 0; i < 3; i++) { const a = frame * 0.12 + i * 2.1; drawStar(Math.cos(a) * 34, -100 + Math.sin(a) * 6, 7, '#ffeb3b'); }
+}
+{ const base = drawBoss; drawBoss = function () {
+  const b = boss;
+  if (!b || b.kind !== 'baadal') return base();
+  if (b.gone) return;
+  // ole ki parchhai zameen par
+  for (const h of hazards) if (h.ice && h.st !== 'fall') { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(h.x + 11, 15 * TILE, 14, 4, 0, 0, Math.PI * 2); ctx.fill(); }
+  let sx = 1, sy = 1;
+  if (b.squash > 0) { const k = Math.sin((b.squash / 14) * Math.PI) * 0.2; sx = 1 + k; sy = 1 - k; }
+  else sy = 1 + Math.sin(frame * 0.08) * 0.03;
+  ctx.save();
+  if (b.dead) { const k = Math.min(1, b.dead / 100); sx *= 1 + k * 0.6; sy *= 1 - k * 0.5; ctx.globalAlpha = 1 - k * 0.8; }
+  ctx.translate(b.x + b.w / 2, b.y + b.h); ctx.scale(sx, sy);
+  if (b.flash > 0) b.flash--;
+  const hurt = (b.invuln > 0 && Math.floor(b.invuln / 4) % 2 === 0) || b.flash > 3;
+  drawBaadalBody(b, hurt);
+  ctx.restore();
+}; }
+
+// ---------- BETA nishan ----------
+{ const base = render; render = function () {
+  base();
+  if (BETA) { ctx.save(); ctx.fillStyle = 'rgba(255,82,82,0.85)'; rr(W - 78, H - 30, 68, 22, 8); ctx.fill(); text('BETA', W - 44, H - 19, 14, '#fff'); ctx.restore(); }
+}; }
+
+// =====================================================
+//  AUTO-TESTER: index.html?autotest=1  (headless Chrome se chalta hai, tests\run_tests.py)
+//  Har level: banao, chitra banao, bot se khelo; boss ko khud haraao; har screen render karo.
+//  Nateeja <pre id="autotest"> mein JSON.
+// =====================================================
+if (/[?&]autotest=1/.test(location.search)) setTimeout(runAutotest, 50);
+function runAutotest() {
+  const out = { levels: [], screens: [], errors: [] };
+  const safe = (fn, tag) => { try { return fn(); } catch (e) { out.errors.push(`${tag}: ${e && e.message}`); return undefined; } };
+  const savedSave = JSON.stringify(save);
+  persist = function () {}; // test se asli save na badle
+  save.set.diff = 1; gameMode = 'adv';
+  const press = k => { keys[k] = true; pressed.add(k); };
+  for (let i = 0; i < LEVELS.length; i++) {
+    const r = { i: i + 1, name: LEVELS[i].name, ok: false };
+    safe(() => {
+      checkpoint = null; resetRun(99); levelIndex = i; loadLevel(i); state = 'playing'; paused = false;
+      r.w = level.w; r.hasPortal = !!portal || !!LEVELS[i].boss; r.gems = levelTotalGems;
+      render();
+      let maxX = 0, stuck = 0, lastX = 0, jumpT = 0, deaths = 0, frames = 0;
+      const limit = LEVELS[i].boss ? 900 : 9000;
+      for (; frames < limit; frames++) {
+        if (state === 'dying') { deaths++; if (deaths > 6) break; loadLevel(levelIndex, {}, curDef); state = 'playing'; continue; }
+        if (state !== 'playing' || levelIndex !== i) break;
+        // bot: daudo, deewar / khadda aaye to koodo, hawa mein khadda ho to double jump (patta power)
+        const p = player; p.star = 9999; p.invuln = 5; p.leaf = true; timeLeft = 99999;
+        for (const k of ['ArrowRight', 'ShiftLeft', 'Space']) keys[k] = false;
+        keys.ArrowRight = true; keys.ShiftLeft = true;
+        const footRow = Math.floor((p.y + p.h - 4) / TILE);
+        const groundAt = (px, rows) => { const tx = Math.floor(px / TILE); for (let d = 1; d <= rows; d++) if (isSolid(tx, footRow + d) || isOneWay(tx, footRow + d)) return true; return false; };
+        const wall = [20, 34].some(a => isSolid(Math.floor((p.x + p.w + a - 14) / TILE), footRow) || isSolid(Math.floor((p.x + p.w + a - 14) / TILE), footRow - 1));
+        const gap = [24, 48].some(a => !groundAt(p.x + p.w / 2 + a, 3));
+        if (p.onGround && (wall || gap || stuck > 40)) { jumpT = 20; press('Space'); }
+        else if (!p.onGround && p.vy > 0.5 && p.canDouble && !groundAt(p.x + p.w / 2 + 20, 5)) { press('Space'); jumpT = 14; }
+        if (jumpT > 0) { keys.Space = true; jumpT--; }
+        if (stuck > 120) { keys.ArrowRight = false; keys.ArrowLeft = true; } else keys.ArrowLeft = false;
+        update();
+        if (p.x > maxX + 1) { maxX = p.x; stuck = 0; } else stuck++;
+        if (stuck > 400) break;
+        lastX = p.x;
+      }
+      for (const k of ['ArrowRight', 'ArrowLeft', 'ShiftLeft', 'Space']) keys[k] = false;
+      r.reach = Math.round(maxX / TILE); r.deaths = deaths; r.frames = frames;
+      r.done = state === 'clear' || levelIndex !== i;
+      if (LEVELS[i].boss) { // boss: arena tak pahuncho, phir boss AI chalao aur khud haraao
+        player.x = 26 * TILE; player.y = 13 * TILE; state = 'playing';
+        for (let f = 0; f < 400; f++) { player.star = 9999; timeLeft = 99999; update(); if (state !== 'playing') break; }
+        r.bossStarted = bossStarted;
+        let guard = 0;
+        while (boss && !boss.dead && guard++ < 40) { boss.invuln = 0; damageBoss(); for (let f = 0; f < 3; f++) { player.star = 9999; update(); } }
+        for (let f = 0; f < 140 && state === 'playing'; f++) { player.star = 9999; update(); }
+        r.bossBeaten = !!(boss && boss.gone) && !!portal;
+        r.done = r.bossBeaten;
+      }
+      r.ok = r.hasPortal && (r.done || r.reach >= level.w - 12);
+      render();
+    }, 'level ' + (i + 1));
+    out.levels.push(r);
+  }
+  // hathiyar: goli, bomb, drone, freeze
+  safe(() => {
+    Object.assign(P(), { sikke: 999, guns: ['laser', 'paani', 'bijli'], gun: 'laser', bombs: { grenade: 3, freeze: 3 }, drone: true });
+    if (!save.chars.includes('robot')) save.chars.push('robot'); save.char = 'robot';
+    resetRun(9); levelIndex = 0; loadLevel(0); state = 'playing';
+    for (const g of ['laser', 'paani', 'bijli']) { P().gun = g; player.ammo = 5; player.gunCd = 0; press('KeyF'); update(); for (let f = 0; f < 40; f++) update(); }
+    P().bombSel = 'grenade'; press('KeyB'); for (let f = 0; f < 90; f++) update();
+    P().bombSel = 'freeze'; press('KeyB'); for (let f = 0; f < 90; f++) update();
+    for (let f = 0; f < 200; f++) { player.star = 9999; keys.ArrowRight = true; update(); } keys.ArrowRight = false;
+    render();
+    out.weapons = { grenadeLeft: P().bombs.grenade, freezeLeft: P().bombs.freeze, drone: !!drone };
+  }, 'weapons');
+  // saari screens
+  for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes']) {
+    safe(() => { state = s; menuSel = 0; for (let k = 0; k < 14; k++) { menuSel = k; ui = []; render(); } out.screens.push(s); }, 'screen ' + s);
+  }
+  try { localStorage.setItem(SAVE_KEY, savedSave); } catch (e) {}
+  const pre = document.createElement('pre'); pre.id = 'autotest'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+}
+window.addEventListener('error', e => { const pre = document.getElementById('autotest-errors') || Object.assign(document.createElement('pre'), { id: 'autotest-errors' });
+  pre.textContent += (e.message || 'error') + ' @' + (e.lineno || '') + '\n'; if (!pre.parentNode && document.body) document.body.appendChild(pre); });
