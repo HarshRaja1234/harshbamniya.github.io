@@ -171,7 +171,7 @@ function throwBomb(p) {
   const b = P().bombs;
   let kind = P().bombSel;
   if (!(b[kind] > 0)) kind = b.grenade > 0 ? 'grenade' : b.freeze > 0 ? 'freeze' : '';
-  if (!kind) { toast(L2('Bomb nahi hai - Hathiyar Dukaan se lo', 'No bombs - get some in the Armory'), '#ffcc80'); SFX.bump(); return; }
+  if (!kind) { openQuickArm(); return; } // bomb khatam: wahin chhoti dukaan khulti hai
   if (kind === 'grenade' && bossLive() && bossBombsUsed >= BOSS_BOMB_MAX) { toast(L2('Is boss par max 2 grenade!', 'Max 2 grenades per boss!'), '#ff8a80'); SFX.bump(); return; }
   b[kind]--; persist();
   bombsLive.push({ kind, x: p.x + p.w / 2 - 7, y: p.y + 2, w: 14, h: 14, vx: p.facing * 5.5 + p.vx * 0.4, vy: -7.5, t: 0, prevBottom: 0 });
@@ -259,11 +259,12 @@ function plusTick() {
 // ---------- Hooks: game ke functions mein jodna ----------
 { const base = updatePlaying; updatePlaying = function () {
   base();
+  quickArm = false; // khel chal raha hai to chhoti dukaan band
   if (state === 'playing') plusTick();
   const fb = document.getElementById('firebtn');
   if (fb && player) fb.classList.toggle('off', !(player.fire || canShoot(player) || (player.ch === 'robot' && weaponsOK())));
   const bb = document.getElementById('bombbtn');
-  if (bb) bb.classList.toggle('hide', !hasBomb());
+  if (bb) { bb.classList.toggle('hide', !weaponsOK()); bb.classList.toggle('off', !hasBomb()); }
 }; }
 // jame hue dushman: na chalte, na chot dete
 { const base = updateEnemies; updateEnemies = function () {
@@ -581,6 +582,48 @@ MENU_STATES.add('armory');
   return it;
 }; }
 
+// ---------- Khel ke beech chhoti Hathiyar dukaan (pause menu mein) ----------
+let quickArm = false;
+function openQuickArm() {
+  if (state !== 'playing' || !weaponsOK()) return;
+  paused = true; quickArm = true; menuSel = 0; SFX.tick();
+}
+function quickArmItems() {
+  const it = [];
+  for (const k of Object.keys(BOMBS)) {
+    const B = BOMBS[k];
+    it.push({ label: () => `${B.name[lang]}  x${P().bombs[k]}   +1  🪙 ${B.price}`,
+      act: () => { if (pay(B.price, k)) { P().bombs[k]++; P().bombSel = k; persist(); toast(L2(`${B.name.hi} +1 - B se phenko`, `${B.name.en} +1 - press B`), '#a5d6a7'); } } });
+  }
+  const g = player && gunFor(player);
+  if (g) it.push({ label: () => L2(`${GUNS[g].name.hi}: goli bharo (${player.ammo}/${GUNS[g].ammo})  🪙 2`, `${GUNS[g].name.en}: refill (${player.ammo}/${GUNS[g].ammo})  🪙 2`),
+    act: () => {
+      if (player.ammo >= GUNS[g].ammo) { toast(L2('Goli pehle se poori hai', 'Already full'), '#ffe082'); SFX.bump(); return; }
+      if (pay(2, 'refill-' + g)) { for (const p of players) if (gunFor(p) === g) p.ammo = GUNS[g].ammo; toast(L2('Goli bhar gayi!', 'Refilled!'), '#a5d6a7'); }
+    } });
+  it.push({ label: () => '💎 100  →  🪙 1', act: () => convert(100, 1) });
+  it.push({ label: () => '💎 1000  →  🪙 11', act: () => convert(1000, 11) });
+  it.push({ label: () => L2('▶ KHELO', '▶ PLAY'), act: () => { quickArm = false; paused = false; } });
+  it.push({ label: t('back'), act: () => { quickArm = false; menuSel = 1; SFX.tick(); } });
+  return it;
+}
+function drawQuickArm() {
+  if (!quickArm) return false;
+  text(L2('💣 HATHIYAR', '💣 ARMORY'), W / 2, 62, 38, '#ffcc4d');
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(W / 2 - 190, 88, 180, 34, 12); ctx.fill();
+  drawGemShape(W / 2 - 164, 105, 10); text(String(save.wallet), W / 2 - 144, 105, 18, '#b3e5fc', 'left');
+  drawSikkeBox(W / 2 + 10, 88);
+  drawMenu(quickArmItems(), W / 2 - 230, 138, 460, 40, 47, 17);
+  return true;
+}
+{ const base = menuItems; menuItems = function () {
+  if (state === 'playing' && paused && quickArm) return quickArmItems();
+  const it = base();
+  if (state === 'playing' && paused && weaponsOK())
+    it.splice(1, 0, { label: () => L2(`💣 HATHIYAR  (🪙 ${P().sikke})`, `💣 ARMORY  (🪙 ${P().sikke})`), act: () => { quickArm = true; menuSel = 0; SFX.tick(); } });
+  return it;
+}; }
+
 // ---------- HUD: goli aur bomb ----------
 { const base = drawHUD; drawHUD = function () {
   base();
@@ -854,6 +897,16 @@ function runAutotest() {
     render();
     out.weapons = { grenadeLeft: P().bombs.grenade, freezeLeft: P().bombs.freeze, drone: !!drone };
   }, 'weapons');
+  // bomb khatam -> B dabao -> chhoti dukaan khule, kharido, khel wapas
+  safe(() => {
+    P().bombs.grenade = 0; P().bombs.freeze = 0; P().sikke = 20; paused = false;
+    press('KeyB'); for (let f = 0; f < 3; f++) update();
+    const opened = paused && quickArm; render();
+    quickArmItems()[0].act(); const bought = P().bombs.grenade === 1 && P().sikke === 15;
+    quickArmItems().find(i => i.label() === L2('▶ KHELO', '▶ PLAY')).act(); update();
+    if (!(opened && bought && !paused)) out.errors.push(`quick armory: opened ${opened} bought ${bought} paused ${paused}`);
+    out.quickArm = opened && bought;
+  }, 'quickArm');
   // saari screens
   for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes']) {
     safe(() => { state = s; menuSel = 0; for (let k = 0; k < 14; k++) { menuSel = k; ui = []; render(); } out.screens.push(s); }, 'screen ' + s);

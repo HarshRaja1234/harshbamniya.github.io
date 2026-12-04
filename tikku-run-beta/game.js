@@ -3527,6 +3527,7 @@ function renderScene() {
   }
   if (paused && state === 'playing') {
     overlay(0.55);
+    if (typeof drawQuickArm === 'function' && drawQuickArm()) return;
     text(t('paused'), W / 2, 190, 56);
     drawMenu(menuItems(), W / 2 - 140, 250, 280, 44, 56);
   }
