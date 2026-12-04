@@ -536,9 +536,13 @@ function armoryItems() {
       if (pay(S.price, 'skin-' + k)) { P().skins.push(k); P().skin = k; persist(); }
     } });
   }
+  if (BETA) it.unshift(betaGems);
   it.push(back);
   return it;
 }
+// sirf BETA: testing ke liye muft gems (beta ka save alag hai, asli game par asar nahi)
+const betaGems = { pv: 'coin', label: () => L2('🧪 BETA: +💎 1000 (sirf test)', '🧪 BETA: +💎 1000 (test only)'),
+  act: () => { save.wallet += 1000; persist(); SFX.power(); toast(L2('+💎 1000 (sirf beta mein)', '+💎 1000 (beta only)'), '#b3e5fc'); } };
 const ARM_DESC = {
   coin: { hi: '100 gems = 1 sikka. Bade pack par bonus. Sikke wapas gems nahi bante.', en: '100 gems = 1 coin. Bonus on bigger swaps. Coins never turn back into gems.' },
   'gun:laser': { hi: '3 damage, lambi beam. Chaand/aasmaan mein 2x, paani mein aadha.', en: '3 damage, long beam. 2x on the moon / in the sky, half in water.' },
@@ -603,6 +607,7 @@ function quickArmItems() {
     } });
   it.push({ label: () => '💎 100  →  🪙 1', act: () => convert(100, 1) });
   it.push({ label: () => '💎 1000  →  🪙 11', act: () => convert(1000, 11) });
+  if (BETA) it.push(betaGems);
   it.push({ label: () => L2('▶ KHELO', '▶ PLAY'), act: () => { quickArm = false; paused = false; } });
   it.push({ label: t('back'), act: () => { quickArm = false; menuSel = 1; SFX.tick(); } });
   return it;
@@ -613,7 +618,7 @@ function drawQuickArm() {
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(W / 2 - 190, 88, 180, 34, 12); ctx.fill();
   drawGemShape(W / 2 - 164, 105, 10); text(String(save.wallet), W / 2 - 144, 105, 18, '#b3e5fc', 'left');
   drawSikkeBox(W / 2 + 10, 88);
-  drawMenu(quickArmItems(), W / 2 - 230, 138, 460, 40, 47, 17);
+  drawMenu(quickArmItems(), W / 2 - 230, 136, 460, 36, 42, 16);
   return true;
 }
 { const base = menuItems; menuItems = function () {

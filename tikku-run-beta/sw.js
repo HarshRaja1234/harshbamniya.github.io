@@ -1,8 +1,8 @@
-// Tikku Run - service worker: game ko phone pe app jaisa aur bina internet ke chalata hai.
+﻿// Tikku Run - service worker: game ko phone pe app jaisa aur bina internet ke chalata hai.
 // Pehle internet se nayi file laata hai (taaki update turant mile), net na ho to saved copy chalata hai.
 // Asli game aur BETA copy ka cache alag naam se: ek doosre ka cache kabhi nahi mitate.
 const PREFIX = self.location.pathname.includes('-beta/') ? 'tikku-run-beta-v' : 'tikku-run-v';
-const CACHE = PREFIX + '19';
+const CACHE = PREFIX + '20';
 const FILES = ['./', './index.html', './game.js', './plus.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
