@@ -27,6 +27,8 @@ const PLUS_DEF = { ver: 2, sikke: 0, guns: [], gun: '', bombs: { grenade: 0, fre
   if (!Array.isArray(save.plus.skins)) save.plus.skins = [];
   save.plus.ver = 2;
 })();
+// sirf BETA: testing ke liye ek baar 💎 80,000 (beta ka save alag hai)
+if (BETA && !save.plus.betaGift) { save.wallet += 80000; save.plus.betaGift = 1; persist(); setTimeout(() => toast('🧪 BETA: +💎 80000', '#b3e5fc'), 1500); }
 const P = () => save.plus;
 function addSikke(n, why) {
   P().sikke += n; persist();
