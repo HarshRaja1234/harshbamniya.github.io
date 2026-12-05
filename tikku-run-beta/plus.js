@@ -137,6 +137,21 @@ function weaponsTick(p) {
     }
   }
   if (p.idx === 0 && hit(...BOMB_KEYS)) throwBomb(p);
+  if (p.idx === 0 && hit('KeyG')) switchBomb();
+}
+// abhi kaun sa bomb jaayega (chuna hua khatam ho to doosra)
+function curBomb() {
+  const b = P().bombs, s = P().bombSel;
+  return b[s] > 0 ? s : b.grenade > 0 ? 'grenade' : b.freeze > 0 ? 'freeze' : s;
+}
+// G key / HUD par tap: Grenade <-> Freeze
+function switchBomb() {
+  const b = P().bombs, cur = curBomb(), other = cur === 'grenade' ? 'freeze' : 'grenade';
+  if (!(b[other] > 0)) {
+    toast(b[cur] > 0 ? L2(`Sirf ${BOMBS[cur].name.hi} hai`, `Only ${BOMBS[cur].name.en}`) : L2('Bomb nahi hai', 'No bombs'), '#ffcc80'); SFX.bump(); return;
+  }
+  P().bombSel = other; persist(); SFX.tick();
+  toast(`${other === 'grenade' ? '💣' : '❄️'} ${BOMBS[other].name[lang]}`, '#fff59d');
 }
 function shootGun(p, g) {
   const G = GUNS[g];
@@ -550,8 +565,8 @@ const ARM_DESC = {
   'gun:laser': { hi: '3 damage, lambi beam. Chaand/aasmaan mein 2x, paani mein aadha.', en: '3 damage, long beam. 2x on the moon / in the sky, half in water.' },
   'gun:paani': { hi: '1 damage, tez. Lava (Magmo) par 3x, barf mein aadha.', en: '1 damage, fast. 3x on lava (Magmo), half on ice.' },
   'gun:bijli': { hi: '2 damage, 3 dushman tak koodti hai. Paani mein 2x.', en: '2 damage, jumps to 3 enemies. 2x in water.' },
-  'bomb:grenade': { hi: 'B dabao: aas-paas sab ko 8 damage. Ek boss par max 2.', en: 'Press B: 8 damage around it. Max 2 per boss.' },
-  'bomb:freeze': { hi: 'B dabao: aas-paas ke dushman 5 sec jam jaate hain.', en: 'Press B: nearby enemies freeze for 5 sec.' },
+  'bomb:grenade': { hi: 'B dabao: aas-paas sab ko 8 damage. Ek boss par max 2. G = bomb badlo.', en: 'Press B: 8 damage around it. Max 2 per boss. G = switch bomb.' },
+  'bomb:freeze': { hi: 'B dabao: aas-paas ke dushman 5 sec jam jaate hain. G = bomb badlo.', en: 'Press B: nearby enemies freeze for 5 sec. G = switch bomb.' },
   drone: { hi: 'Robot ke saath udta hai: gems kheenchta hai, chhota laser (0.5).', en: 'Flies with the Robot: pulls gems, small laser (0.5).' },
   'skin:ninja': { hi: 'Sirf dikhawat. Taakat wahi rehti hai.', en: 'Looks only. Powers stay the same.' },
   'skin:astro': { hi: 'Sirf dikhawat. Antariksh ki taiyaari!', en: 'Looks only. Ready for space!' },
@@ -641,8 +656,19 @@ function drawQuickArm() {
   let x = 24;
   if (g) { drawGunIcon(g, x, 61, 0.8); text(player.trial > 0 ? `${player.trial} ★` : String(player.ammo), x + 18, 60, 14, player.trial > 0 || player.ammo > 0 ? '#fff' : '#ff8a80', 'left'); x += 62; }
   else if (robot) { ctx.fillStyle = player.eyeCd > 0 ? '#616161' : '#ff1744'; ctx.fillRect(x - 6, 57, 12, 4); text(L2('aankh', 'eye'), x + 12, 60, 12, '#fff', 'left'); x += 62; }
-  if (b.grenade > 0) { drawBombIcon('grenade', x, 62, 0.55); text('x' + b.grenade, x + 10, 60, 13, '#fff', 'left'); x += 46; }
-  if (b.freeze > 0) { drawBombIcon('freeze', x, 62, 0.55); text('x' + b.freeze, x + 10, 60, 13, '#fff', 'left'); }
+  const both = b.grenade > 0 && b.freeze > 0, cur = curBomb(), bx0 = x;
+  for (const k of ['grenade', 'freeze']) if (b[k] > 0) {
+    if (both && k === cur) { // chuna hua bomb: peeli chamak
+      ctx.strokeStyle = '#ffeb3b'; ctx.lineWidth = 2; ctx.shadowColor = '#ffeb3b'; ctx.shadowBlur = 8;
+      rr(x - 11, 49, 42, 22, 7); ctx.stroke(); ctx.shadowBlur = 0;
+    }
+    drawBombIcon(k, x, 62, 0.55); text('x' + b[k], x + 10, 60, 13, '#fff', 'left'); x += 46;
+  }
+  if (both) { // badalne ka button (phone par tap, PC par G)
+    ctx.fillStyle = 'rgba(255,235,59,0.9)'; rr(x - 9, 50, 28, 20, 6); ctx.fill();
+    text('⇄', x + 5, 60, 15, '#3e2723');
+    ui.push({ x: bx0 - 14, y: 42, w: x + 24 - (bx0 - 14), h: 36, act: () => switchBomb() });
+  }
 }; }
 
 // ---------- WORLD 3: 2 naye level + BAADAL RAJA ----------
@@ -913,6 +939,10 @@ function runAutotest() {
     quickArmItems().find(i => i.label() === L2('▶ KHELO', '▶ PLAY')).act(); update();
     if (!(opened && bought && !paused)) out.errors.push(`quick armory: opened ${opened} bought ${bought} paused ${paused}`);
     out.quickArm = opened && bought;
+    P().bombs.grenade = 2; P().bombs.freeze = 2; P().bombSel = 'grenade';
+    press('KeyG'); update(); const sw1 = P().bombSel; render();
+    const z = ui.find(u => u.y === 42); if (z) z.act(); const sw2 = P().bombSel;
+    if (!(sw1 === 'freeze' && sw2 === 'grenade')) out.errors.push(`bomb switch: G ${sw1}, tap ${sw2} (zone ${!!z})`);
   }, 'quickArm');
   // saari screens
   for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes']) {
