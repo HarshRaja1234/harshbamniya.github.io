@@ -16,13 +16,13 @@ if (BETA) {
 }
 
 // ---------- Naya save hissa (save.plus) ----------
-const PLUS_DEF = { ver: 2, sikke: 0, guns: [], gun: '', bombs: { grenade: 0, freeze: 0 }, bombSel: 'grenade',
+const PLUS_DEF = { ver: 2, sikke: 0, guns: [], gun: '', bombs: { grenade: 0, freeze: 0, chipku: 0, blackhole: 0 }, bombSel: 'grenade', gunLv: {}, worldPaid: {},
   drone: false, skins: [], skin: '', bossPaid: {}, chal: {} };
 (function loadPlus() {
   let stored = null;
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); stored = s && s.plus; } catch (e) {}
   save.plus = Object.assign(JSON.parse(JSON.stringify(PLUS_DEF)), stored || {});
-  save.plus.bombs = Object.assign({ grenade: 0, freeze: 0 }, save.plus.bombs || {});
+  save.plus.bombs = Object.assign({ grenade: 0, freeze: 0, chipku: 0, blackhole: 0 }, save.plus.bombs || {});
   if (!Array.isArray(save.plus.guns)) save.plus.guns = [];
   if (!Array.isArray(save.plus.skins)) save.plus.skins = [];
   save.plus.ver = 2;
@@ -40,11 +40,22 @@ const GUNS = {
   laser: { name: { hi: 'LASER GUN', en: 'LASER GUN' }, price: 30, dmg: 3, cd: 22, ammo: 20, col: '#ff5252' },
   paani: { name: { hi: 'PAANI PISTOL', en: 'WATER PISTOL' }, price: 8, dmg: 1, cd: 9, ammo: 40, col: '#4fc3f7' },
   bijli: { name: { hi: 'BIJLI GUN', en: 'THUNDER GUN' }, price: 25, dmg: 2, cd: 30, ammo: 15, col: '#ffeb3b' },
+  barf: { name: { hi: 'BARF GUN', en: 'ICE GUN' }, price: 15, dmg: 0.5, cd: 20, ammo: 20, col: '#b3e5fc' },
 };
 const BOMBS = {
   grenade: { name: { hi: 'GRENADE', en: 'GRENADE' }, price: 5 },
   freeze: { name: { hi: 'FREEZE BOMB', en: 'FREEZE BOMB' }, price: 3 },
+  chipku: { name: { hi: 'CHIPKU BOMB', en: 'STICKY BOMB' }, price: 7 },
+  blackhole: { name: { hi: 'BLACK HOLE', en: 'BLACK HOLE' }, price: 10, space: true },
 };
+const BOMB_EMO = { grenade: '💣', freeze: '❄️', chipku: '🩷', blackhole: '🌀' };
+// gun upgrade: Lv2 🪙 10, Lv3 🪙 20 (har level: damage +30%, goli +25%)
+const UPG_PRICE = { 2: 10, 3: 20 };
+const gunLv = g => Math.min(3, (P().gunLv || {})[g] || 1);
+const gunDmg = g => GUNS[g].dmg * (1 + 0.3 * (gunLv(g) - 1));
+const gunAmmo = g => Math.round(GUNS[g].ammo * (1 + 0.25 * (gunLv(g) - 1)));
+const isSpace = () => !!level && ['moon', 'space'].includes(level.themeName);
+const bombUsable = k => !BOMBS[k].space || isSpace(); // Black Hole sirf Antariksh / chaand par
 const SKINS = {
   ninja: { name: { hi: 'NINJA', en: 'NINJA' }, price: 10 },
   astro: { name: { hi: 'ASTRONAUT', en: 'ASTRONAUT' }, price: 12 },
@@ -62,6 +73,7 @@ function gunMult(g, target) {
   if (g === 'laser') return ['moon', 'sky', 'clouds', 'night'].includes(th) ? 2 : (th === 'water' || wet) ? 0.5 : 1;
   if (g === 'paani') return th === 'lava' || (boss && boss.kind === 'magmo' && target === boss) ? 3 : ['snow', 'icecave'].includes(th) ? 0.5 : 1;
   if (g === 'bijli') return (th === 'water' || wet) ? 2 : 1;
+  if (g === 'barf') return th === 'lava' ? 0.5 : 1;
   return 1;
 }
 
@@ -119,7 +131,7 @@ function gunFor(p) {
   return g && P().guns.includes(g) ? g : '';
 }
 function canShoot(p) { return weaponsOK() && !!gunFor(p) && (p.trial > 0 || p.ammo > 0); }
-function hasBomb() { const b = P().bombs; return weaponsOK() && (b.grenade > 0 || b.freeze > 0); }
+function hasBomb() { const b = P().bombs; return weaponsOK() && Object.keys(BOMBS).some(k => b[k] > 0 && bombUsable(k)); }
 const BOMB_KEYS = ['KeyB', 'KeyV'];
 
 function weaponsTick(p) {
@@ -154,7 +166,7 @@ function switchGun() {
   for (const p of players) { // har gun ki goli alag yaad rehti hai: badalne se goli muft nahi bharti
     p.ammoBy = p.ammoBy || {};
     if (cur) p.ammoBy[cur] = p.ammo;
-    p.ammo = next ? (next in p.ammoBy ? p.ammoBy[next] : GUNS[next].ammo) : 0;
+    p.ammo = next ? (next in p.ammoBy ? p.ammoBy[next] : gunAmmo(next)) : 0;
     p.gunCd = Math.max(p.gunCd || 0, 12);
   }
   P().gun = next; persist(); SFX.tick();
@@ -162,25 +174,28 @@ function switchGun() {
 }
 // abhi kaun sa bomb jaayega (chuna hua khatam ho to doosra)
 function curBomb() {
-  const b = P().bombs, s = P().bombSel;
-  return b[s] > 0 ? s : b.grenade > 0 ? 'grenade' : b.freeze > 0 ? 'freeze' : s;
+  const b = P().bombs, s = P().bombSel, ok = k => b[k] > 0 && bombUsable(k);
+  return ok(s) ? s : Object.keys(BOMBS).find(ok) || s;
 }
+const bombList = () => Object.keys(BOMBS).filter(k => P().bombs[k] > 0 && bombUsable(k));
 // G key / HUD par tap: Grenade <-> Freeze
 function switchBomb() {
-  const b = P().bombs, cur = curBomb(), other = cur === 'grenade' ? 'freeze' : 'grenade';
-  if (!(b[other] > 0)) {
-    toast(b[cur] > 0 ? L2(`Sirf ${BOMBS[cur].name.hi} hai`, `Only ${BOMBS[cur].name.en}`) : L2('Bomb nahi hai', 'No bombs'), '#ffcc80'); SFX.bump(); return;
+  const list = bombList(), cur = curBomb();
+  if (list.length < 2) {
+    toast(list.length ? L2(`Sirf ${BOMBS[list[0]].name.hi} hai`, `Only ${BOMBS[list[0]].name.en}`) : L2('Bomb nahi hai', 'No bombs'), '#ffcc80'); SFX.bump(); return;
   }
-  P().bombSel = other; persist(); SFX.tick();
-  toast(`${other === 'grenade' ? '💣' : '❄️'} ${BOMBS[other].name[lang]}`, '#fff59d');
+  const next = list[(list.indexOf(cur) + 1) % list.length];
+  P().bombSel = next; persist(); SFX.tick();
+  toast(`${BOMB_EMO[next]} ${BOMBS[next].name[lang]}`, '#fff59d');
 }
 function shootGun(p, g) {
   const G = GUNS[g];
   if (p.trial > 0) p.trial--; else p.ammo--;
   p.gunCd = G.cd; p.shootT = 10;
   const mx = p.x + p.w / 2 + p.facing * 16, my = p.y + 14;
-  if (g === 'laser') { fireBeam(mx, my, p.facing, 330, G.dmg, G.col, 'laser'); beep(1600, 400, 0.12, 'square', 0.05); }
+  if (g === 'laser') { fireBeam(mx, my, p.facing, 330, gunDmg('laser'), G.col, 'laser'); beep(1600, 400, 0.12, 'square', 0.05); }
   else if (g === 'paani') { drops.push({ x: mx, y: my - 3, w: 8, h: 8, vx: 8.5 * p.facing, vy: -1.2, life: 70 }); beep(900, 600, 0.06, 'sine', 0.05); }
+  else if (g === 'barf') { drops.push({ x: mx, y: my - 3, w: 9, h: 9, vx: 9 * p.facing, vy: 0, life: 55, ice: true }); beep(1500, 900, 0.08, 'triangle', 0.05); }
   else if (g === 'bijli') { // 3 dushman tak bijli koodti hai
     let from = { x: mx, y: my }, hits = [], range = 240;
     for (let k = 0; k < 3; k++) {
@@ -195,7 +210,7 @@ function shootGun(p, g) {
       if (!best) break;
       const to = { x: best.x + best.w / 2, y: best.y + best.h / 2 };
       beams.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y, col: '#fff59d', life: 10, zig: true });
-      const d = G.dmg * gunMult('bijli', best);
+      const d = gunDmg('bijli') * gunMult('bijli', best);
       if (best === boss) dmgBoss(d); else dmgEnemy(best, d);
       hits.push(best); from = to; range = 150;
     }
@@ -207,16 +222,16 @@ function shootGun(p, g) {
 function throwBomb(p) {
   if (p.dying) return;
   const b = P().bombs;
-  let kind = P().bombSel;
-  if (!(b[kind] > 0)) kind = b.grenade > 0 ? 'grenade' : b.freeze > 0 ? 'freeze' : '';
-  if (!kind) { openQuickArm(); return; } // bomb khatam: wahin chhoti dukaan khulti hai
-  if (kind === 'grenade' && bossLive() && bossBombsUsed >= BOSS_BOMB_MAX) { toast(L2('Is boss par max 2 grenade!', 'Max 2 grenades per boss!'), '#ff8a80'); SFX.bump(); return; }
+  const kind = curBomb();
+  if (!(b[kind] > 0)) { openQuickArm(); return; } // bomb khatam: wahin chhoti dukaan khulti hai
+  if (!bombUsable(kind)) { toast(L2('Black Hole sirf Antariksh / chaand par chalta hai', 'Black Hole works only in space / on the moon'), '#ffcc80'); SFX.bump(); return; }
+  if ((kind === 'grenade' || kind === 'chipku') && bossLive() && bossBombsUsed >= BOSS_BOMB_MAX) { toast(L2('Is boss par max 2 bomb!', 'Max 2 bombs per boss!'), '#ff8a80'); SFX.bump(); return; }
   b[kind]--; persist();
   bombsLive.push({ kind, x: p.x + p.w / 2 - 7, y: p.y + 2, w: 14, h: 14, vx: p.facing * 5.5 + p.vx * 0.4, vy: -7.5, t: 0, prevBottom: 0 });
   beep(500, 300, 0.1, 'triangle', 0.05);
 }
 function explode(o) {
-  const cx = o.x + o.w / 2, cy = o.y + o.h / 2, R = o.kind === 'freeze' ? 230 : 105;
+  const cx = o.x + o.w / 2, cy = o.y + o.h / 2, R = { freeze: 230, grenade: 105, chipku: 85, blackhole: 80 }[o.kind] || 105;
   booms.push({ x: cx, y: cy, r: R, life: 22, kind: o.kind });
   shake = Math.max(shake, o.kind === 'freeze' ? 4 : 10); buzz(70);
   if (o.kind === 'freeze') {
@@ -224,13 +239,34 @@ function explode(o) {
     for (const e of enemies) if (e.active && !e.dead && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < R) { e.frozen = 300; e.fx = e.x; e.fy = e.y; }
     return;
   }
+  if (o.kind === 'blackhole') { // nigal liya
+    beep(400, 30, 0.6, 'sine', 0.1);
+    for (const e of enemies) if (e.active && !e.dead && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < R) dmgEnemy(e, 99);
+    if (bossLive() && Math.hypot(boss.x + boss.w / 2 - cx, boss.y + boss.h / 2 - cy) < R + boss.w / 2) dmgBoss(6, true);
+    return;
+  }
   beep(120, 40, 0.5, 'sawtooth', 0.12);
   for (const e of enemies) if (e.active && !e.dead && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < R) dmgEnemy(e, 8);
-  if (bossLive() && Math.hypot(boss.x + boss.w / 2 - cx, boss.y + boss.h / 2 - cy) < R + boss.w / 2) {
-    bossBombsUsed++; dmgBoss(6 * 0.5 * 2, true); // aadha damage (6) x2 = ek poori chot, invuln ke baad lagti hai
+  if (bossLive() && (o.stick === boss || Math.hypot(boss.x + boss.w / 2 - cx, boss.y + boss.h / 2 - cy) < R + boss.w / 2)) {
+    // grenade: ek chot; chipku (boss par chipka) 12 = do chot. Dono invuln ke baad lagti hain
+    bossBombsUsed++; dmgBoss(o.kind === 'chipku' && o.stick === boss ? 12 : 6, true);
   }
   for (let i = 0; i < 18; i++) particles.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.5) * 9, life: 28,
     color: ['#ffca28', '#ff7043', '#fff59d'][i % 3] });
+}
+
+// Barf gun: dushman barf ka dabba ban jaata hai, uske upar khade ho sakte ho (4 sec)
+let iceTiles = [];
+function iceEnemy(e) {
+  dmgEnemy(e, gunDmg('barf') * gunMult('barf', e));
+  if (e.dead) return;
+  e.frozen = 240; e.fx = e.x; e.fy = e.y;
+  const tx = Math.floor((e.x + e.w / 2) / TILE), ty = Math.floor((e.y + 4) / TILE);
+  if (!iceTiles.some(t => t.e === e) && level.grid[ty] && level.grid[ty][tx] === '.') { level.grid[ty][tx] = '='; iceTiles.push({ tx, ty, e }); }
+}
+function iceTick() {
+  for (const t of iceTiles) if (t.e.dead || !(t.e.frozen > 0)) { if (level.grid[t.ty][t.tx] === '=') level.grid[t.ty][t.tx] = '.'; t.done = true; }
+  iceTiles = iceTiles.filter(t => !t.done);
 }
 
 // ---------- Drone (sirf Robot ke saath) ----------
@@ -265,21 +301,40 @@ function plusTick() {
   for (const b of beams) b.life--;
   beams = beams.filter(b => b.life > 0);
   for (const o of drops) {
-    o.life--; o.vy = Math.min(o.vy + 0.15, 6);
+    o.life--; o.vy = o.ice ? 0 : Math.min(o.vy + 0.15, 6);
     o.x += o.vx; collideX(o);
     o.prevBottom = o.y + o.h; o.y += o.vy; collideY(o, false);
-    if (o.hitWall || o.onGround || o.life <= 0) { o.dead = true; fizzle(o, '#b3e5fc'); continue; }
-    for (const e of enemies) if (e.active && !e.dead && overlap(o, e)) { dmgEnemy(e, GUNS.paani.dmg * gunMult('paani', e)); o.dead = true; break; }
-    if (!o.dead && bossLive() && overlap(o, boss)) { dmgBoss(GUNS.paani.dmg * gunMult('paani', boss)); o.dead = true; }
+    if (o.hitWall || o.onGround || o.life <= 0) { o.dead = true; fizzle(o, o.ice ? '#e1f5fe' : '#b3e5fc'); continue; }
+    const gk = o.ice ? 'barf' : 'paani';
+    for (const e of enemies) if (e.active && !e.dead && overlap(o, e)) { if (o.ice) iceEnemy(e); else dmgEnemy(e, gunDmg('paani') * gunMult('paani', e)); o.dead = true; break; }
+    if (!o.dead && bossLive() && overlap(o, boss)) { dmgBoss(gunDmg(gk) * gunMult(gk, boss)); o.dead = true; }
   }
   drops = drops.filter(o => !o.dead);
   for (const o of bombsLive) {
-    o.t++; o.vy = Math.min(o.vy + 0.45, 9);
+    o.t++;
+    if (o.stick) { // chipku: dushman / boss se chipka hai, thodi der mein phatega
+      const s2 = o.stick; o.x = s2.x + o.sx; o.y = s2.y + o.sy;
+      if (--o.fuse <= 0 || s2.dead || s2.gone) { o.dead = true; explode(o); }
+      continue;
+    }
+    if (o.hole) { // black hole: aas-paas ke dushman kheenchta hai, phir nigal jaata hai
+      o.hole--;
+      const cx = o.x + 7, cy = o.y + 7;
+      for (const e of enemies) if (e.active && !e.dead) {
+        const dx = cx - (e.x + e.w / 2), dy = cy - (e.y + e.h / 2), d = Math.hypot(dx, dy);
+        if (d < 240 && d > 4) { e.x += dx / d * 3.2; e.y += dy / d * 3.2; if (e.frozen > 0) { e.fx = e.x; e.fy = e.y; } }
+      }
+      if (o.hole <= 0) { o.dead = true; explode(o); }
+      continue;
+    }
+    o.vy = Math.min(o.vy + 0.45, 9);
     o.x += o.vx; collideX(o); if (o.hitWall) o.vx *= -0.4;
     o.prevBottom = o.y + o.h; o.y += o.vy; collideY(o, false);
     if (o.onGround) { o.vx *= 0.8; if (o.vy === 0 && Math.abs(o.vx) > 0.5) o.vy = -2; }
-    const touch = enemies.some(e => e.active && !e.dead && overlap(o, e)) || (bossLive() && overlap(o, boss));
-    if (o.t > 75 || touch || o.y > ROWS * TILE) { o.dead = true; if (o.y <= ROWS * TILE) explode(o); }
+    const hitT = enemies.find(e => e.active && !e.dead && overlap(o, e)) || (bossLive() && overlap(o, boss) ? boss : null);
+    if (o.kind === 'blackhole' && (hitT || o.onGround || o.t > 40) && o.y <= ROWS * TILE) { o.hole = 110; beep(200, 60, 0.6, 'sine', 0.08); continue; }
+    if (o.kind === 'chipku' && hitT) { o.stick = hitT; o.sx = o.x - hitT.x; o.sy = Math.max(0, o.y - hitT.y); o.fuse = 50; beep(700, 400, 0.08, 'square', 0.04); continue; }
+    if (o.t > 75 || hitT || o.y > ROWS * TILE) { o.dead = true; if (o.y <= ROWS * TILE) explode(o); }
   }
   bombsLive = bombsLive.filter(o => !o.dead);
   for (const b of booms) b.life--;
@@ -287,7 +342,7 @@ function plusTick() {
   for (const e of enemies) if (e.frozen > 0) { e.frozen--; if (e.hitT > 0) e.hitT--; }
   else if (e.hitT > 0) e.hitT--;
   if (bossLive() && boss.invuln === 0 && (boss.gunDmg || 0) >= 6) { boss.gunDmg -= 6; damageBoss(); }
-  droneTick();
+  droneTick(); iceTick();
   // boss pehli baar haraya: 🪙 2
   if (boss && boss.dead === 99 && !P().bossPaid[boss.kind] && gameMode !== 'rush') {
     P().bossPaid[boss.kind] = 1; addSikke(2, L2('Boss haraya!', 'Boss beaten!'));
@@ -305,7 +360,7 @@ function plusTick() {
   if (bb) { bb.classList.toggle('hide', !weaponsOK()); bb.classList.toggle('off', !hasBomb()); }
   // phone: 💣 / 🔥 ke upar "badlo" button, sirf jab badalne ko kuch ho
   const bsw = document.getElementById('bombswbtn'), gsw = document.getElementById('gunswbtn');
-  if (bsw) bsw.classList.toggle('hide', !(weaponsOK() && P().bombs.grenade > 0 && P().bombs.freeze > 0));
+  if (bsw) bsw.classList.toggle('hide', !(weaponsOK() && bombList().length > 1));
   if (gsw) gsw.classList.toggle('hide', !(weaponsOK() && player && !(player.trial > 0) && gunChoices().length > 1));
 }; }
 // jame hue dushman: na chalte, na chot dete
@@ -321,11 +376,11 @@ function plusTick() {
 { const base = newPlayer; newPlayer = function (...a) {
   const p = base(...a);
   const g = P().gun && P().guns.includes(P().gun) ? P().gun : '';
-  p.ammo = g ? GUNS[g].ammo : 0; p.ammoBy = {}; p.trial = 0; p.gunCd = 0; p.eyeCd = 0;
+  p.ammo = g ? gunAmmo(g) : 0; p.ammoBy = {}; p.trial = 0; p.gunCd = 0; p.eyeCd = 0;
   return p;
 }; }
 { const base = loadLevel; loadLevel = function (...a) {
-  beams = []; drops = []; bombsLive = []; booms = []; drone = null; bossBombsUsed = 0;
+  beams = []; drops = []; bombsLive = []; booms = []; drone = null; bossBombsUsed = 0; iceTiles = [];
   base(...a);
 }; }
 // Laser Trial dabba ('L' tile): 10 goli free
@@ -377,11 +432,28 @@ function drawPlusWorld() {
     ctx.restore();
   }
   for (const o of drops) { ctx.fillStyle = '#4fc3f7'; ctx.beginPath(); ctx.ellipse(o.x + 4, o.y + 4, 5, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#e1f5fe'; ctx.fillRect(o.x + 2, o.y + 2, 2, 2); }
-  for (const o of bombsLive) drawBombIcon(o.kind, o.x + 7, o.y + 8, 0.7, o.t * 0.2);
+  for (const t of iceTiles) { // barf ka dabba (upar khade ho sakte ho)
+    const x = t.tx * TILE, y = t.ty * TILE;
+    ctx.fillStyle = 'rgba(179,229,252,0.62)'; rr(x - 2, y - 2, TILE + 4, TILE + 4, 6); ctx.fill();
+    ctx.strokeStyle = '#e1f5fe'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(x + 4, y + 3, 10, 3);
+  }
+  for (const o of bombsLive) {
+    if (o.hole) { // ghoomta kaala gola
+      const cx = o.x + 7, cy = o.y + 7, r = 26 + Math.sin(frame * 0.3) * 3;
+      ctx.save(); ctx.translate(cx, cy);
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.2); g.addColorStop(0, '#000'); g.addColorStop(0.45, 'rgba(49,27,146,0.85)'); g.addColorStop(1, 'rgba(124,77,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(frame * 0.2); ctx.strokeStyle = '#b388ff'; ctx.lineWidth = 2;
+      for (let a = 0; a < 3; a++) { ctx.beginPath(); ctx.arc(0, 0, r * (0.5 + a * 0.3), a * 2, a * 2 + 2.2); ctx.stroke(); }
+      ctx.restore(); continue;
+    }
+    drawBombIcon(o.kind, o.x + 7, o.y + 8, 0.7, o.stick ? 0 : o.t * 0.2);
+  }
   for (const b of booms) {
     const k = 1 - b.life / 22;
     ctx.save(); ctx.globalAlpha = 1 - k;
-    ctx.fillStyle = b.kind === 'freeze' ? 'rgba(179,229,252,0.45)' : 'rgba(255,171,64,0.55)';
+    ctx.fillStyle = b.kind === 'freeze' ? 'rgba(179,229,252,0.45)' : b.kind === 'blackhole' ? 'rgba(124,77,255,0.5)' : b.kind === 'chipku' ? 'rgba(240,98,146,0.55)' : 'rgba(255,171,64,0.55)';
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (0.3 + k * 0.7), 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = b.kind === 'freeze' ? '#e1f5fe' : '#fff59d'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
   }
@@ -391,18 +463,21 @@ function drawPlusWorld() {
 // ---------- Chhote chitra: gun, bomb, drone, robot, skins ----------
 function drawGunIcon(g, x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  const body = { laser: '#eceff1', paani: '#42a5f5', bijli: '#7e57c2' }[g] || '#999', grip = { laser: '#37474f', paani: '#1565c0', bijli: '#311b92' }[g] || '#333';
+  const body = { laser: '#eceff1', paani: '#42a5f5', bijli: '#7e57c2', barf: '#e1f5fe' }[g] || '#999', grip = { laser: '#37474f', paani: '#1565c0', bijli: '#311b92', barf: '#0277bd' }[g] || '#333';
   ctx.fillStyle = grip; rr(-4, 0, 7, 9, 2); ctx.fill();
   ctx.fillStyle = body; rr(-9, -6, 22, 8, 4); ctx.fill();
   if (g === 'laser') { ctx.fillStyle = '#ff5252'; rr(11, -4.5, 6, 5, 2); ctx.fill(); ctx.fillStyle = '#4fc3f7'; ctx.fillRect(-4, -4, 10, 2.2); }
   else if (g === 'paani') { ctx.fillStyle = '#ffeb3b'; rr(-4, -11, 7, 6, 3); ctx.fill(); ctx.fillStyle = '#90caf9'; ctx.beginPath(); ctx.arc(16, -2, 2, 0, Math.PI * 2); ctx.fill(); }
+  else if (g === 'barf') { ctx.fillStyle = '#4fc3f7'; ctx.beginPath(); ctx.moveTo(13, -6); ctx.lineTo(19, -2); ctx.lineTo(13, 2); ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; for (let a = 0; a < 3; a++) { ctx.beginPath(); ctx.moveTo(1 + Math.cos(a * 1.05) * 3.5, -2 + Math.sin(a * 1.05) * 3.5); ctx.lineTo(1 - Math.cos(a * 1.05) * 3.5, -2 - Math.sin(a * 1.05) * 3.5); ctx.stroke(); } }
   else if (g === 'bijli') { ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.moveTo(14, -9); ctx.lineTo(11, -2); ctx.lineTo(15, -2); ctx.lineTo(12, 5); ctx.lineTo(19, -4); ctx.lineTo(15, -4); ctx.lineTo(18, -9); ctx.fill(); }
   ctx.restore();
 }
 function drawBombIcon(kind, x, y, s = 1, rot = 0) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(rot);
-  ctx.fillStyle = kind === 'freeze' ? '#4fc3f7' : '#558b2f'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
-  if (kind === 'freeze') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; for (let a = 0; a < 3; a++) { ctx.beginPath(); ctx.moveTo(Math.cos(a * 1.05) * 6, Math.sin(a * 1.05) * 6); ctx.lineTo(-Math.cos(a * 1.05) * 6, -Math.sin(a * 1.05) * 6); ctx.stroke(); } }
+  ctx.fillStyle = { freeze: '#4fc3f7', chipku: '#ec407a', blackhole: '#311b92' }[kind] || '#558b2f'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+  if (kind === 'chipku') { ctx.fillStyle = '#f8bbd0'; for (const [dx, dy, r] of [[-4, -3, 2.6], [3, 2, 2.2], [-1, 6, 1.8], [6, -5, 1.6]]) { ctx.beginPath(); ctx.arc(dx, dy, r, 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = '#ec407a'; ctx.beginPath(); ctx.arc(-6, 10, 2.5, 0, Math.PI * 2); ctx.fill(); }
+  else if (kind === 'blackhole') { ctx.strokeStyle = '#b388ff'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 0, 6, 0.3, 4.4); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 2.5, 2, 6); ctx.stroke(); }
+  else if (kind === 'freeze') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; for (let a = 0; a < 3; a++) { ctx.beginPath(); ctx.moveTo(Math.cos(a * 1.05) * 6, Math.sin(a * 1.05) * 6); ctx.lineTo(-Math.cos(a * 1.05) * 6, -Math.sin(a * 1.05) * 6); ctx.stroke(); } }
   else { ctx.strokeStyle = '#33691e'; ctx.lineWidth = 1.3; for (const yy of [-4, 1, 6]) { ctx.beginPath(); ctx.moveTo(-8.5, yy); ctx.lineTo(8.5, yy); ctx.stroke(); } }
   ctx.fillStyle = '#78909c'; ctx.fillRect(-3, -14, 6, 5);
   ctx.fillStyle = '#ffca28'; ctx.beginPath(); ctx.arc(6, -15, 2, 0, Math.PI * 2); ctx.fill();
@@ -548,6 +623,14 @@ function armoryItems() {
       if (pay(G.price, g)) { P().guns.push(g); P().gun = g; persist(); toast(L2(`${G.name.hi} mil gayi! F se chalao`, `${G.name.en} unlocked! Press F to shoot`), '#a5d6a7'); }
     } });
   }
+  for (const g of Object.keys(GUNS)) if (P().guns.includes(g) && gunLv(g) < 3) {
+    it.push({ pv: 'upg:' + g, label: () => `⬆ ${GUNS[g].name[lang]}  Lv${gunLv(g)} → Lv${gunLv(g) + 1}  -  🪙 ${UPG_PRICE[gunLv(g) + 1]}`,
+      act: () => {
+        const nx = gunLv(g) + 1; if (nx > 3) return;
+        if (pay(UPG_PRICE[nx], 'upg-' + g + '-' + nx)) { P().gunLv = P().gunLv || {}; P().gunLv[g] = nx; persist();
+          toast(L2(`${GUNS[g].name.hi} Lv${nx}! zyada damage, zyada goli`, `${GUNS[g].name.en} Lv${nx}! more damage, more ammo`), '#a5d6a7'); }
+      } });
+  }
   for (const k of Object.keys(BOMBS)) {
     const B = BOMBS[k];
     it.push({ pv: 'bomb:' + k, label: () => `${B.name[lang]}  x${P().bombs[k]}  -  +1  🪙 ${B.price}${P().bombSel === k ? '  ✔' : ''}`,
@@ -582,6 +665,10 @@ const ARM_DESC = {
   'gun:paani': { hi: '1 damage, tez. Lava (Magmo) par 3x, barf mein aadha.', en: '1 damage, fast. 3x on lava (Magmo), half on ice.' },
   'gun:bijli': { hi: '2 damage, 3 dushman tak koodti hai. Paani mein 2x.', en: '2 damage, jumps to 3 enemies. 2x in water.' },
   'bomb:grenade': { hi: 'B dabao: aas-paas sab ko 8 damage. Ek boss par max 2. G = bomb badlo.', en: 'Press B: 8 damage around it. Max 2 per boss. G = switch bomb.' },
+  'gun:barf': { hi: 'Dushman barf ka dabba ban jaata hai (4 sec) - uske upar khade ho sakte ho! Lava mein aadha.', en: 'Turns enemies into ice blocks (4 sec) you can stand on! Half in lava.' },
+  'bomb:chipku': { hi: 'Dushman / boss se chipak ke phatta hai. Boss par 2 chot. Ek boss par max 2 bomb.', en: 'Sticks to an enemy / boss, then blows. 2 hits on a boss. Max 2 bombs per boss.' },
+  'bomb:blackhole': { hi: 'Sirf Antariksh / chaand par: aas-paas ke sab dushman kheench ke nigal leta hai.', en: 'Space / moon only: pulls in and swallows nearby enemies.' },
+  upg: { hi: 'Har upgrade: damage +30%, goli +25%. Lv3 tak.', en: 'Each upgrade: +30% damage, +25% ammo. Up to Lv3.' },
   'bomb:freeze': { hi: 'B dabao: aas-paas ke dushman 5 sec jam jaate hain. G = bomb badlo.', en: 'Press B: nearby enemies freeze for 5 sec. G = switch bomb.' },
   drone: { hi: 'Robot ke saath udta hai: gems kheenchta hai, chhota laser (0.5).', en: 'Flies with the Robot: pulls gems, small laser (0.5).' },
   'skin:ninja': { hi: 'Sirf dikhawat. Taakat wahi rehti hai.', en: 'Looks only. Powers stay the same.' },
@@ -597,18 +684,26 @@ function drawArmory() {
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; rr(30, 70, 330, 400, 20); ctx.fill();
   ctx.save(); ctx.translate(195, 250);
   if (!cur || cur === 'coin') { ctx.scale(4, 4); ctx.fillStyle = '#ffca28'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#ff8f00'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = '#fff59d'; ctx.fillRect(-2, -9, 4, 18); }
-  else if (cur.startsWith('gun:')) drawGunIcon(cur.slice(4), -10, 10, 5);
+  else if (cur.startsWith('gun:') || cur.startsWith('upg:')) drawGunIcon(cur.slice(4), -10, 10, 5);
   else if (cur.startsWith('bomb:')) drawBombIcon(cur.slice(5), 0, 10, 5);
   else if (cur === 'drone') { ctx.scale(6, 6); drawDroneShape(); }
   else if (cur.startsWith('skin:')) { ctx.restore(); ctx.save(); ctx.translate(195, 330); ctx.scale(4, 4);
     const was = P().skin; P().skin = cur.slice(5); drawHero(0, 0, 1, frame * 0.2, { kind: save.char === 'robot' ? 'fox' : save.char, running: true, scarf: scarfCol() }); P().skin = was; }
   ctx.restore();
-  if (cur && ARM_DESC[cur]) {
-    const d = ARM_DESC[cur][lang], words = d.split(' '); let line = '', yy = 410;
+  const dk = cur && cur.startsWith('upg:') ? 'upg' : cur;
+  if (dk && ARM_DESC[dk]) {
+    const d = ARM_DESC[dk][lang], words = d.split(' '); let line = '', yy = 410;
     for (const w of words) { if ((line + w).length > 34) { text(line, 195, yy, 13, '#ffe082'); line = ''; yy += 18; } line += w + ' '; }
     text(line, 195, yy, 13, '#ffe082');
   }
-  drawMenu(items, 390, 98, 540, 27, 31, 14);
+  // lambi list: 12 button dikhte hain, chuna hua hamesha beech mein (upar-neeche scroll)
+  const N = 12, top = Math.max(0, Math.min(items.length - N, menuSel - 5));
+  for (let i = top; i < Math.min(items.length, top + N); i++) {
+    const it = items[i], label = typeof it.label === 'function' ? it.label() : it.label;
+    drawButton(label, 390, 98 + (i - top) * 31, 540, 27, i === menuSel, () => { menuSel = i; SFX.tick(); it.act && it.act(); }, 14);
+  }
+  if (top > 0) text('▲', 660, 88, 14, '#ffe082');
+  if (top + N < items.length) text('▼', 660, 98 + N * 31, 14, '#ffe082');
 }
 SUB_SCREENS.armory = drawArmory;
 MENU_STATES.add('armory');
@@ -627,16 +722,16 @@ function openQuickArm() {
 }
 function quickArmItems() {
   const it = [];
-  for (const k of Object.keys(BOMBS)) {
+  for (const k of Object.keys(BOMBS).filter(bombUsable)) {
     const B = BOMBS[k];
     it.push({ label: () => `${B.name[lang]}  x${P().bombs[k]}   +1  🪙 ${B.price}`,
       act: () => { if (pay(B.price, k)) { P().bombs[k]++; P().bombSel = k; persist(); toast(L2(`${B.name.hi} +1 - B se phenko`, `${B.name.en} +1 - press B`), '#a5d6a7'); } } });
   }
   const g = player && gunFor(player);
-  if (g) it.push({ label: () => L2(`${GUNS[g].name.hi}: goli bharo (${player.ammo}/${GUNS[g].ammo})  🪙 2`, `${GUNS[g].name.en}: refill (${player.ammo}/${GUNS[g].ammo})  🪙 2`),
+  if (g) it.push({ label: () => L2(`${GUNS[g].name.hi}: goli bharo (${player.ammo}/${gunAmmo(g)})  🪙 2`, `${GUNS[g].name.en}: refill (${player.ammo}/${gunAmmo(g)})  🪙 2`),
     act: () => {
-      if (player.ammo >= GUNS[g].ammo) { toast(L2('Goli pehle se poori hai', 'Already full'), '#ffe082'); SFX.bump(); return; }
-      if (pay(2, 'refill-' + g)) { for (const p of players) if (gunFor(p) === g) p.ammo = GUNS[g].ammo; toast(L2('Goli bhar gayi!', 'Refilled!'), '#a5d6a7'); }
+      if (player.ammo >= gunAmmo(g)) { toast(L2('Goli pehle se poori hai', 'Already full'), '#ffe082'); SFX.bump(); return; }
+      if (pay(2, 'refill-' + g)) { for (const p of players) if (gunFor(p) === g) p.ammo = gunAmmo(g); toast(L2('Goli bhar gayi!', 'Refilled!'), '#a5d6a7'); }
     } });
   it.push({ label: () => '💎 100  →  🪙 1', act: () => convert(100, 1) });
   it.push({ label: () => '💎 1000  →  🪙 11', act: () => convert(1000, 11) });
@@ -651,7 +746,7 @@ function drawQuickArm() {
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(W / 2 - 190, 88, 180, 34, 12); ctx.fill();
   drawGemShape(W / 2 - 164, 105, 10); text(String(save.wallet), W / 2 - 144, 105, 18, '#b3e5fc', 'left');
   drawSikkeBox(W / 2 + 10, 88);
-  drawMenu(quickArmItems(), W / 2 - 230, 136, 460, 36, 42, 16);
+  drawMenu(quickArmItems(), W / 2 - 230, 134, 460, 33, 39, 15);
   return true;
 }
 { const base = menuItems; menuItems = function () {
@@ -667,9 +762,11 @@ function drawQuickArm() {
   base();
   if (!player || !weaponsOK()) return;
   const g = gunFor(player), b = P().bombs, robot = player.ch === 'robot';
-  if (!g && !robot && !(b.grenade > 0 || b.freeze > 0)) return;
+  const bl = bombList();
+  if (!g && !robot && !bl.length) return;
   const gunSw = !(player.trial > 0) && gunChoices().length > 1;
-  ctx.fillStyle = 'rgba(10,14,30,0.5)'; rr(8, 47, gunSw ? 266 : 230, 26, 9); ctx.fill();
+  const bw = 16 + (g || robot ? 62 : 0) + (gunSw ? 16 : 0) + bl.length * 46 + (bl.length > 1 ? 30 : 0);
+  ctx.fillStyle = 'rgba(10,14,30,0.5)'; rr(8, 47, Math.max(120, bw), 26, 9); ctx.fill();
   let x = 24;
   if (g) { drawGunIcon(g, x, 61, 0.8); text(player.trial > 0 ? `${player.trial} ★` : String(player.ammo), x + 18, 60, 14, player.trial > 0 || player.ammo > 0 ? '#fff' : '#ff8a80', 'left'); x += 62; }
   else if (robot) { ctx.fillStyle = player.eyeCd > 0 ? '#616161' : '#ff1744'; ctx.fillRect(x - 6, 57, 12, 4); text(L2('aankh', 'eye'), x + 12, 60, 12, '#fff', 'left'); x += 62; }
@@ -679,8 +776,8 @@ function drawQuickArm() {
     ui.push({ x: 10, y: 42, w: x + 8 - 10, h: 36, act: () => switchGun() });
     x += 16;
   }
-  const both = b.grenade > 0 && b.freeze > 0, cur = curBomb(), bx0 = x;
-  for (const k of ['grenade', 'freeze']) if (b[k] > 0) {
+  const both = bl.length > 1, cur = curBomb(), bx0 = x;
+  for (const k of bl) {
     if (both && k === cur) { // chuna hua bomb: peeli chamak
       ctx.strokeStyle = '#ffeb3b'; ctx.lineWidth = 2; ctx.shadowColor = '#ffeb3b'; ctx.shadowBlur = 8;
       rr(x - 11, 49, 42, 22, 7); ctx.stroke(); ctx.shadowBlur = 0;
@@ -864,6 +961,69 @@ SUB_SCREENS.modes = function () {
 };
 // pehle ke wrapper (sikke wala box) screen par sach mein dikhein
 SUB_SCREENS.chars = drawChars; SUB_SCREENS.shop = drawShop;
+
+// ---------- ⭐ Teesra sitara ab time se (Adventure / Duo) ----------
+// Par time aaram ka: level ki lambai / 4 khaane-per-sec + 25 sec; boss level 75 sec. Purane mile sitare kabhi kam nahi hote.
+let lvFrames = 0, lvKey = '';
+const parSec = () => curDef && curDef.boss ? 75 : Math.round((level ? level.w : 200) / 4) + 25;
+const fmtS = f => { const s = Math.floor(f / 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+{ const base = loadLevel; loadLevel = function (...a) {
+  base(...a);
+  const k = gameMode + ':' + levelIndex;
+  if (k !== lvKey || (!checkpoint && levelDeaths === 0)) lvFrames = 0; // naya level: ghadi shuru (maut par chalti rehti hai)
+  lvKey = k;
+}; }
+{ const base = updatePlaying; updatePlaying = function () { base(); if (state === 'playing') lvFrames++; }; }
+{ const base = onLevelClear; onLevelClear = function () {
+  const i = levelIndex, prev = save.stars[i] || 0, adv = gameMode === 'adv' || gameMode === 'duo';
+  base();
+  if (!adv) return;
+  clearStars[2] = lvFrames <= parSec() * 60;
+  save.stars[i] = Math.max(prev, clearStars.filter(Boolean).length);
+  // poori world 3 sitare: 🪙 5 (ek baar)
+  const worlds = [[0, W1_END], [W2_START, W2_END], [W3_START, LEVELS.length - 1]];
+  worlds.forEach(([a, b], w) => {
+    if (P().worldPaid[w + 1]) return;
+    for (let j = a; j <= b; j++) if ((save.stars[j] || 0) < 3) return;
+    P().worldPaid[w + 1] = 1; addSikke(5, L2(`World ${w + 1} mein sab 3 sitare!`, `All 3 stars in World ${w + 1}!`));
+  });
+  persist();
+}; }
+{ const base = t; t = function (k, ...a) {
+  if (k === 'starNoDeath' && (gameMode === 'adv' || gameMode === 'duo')) return `⏱ ${fmtS(lvFrames)} / ${fmtS(parSec() * 60)}`;
+  return base(k, ...a);
+}; }
+
+// ---------- Minimap: upar patti, kahan ho / checkpoint / portal / peeche ki aafat ----------
+function drawMinimap() {
+  if (state !== 'playing' || !level || !player || (curDef && curDef.boss) || gameMode === 'endless' || level.w < 80) return;
+  const x0 = W / 2 - 150, y = 46, w = 300, sx = v => x0 + Math.max(0, Math.min(1, v / (level.w * TILE))) * w;
+  ctx.fillStyle = 'rgba(10,14,30,0.5)'; rr(x0 - 8, y - 6, w + 16, 12, 6); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x0, y - 1, w, 2);
+  ctx.fillStyle = 'rgba(165,214,167,0.75)'; ctx.fillRect(x0, y - 1, sx(player.x) - x0, 2); // kitna chal liya
+  for (const f of flags) { ctx.fillStyle = f.on || (checkpoint && checkpoint.tx === f.tx) ? '#66bb6a' : '#fff'; ctx.fillRect(sx(f.tx * TILE) - 1, y - 5, 2, 8); }
+  if (portal) { ctx.fillStyle = '#ce93d8'; ctx.beginPath(); ctx.arc(sx(portal.x), y, 4, 0, Math.PI * 2); ctx.fill(); }
+  const c = typeof chal === 'function' && chal();
+  if (c && c.kind === 'chase' && chaseX > -1e8) { ctx.fillStyle = '#ff5722'; ctx.fillRect(x0, y - 3, Math.max(0, sx(chaseX) - x0), 6); }
+  ctx.fillStyle = '#ffb74d'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sx(player.x), y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (gameMode === 'adv' || gameMode === 'duo') { // par time
+    const over = lvFrames > parSec() * 60;
+    text(`⭐ ${fmtS(lvFrames)}/${fmtS(parSec() * 60)}`, x0 + w + 14, y, 12, over ? '#9e9e9e' : '#ffe082', 'left');
+  }
+}
+{ const base = drawHUD; drawHUD = function () { base(); drawMinimap(); }; }
+
+// ---------- 🪙 Sikke ke naye inaam: roz ke inaam ka 7va din 🪙 1, hafte ka champion 🪙 10 ----------
+{ const base = loginClaim; loginClaim = function () {
+  const day7 = loginCanClaim() && loginNext() === 7;
+  base();
+  if (day7) addSikke(1, L2('7va din!', 'day 7!'));
+}; }
+{ const base = champClaim; champClaim = function () {
+  const can = champCanClaim();
+  base();
+  if (can) addSikke(10, L2('Hafte ka champion!', 'Weekly champion!'));
+}; }
 
 // ---------- WORLD 3: 2 naye level + BAADAL RAJA ----------
 LEVELS.push({
@@ -1149,8 +1309,36 @@ function runAutotest() {
     press('KeyH'); update(); const g1 = P().gun, a1 = player.ammo; render();
     const gz = ui.find(u => u.x === 10 && u.y === 42); if (gz) gz.act(); const g2 = P().gun, a2 = player.ammo;
     const L3 = gunChoices(), exp = L3[(L3.indexOf('paani') + 1) % L3.length];
-    if (!(g1 === 'paani' && a1 === GUNS.paani.ammo && g2 === exp && (exp !== 'laser' || a2 === 7))) out.errors.push(`gun switch: H ${g1}/${a1}, tap ${g2}/${a2} (zone ${!!gz})`);
+    if (!(g1 === 'paani' && a1 === gunAmmo('paani') && g2 === exp && (exp !== 'laser' || a2 === 7))) out.errors.push(`gun switch: H ${g1}/${a1}, tap ${g2}/${a2} (zone ${!!gz})`);
   }, 'quickArm');
+  // naye hathiyar: Barf gun dushman ko dabba banaye, Chipku chipke, Black Hole sirf chaand par, upgrade se damage badhe
+  safe(() => {
+    gameMode = 'adv'; checkpoint = null; resetRun(99); levelIndex = 1; loadLevel(1); state = 'playing'; paused = false;
+    const r = {};
+    const e = enemies.find(z => z.active !== false && !z.dead && !z.flying) || enemies[0];
+    Object.assign(P(), { guns: ['barf', 'laser'], gun: 'barf', gunLv: {} });
+    if (e) {
+      e.active = true; iceEnemy(e);
+      const tx = Math.floor((e.x + e.w / 2) / TILE), ty = Math.floor((e.y + 4) / TILE);
+      r.ice = e.dead || (e.frozen > 0 && level.grid[ty][tx] === '=');
+      e.frozen = 1; for (let f = 0; f < 3; f++) update();
+      r.thaw = e.dead || level.grid[ty][tx] !== '=';
+    }
+    const d1 = gunDmg('laser'); P().gunLv = { laser: 3 }; r.upg = gunDmg('laser') > d1 && gunAmmo('laser') > GUNS.laser.ammo;
+    P().bombs = { grenade: 0, freeze: 0, chipku: 1, blackhole: 1 }; P().bombSel = 'chipku';
+    r.bhLocked = bombList().join() === 'chipku'; // Sunset Cliffs par black hole nahi
+    const e2 = enemies.find(z => !z.dead);
+    if (e2) { e2.active = true; player.x = e2.x - 40; player.y = e2.y; player.facing = 1; player.dying = false;
+      throwBomb(player); let stuck = false;
+      for (let f = 0; f < 60; f++) { update(); if (bombsLive.some(o => o.stick)) stuck = true; }
+      r.chipku = stuck || P().bombs.chipku === 0; }
+    const moon = LEVELS.findIndex(L => L.theme === 'moon');
+    if (moon >= 0) { loadLevel(moon); state = 'playing'; r.bhMoon = bombList().includes('blackhole'); }
+    render();
+    for (const k of ['ice', 'thaw', 'upg', 'bhLocked', 'chipku', 'bhMoon']) if (r[k] === false) out.errors.push('new weapons: ' + k + ' ' + JSON.stringify(r));
+    out.newWeapons = r;
+    P().gunLv = {}; P().bombs = { grenade: 0, freeze: 0, chipku: 0, blackhole: 0 };
+  }, 'newWeapons');
   // challenge levels: banen, portal ho, ghadi time badhaye, peecha khade khiladi ko pakde
   out.chal = [];
   const unl = save.unlocked; save.unlocked = 99;
