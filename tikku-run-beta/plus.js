@@ -17,7 +17,7 @@ if (BETA) {
 
 // ---------- Naya save hissa (save.plus) ----------
 const PLUS_DEF = { ver: 2, sikke: 0, guns: [], gun: '', bombs: { grenade: 0, freeze: 0 }, bombSel: 'grenade',
-  drone: false, skins: [], skin: '', bossPaid: {} };
+  drone: false, skins: [], skin: '', bossPaid: {}, chal: {} };
 (function loadPlus() {
   let stored = null;
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); stored = s && s.plus; } catch (e) {}
@@ -347,16 +347,7 @@ POWER_TXT.laser = 'LASER x10!'; POWER_COL.laser = '#ff5252';
   }
   drawPlusWorld();
 }; }
-// Chanda Mama (World 15) mein ek Laser Trial dabba
-{ const base = buildGrid; buildGrid = function (def) {
-  const g = base(def);
-  if (def.name === 'Chanda Mama' && !def.noTrial) {
-    for (let x = 22; x < def.w - 10; x++) {
-      if (g[11][x] === '.' && g[12][x] === '.' && g[13][x] === '.' && g[14][x] === '.' && SOLID.has(g[15][x]) && g[10][x] === '.') { g[11][x] = 'L'; break; }
-    }
-  }
-  return g;
-}; }
+// Niyam (user): naye hathiyar/taakat sirf sikke deke milte hain - isliye koi level muft Laser Trial dabba nahi rakhta.
 // maut kahan hui (GoatCounter event) - mushkil jagah pehchaanne ke liye
 { const base = killPlayer; killPlayer = function (fell, p = player) {
   if (!p.dying && !BETA && gameMode === 'adv' && levelIndex >= 0) {
@@ -699,6 +690,177 @@ function drawQuickArm() {
   }
 }; }
 
+// ---------- Lambe levels: Adventure / Duo mein har normal level ~2x lamba ----------
+// Purana level waisa hi rehta hai; portal hata ke uske aage checkpoint + naya hissa (level ke hisaab se mushkil)
+// aur ant mein portal. Time Trial / Boss Rush / Daily mein asli chhota level hi (purane record barabar rahein).
+const LONG_MAX = 440;
+function longDef(i) {
+  const def = LEVELS[i];
+  if (!def || def.boss || def.short) return def;
+  const ext = Math.min(def.w, LONG_MAX - def.w);
+  if (ext < 60) return def;
+  return Object.assign({}, def, { w: def.w + ext, origW: def.w, build(L) {
+    const P2 = Object.create(L); // purane level ka portal mat rakho
+    P2.set = (x, y, c) => { if (c !== 'F') L.set(x, y, c); };
+    def.build(P2);
+    const r = makeRng(9001 + i * 131), d0 = Math.min(0.85, 0.15 + i * 0.035), x0 = def.w;
+    L.ground(x0 - 2, x0 + 8); L.set(x0 + 3, 14, 'K'); L.row(x0 + 5, 11, pickR(r, ['CPC', 'CRC', 'CWC', 'CTC']));
+    let x = x0 + 10;
+    const end = def.w + ext - 16;
+    while (x < end) x += addChunk(L, x, r, Math.min(0.95, d0 + ((x - x0) / ext) * 0.2));
+    L.ground(x, def.w + ext - 1); L.row(x + 3, 11, 'GGGG'); L.set(def.w + ext - 4, 13, 'F');
+  } });
+}
+const longOn = () => gameMode === 'adv' || gameMode === 'duo';
+{ const base = loadLevel; loadLevel = function (i, keep, def) {
+  if (def === undefined && longOn() && typeof i === 'number' && i >= 0) {
+    const d = longDef(i);
+    base(i, keep || {}, d);
+    if (d.origW) timeLeft = Math.round(timeLeft * d.w / d.origW * 0.9); // lamba level = zyada time (aaram se)
+    return;
+  }
+  return base(i, keep, def);
+}; }
+
+// ---------- ⚡ CHALLENGE: "Jaldi Karo" (ghadi se race) + "Peecha" (peeche se lava/badh/toofan) ----------
+// Har world ke 2. Pehli baar paar = 🪙 1 (inaam). Hathiyar sirf wahi jo sikke se khareede.
+const CHAL = [
+  { id: 'r1', w: 1, kind: 'rush', theme: 'day', time: 70, d: [0.2, 0.5], len: 250, name: { hi: 'Jaldi Karo: Hare Maidan', en: 'Hurry: Green Meadow' } },
+  { id: 'c1', w: 1, kind: 'chase', theme: 'lava', chase: 'lava', spd: 3.0, d: [0.15, 0.4], len: 220, name: { hi: 'Peecha: Lava ki Nadi', en: 'Chase: Lava River' } },
+  { id: 'r2', w: 2, kind: 'rush', theme: 'desert', time: 72, d: [0.35, 0.65], len: 270, name: { hi: 'Jaldi Karo: Ret ki Aandhi', en: 'Hurry: Sandstorm' } },
+  { id: 'c2', w: 2, kind: 'chase', theme: 'city', chase: 'badh', spd: 3.25, d: [0.3, 0.55], len: 240, name: { hi: 'Peecha: Badh Aayi!', en: 'Chase: The Flood!' } },
+  { id: 'r3', w: 3, kind: 'rush', theme: 'sky', time: 75, d: [0.5, 0.8], len: 290, name: { hi: 'Jaldi Karo: Aasmaan', en: 'Hurry: Sky High' } },
+  { id: 'c3', w: 3, kind: 'chase', theme: 'storm', chase: 'toofan', spd: 3.5, d: [0.45, 0.7], len: 260, name: { hi: 'Peecha: Toofan', en: 'Chase: The Storm' } },
+];
+const chalOpen = c => c.w === 1 || save.unlocked >= (c.w === 2 ? W2_START : W3_START);
+function chalDef(c) {
+  return { name: c.name[lang], theme: c.theme, w: c.len, chal: c, short: true, clocks: [],
+    build(L) {
+      const r = makeRng(7000 + c.w * 97 + (c.kind === 'rush' ? 1 : 2)), clocks = this.clocks = [];
+      // peeche aag lagi ho to ruk ke platform ka intezaar na karna pade: hilti/girti platform wale tukde nahi
+      const pool = CHUNKS.filter((_, k) => c.kind === 'rush' || (k !== 3 && k !== 10));
+      L.ground(0, 18); L.set(3, 14, '@');
+      let x = 19, n = 0;
+      while (x < c.len - 24) {
+        const d = c.d[0] + (c.d[1] - c.d[0]) * (x / c.len), ok = pool.filter(k => k.min <= d);
+        x += pickR(r, ok).f(L, x, r, d); n++;
+        if (c.kind === 'rush' && n % 4 === 0) { L.ground(x, x + 5); clocks.push([x + 2, 12]); x += 6; }
+        if (n === 7) { L.ground(x, x + 5); L.set(x + 2, 14, 'K'); x += 6; }
+      }
+      L.ground(x, c.len - 1); L.row(x + 2, 11, 'GGG'); L.set(c.len - 5, 13, 'F');
+    } };
+}
+function startChal(c) {
+  if (!chalOpen(c)) { toast(L2(`Pehle World ${c.w} tak pahuncho`, `Reach World ${c.w} first`), '#ffcc80'); SFX.bump(); return; }
+  track('chal-' + c.id, 'Challenge: ' + c.name.hi);
+  startCustom(chalDef(c));
+}
+let chalClocks = [], chaseX = -1e9, chaseWait = 0;
+const chal = () => (curDef && curDef.chal) || null;
+{ const base = loadLevel; loadLevel = function (...a) {
+  base(...a);
+  const c = chal();
+  chalClocks = []; chaseX = -1e9;
+  if (!c) return;
+  chalClocks = (curDef.clocks || []).map(([x, y]) => ({ x: x * TILE + 4, y: y * TILE, w: 24, h: 24, got: false, ph: x }));
+  if (c.kind === 'rush') timeLeft = Math.round(c.time * (diff().spd < 1 ? 1.3 : 1)) * 60;
+  if (c.kind === 'chase') { chaseX = player.x - 12 * TILE; chaseWait = 100;
+    toast(L2({ lava: 'Bhaago! Lava peeche aa raha hai', badh: 'Bhaago! Badh aa rahi hai', toofan: 'Bhaago! Toofan aa raha hai' }[c.chase],
+      { lava: 'Run! Lava is coming', badh: 'Run! The flood is coming', toofan: 'Run! The storm is coming' }[c.chase]), '#ff8a65'); }
+}; }
+{ const base = updatePlaying; updatePlaying = function () {
+  base();
+  const c = chal();
+  if (state !== 'playing' || !c) return;
+  for (const k of chalClocks) if (!k.got && players.some(p => !p.dying && overlap(p, k))) {
+    k.got = true; timeLeft += 600; SFX.power(); floatText(k.x + 12, k.y - 6, '+10s', '#ffe082', 20);
+  }
+  if (c.kind === 'rush' && timeLeft > 0 && timeLeft <= 1200 && timeLeft % 60 === 0) beep(1300, 1300, 0.05, 'square', 0.035);
+  if (c.kind === 'chase') {
+    if (chaseWait > 0) chaseWait--; else chaseX += c.spd * (diff().spd < 1 ? 0.88 : 1);
+    const live = players.filter(p => !p.dying);
+    if (live.length) {
+      const lead = Math.max(...live.map(p => p.x));
+      const gap = (c.w === 1 ? 20 : 17) * TILE; if (chaseX < lead - gap) chaseX = lead - gap; // bahut peeche na chhoote: dabaav bana rahe
+      for (const p of live) if (p.x < chaseX + 6) killPlayer(false, p);
+    }
+    timeLeft = Math.max(timeLeft, 600); // peecha level mein ghadi se maut nahi
+  }
+}; }
+const CHASE_COL = { lava: ['#ff6d00', '#ffab40', '#d50000'], badh: ['#1e88e5', '#90caf9', '#0d47a1'], toofan: ['#546e7a', '#cfd8dc', '#263238'] };
+function drawChalWorld() {
+  for (const k of chalClocks) if (!k.got) { // ⏰ ghadi
+    const cx = k.x + 12, cy = k.y + 12 + Math.sin(frame * 0.08 + k.ph) * 3;
+    ctx.fillStyle = 'rgba(255,224,130,0.35)'; ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff8e1'; ctx.strokeStyle = '#ff8f00'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#4e342e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - 7); ctx.moveTo(cx, cy); ctx.lineTo(cx + 5, cy + 2); ctx.stroke();
+    ctx.fillStyle = '#ff8f00'; ctx.fillRect(cx - 8, cy - 15, 5, 4); ctx.fillRect(cx + 3, cy - 15, 5, 4);
+  }
+  const c = chal();
+  if (c && c.kind === 'chase' && chaseX > -1e8) { // peeche se aati deewar, lehron wala kinara
+    const [a, b, e] = CHASE_COL[c.chase], top = 0, bot = ROWS * TILE, edge = chaseX + 6;
+    const g = ctx.createLinearGradient(edge - 120, 0, edge, 0); g.addColorStop(0, e); g.addColorStop(1, a);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(edge - 2000, top);
+    for (let y = top; y <= bot; y += 16) ctx.lineTo(edge + Math.sin(y * 0.05 + frame * 0.15) * 8, y);
+    ctx.lineTo(edge - 2000, bot); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = b; ctx.lineWidth = 4; ctx.beginPath();
+    for (let y = top; y <= bot; y += 16) ctx[y ? 'lineTo' : 'moveTo'](edge + Math.sin(y * 0.05 + frame * 0.15) * 8, y);
+    ctx.stroke();
+  }
+}
+{ const base = drawItems; drawItems = function () { base(); drawChalWorld(); }; }
+{ const base = render; render = function () {
+  base();
+  const c = chal();
+  if (state === 'playing' && !paused && c && c.kind === 'rush' && timeLeft <= 1200) { // aakhri 20 sec: laal kinare
+    ctx.save(); ctx.strokeStyle = `rgba(255,23,68,${0.35 + 0.3 * Math.sin(frame * 0.25)})`; ctx.lineWidth = 16; ctx.strokeRect(0, 0, W, H); ctx.restore();
+  }
+}; }
+{ const base = runOver; runOver = function (won) {
+  const c = chal();
+  base(won);
+  if (won && c && !P().chal[c.id]) { P().chal[c.id] = 1; persist(); addSikke(1, L2('challenge paar!', 'challenge cleared!')); }
+}; }
+{ const base = t; t = function (k, ...a) {
+  if (k === 'myLevel' && chal()) return chal().name[lang];
+  return base(k, ...a);
+}; }
+function chalItems() {
+  return [...CHAL.map(c => ({
+    label: () => `${c.kind === 'rush' ? '⏰' : '🔥'} W${c.w}  ${c.name[lang]}   ${P().chal[c.id] ? '✔' : !chalOpen(c) ? '🔒' : '🪙 +1'}`,
+    act: () => startChal(c),
+    d: () => !chalOpen(c) ? L2(`World ${c.w} tak pahuncho to khulega`, `Opens when you reach World ${c.w}`)
+      : c.kind === 'rush' ? L2(`${c.time} sec mein portal tak! ⏰ ghadi = +10 sec`, `Reach the portal in ${c.time} sec! ⏰ clock = +10 sec`)
+      : L2('Peeche se aafat aa rahi hai - rukna mana hai!', 'Danger from behind - keep moving!'),
+  })), { label: t('back'), act: () => { SFX.tick(); menuSel = 0; goState('modes'); } }];
+}
+function drawChal() {
+  text(L2('⚡ CHALLENGE', '⚡ CHALLENGES'), W / 2, 40, 32, '#ffcc4d');
+  const items = menuItems();
+  drawMenu(items, W / 2 - 250, 78, 500, 42, 50, 18);
+  const it = items[menuSel];
+  if (it && it.d) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(60, 450, 840, 44, 12); ctx.fill(); text(it.d(), W / 2, 472, 16, '#ffe082'); }
+}
+SUB_SCREENS.chal = drawChal;
+MENU_STATES.add('chal');
+{ const base = menuItems; menuItems = function () {
+  if (state === 'chal') return chalItems();
+  const it = base();
+  if (state === 'modes') it.splice(it.length - 1, 0, { label: () => L2('⚡ CHALLENGE (Jaldi Karo / Peecha)', '⚡ CHALLENGES (Hurry / Chase)'),
+    act: () => { SFX.tick(); menuSel = 0; goState('chal'); }, d: () => L2('Har world ke 2 khaas level: ghadi se race, ya peeche se lava/badh/toofan', 'Two special levels per world: race the clock, or outrun lava / flood / storm') });
+  return it;
+}; }
+// modes mein ab 8 button: thoda chhote taaki neeche ka likha na dhake
+SUB_SCREENS.modes = function () {
+  text(t('mModes'), W / 2, 40, 32, '#ffcc4d');
+  const items = menuItems();
+  drawMenu(items, W / 2 - 200, 74, 400, 40, 46, 18);
+  const it = items[menuSel];
+  if (it && it.d) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(60, 450, 840, 44, 12); ctx.fill(); text(it.d(), W / 2, 472, 16, '#ffe082'); }
+};
+// pehle ke wrapper (sikke wala box) screen par sach mein dikhein
+SUB_SCREENS.chars = drawChars; SUB_SCREENS.shop = drawShop;
+
 // ---------- WORLD 3: 2 naye level + BAADAL RAJA ----------
 LEVELS.push({
   // indradhanush ka pul: gaayab hone wale baadal (girti platform), springs, hawa mein dushman
@@ -900,10 +1062,8 @@ function runAutotest() {
   persist = function () {}; // test se asli save na badle
   save.set.diff = 1; gameMode = 'adv';
   const press = k => { keys[k] = true; pressed.add(k); };
-  for (let i = 0; i < LEVELS.length; i++) {
-    const r = { i: i + 1, name: LEVELS[i].name, ok: false };
-    safe(() => {
-      checkpoint = null; resetRun(99); levelIndex = i; loadLevel(i); state = 'playing'; paused = false;
+  const botPlay = (i, r, cpTx) => {
+      resetRun(99); checkpoint = cpTx ? { level: i, tx: cpTx } : null; levelIndex = i; loadLevel(i); state = 'playing'; paused = false;
       r.w = level.w; r.hasPortal = !!portal || !!LEVELS[i].boss; r.gems = levelTotalGems;
       render();
       let maxX = 0, stuck = 0, lastX = 0, jumpT = 0, deaths = 0, frames = 0;
@@ -924,6 +1084,7 @@ function runAutotest() {
         if (jumpT > 0) { keys.Space = true; jumpT--; }
         if (stuck > 120) { keys.ArrowRight = false; keys.ArrowLeft = true; } else keys.ArrowLeft = false;
         update();
+        if (chal() && chal().kind === 'chase') r.minLead = Math.min(r.minLead === undefined ? 1e9 : r.minLead, Math.round((p.x - chaseX) / TILE));
         if (p.x > maxX + 1) { maxX = p.x; stuck = 0; } else stuck++;
         if (stuck > 400) break;
         lastX = p.x;
@@ -943,7 +1104,16 @@ function runAutotest() {
       }
       r.ok = r.hasPortal && (r.done || r.reach >= level.w - 12);
       render();
-    }, 'level ' + (i + 1));
+  };
+  for (let i = 0; i < LEVELS.length; i++) {
+    const r = { i: i + 1, name: LEVELS[i].name, ok: false };
+    safe(() => botPlay(i, r), 'level ' + (i + 1));
+    const ow = longOn() && longDef(i).origW;
+    if (ow) { // lambe level ka naya hissa: checkpoint se alag khel ke dekho
+      const e = { ok: false };
+      safe(() => botPlay(i, e, ow + 3), 'ext ' + (i + 1));
+      r.ext = e.ok; r.extReach = e.reach;
+    }
     out.levels.push(r);
   }
   // hathiyar: goli, bomb, drone, freeze
@@ -977,8 +1147,32 @@ function runAutotest() {
     const L3 = gunChoices(), exp = L3[(L3.indexOf('paani') + 1) % L3.length];
     if (!(g1 === 'paani' && a1 === GUNS.paani.ammo && g2 === exp && (exp !== 'laser' || a2 === 7))) out.errors.push(`gun switch: H ${g1}/${a1}, tap ${g2}/${a2} (zone ${!!gz})`);
   }, 'quickArm');
+  // challenge levels: banen, portal ho, ghadi time badhaye, peecha khade khiladi ko pakde
+  out.chal = [];
+  const unl = save.unlocked; save.unlocked = 99;
+  for (const c of CHAL) safe(() => {
+    startChal(c); state = 'playing'; paused = false; render();
+    const r = { id: c.id, w: level.w, portal: !!portal, ok: false };
+    if (c.kind === 'rush') {
+      const k = chalClocks[0], t0 = timeLeft;
+      r.clocks = chalClocks.length;
+      if (k) { player.x = k.x; player.y = k.y; player.vy = 0; update(); }
+      r.ok = r.portal && r.clocks >= 3 && timeLeft > t0 + 500;
+    } else {
+      const l0 = lives; let caught = false;
+      for (let f = 0; f < 900 && !caught; f++) { player.invuln = 0; keys.ArrowRight = false; update(); caught = state !== 'playing' || lives < l0 || player.dying; }
+      r.ok = r.portal && caught;
+    }
+    render();
+    LEVELS.push(chalDef(c)); const e = {};
+    try { botPlay(LEVELS.length - 1, e); } finally { LEVELS.pop(); }
+    r.bot = { ok: e.ok, sec: Math.round(e.frames / 60), deaths: e.deaths, reach: e.reach, minLead: e.minLead };
+    if (!r.ok) out.errors.push('challenge ' + c.id + ': ' + JSON.stringify(r));
+    out.chal.push(r);
+  }, 'chal ' + c.id);
+  save.unlocked = unl; gameMode = 'adv';
   // saari screens
-  for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes']) {
+  for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes', 'chal']) {
     safe(() => { state = s; menuSel = 0; for (let k = 0; k < 14; k++) { menuSel = k; ui = []; render(); } out.screens.push(s); }, 'screen ' + s);
   }
   try { localStorage.setItem(SAVE_KEY, savedSave); } catch (e) {}
