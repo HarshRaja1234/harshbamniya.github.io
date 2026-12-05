@@ -16,7 +16,7 @@ if (BETA) {
 }
 
 // ---------- Naya save hissa (save.plus) ----------
-const PLUS_DEF = { ver: 2, sikke: 0, guns: [], gun: '', bombs: { grenade: 0, freeze: 0, chipku: 0, blackhole: 0 }, bombSel: 'grenade', gunLv: {}, worldPaid: {},
+const PLUS_DEF = { ver: 2, sikke: 0, guns: [], gun: '', bombs: { grenade: 0, freeze: 0, chipku: 0, blackhole: 0 }, bombSel: 'grenade', gunLv: {}, worldPaid: {}, vehs: [], veh: '',
   drone: false, skins: [], skin: '', bossPaid: {}, chal: {} };
 (function loadPlus() {
   let stored = null;
@@ -25,6 +25,7 @@ const PLUS_DEF = { ver: 2, sikke: 0, guns: [], gun: '', bombs: { grenade: 0, fre
   save.plus.bombs = Object.assign({ grenade: 0, freeze: 0, chipku: 0, blackhole: 0 }, save.plus.bombs || {});
   if (!Array.isArray(save.plus.guns)) save.plus.guns = [];
   if (!Array.isArray(save.plus.skins)) save.plus.skins = [];
+  if (!Array.isArray(save.plus.vehs)) save.plus.vehs = [];
   save.plus.ver = 2;
 })();
 // sirf BETA: testing ke liye ek baar 💎 80,000 (beta ka save alag hai)
@@ -642,6 +643,16 @@ function armoryItems() {
       if (!save.chars.includes('robot')) { toast(L2('Drone sirf Robot Bolt-u ke saath! Kirdaar screen se Robot lo', 'The Drone needs Robot Bolt-u - get it on the Characters screen'), '#ffcc80'); SFX.bump(); return; }
       if (pay(DRONE_PRICE, 'drone')) { P().drone = true; persist(); toast(L2('Drone mil gaya! Robot ke saath udega', 'Drone ready! It flies with the Robot'), '#a5d6a7'); }
     } });
+  for (const k of Object.keys(VEHS)) {
+    const V = VEHS[k];
+    it.push({ pv: 'veh:' + k, label: () => {
+      const own = P().vehs.includes(k), on = P().veh === k;
+      return `${V.emo} ${V.name[lang]}  -  ${on ? L2('✔ CHALU', '✔ ON') : own ? L2('LAGAO', 'USE') : '🪙 ' + V.price}`;
+    }, act: () => {
+      if (P().vehs.includes(k)) { P().veh = P().veh === k ? '' : k; persist(); SFX.tick(); return; }
+      if (pay(V.price, 'veh-' + k)) { P().vehs.push(k); P().veh = k; persist(); toast(L2(`${V.name.hi} mil gaya! Agle level se savaari`, `${V.name.en} unlocked! Ride from the next level`), '#a5d6a7'); }
+    } });
+  }
   for (const k of Object.keys(SKINS)) {
     const S = SKINS[k];
     it.push({ pv: 'skin:' + k, label: () => {
@@ -669,6 +680,10 @@ const ARM_DESC = {
   'bomb:chipku': { hi: 'Dushman / boss se chipak ke phatta hai. Boss par 2 chot. Ek boss par max 2 bomb.', en: 'Sticks to an enemy / boss, then blows. 2 hits on a boss. Max 2 bombs per boss.' },
   'bomb:blackhole': { hi: 'Sirf Antariksh / chaand par: aas-paas ke sab dushman kheench ke nigal leta hai.', en: 'Space / moon only: pulls in and swallows nearby enemies.' },
   upg: { hi: 'Har upgrade: damage +30%, goli +25%. Lv3 tak.', en: 'Each upgrade: +30% damage, +25% ammo. Up to Lv3.' },
+  'veh:skate': { hi: 'Zameen par 30% tez. Chot lagi to board toot jaata hai, jaan bachti hai.', en: '30% faster on the ground. A hit breaks the board, not your life.' },
+  'veh:glider': { hi: 'Hawa mein jump dabaye rakho: dheere utro aur door tak jao.', en: 'Hold jump in the air: float down and go far.' },
+  'veh:bike': { hi: 'Sabse tez (50%)! Daudte hue dushman se takkar = dushman gaya.', en: 'Fastest (50%)! Ram enemies while running to knock them out.' },
+  'veh:rocket': { hi: 'Sirf chaand / Antariksh: hawa mein jump dabaye rakho = udo. Fuel zameen par bharta hai.', en: 'Space / moon only: hold jump in the air to fly. Fuel refills on the ground.' },
   'bomb:freeze': { hi: 'B dabao: aas-paas ke dushman 5 sec jam jaate hain. G = bomb badlo.', en: 'Press B: nearby enemies freeze for 5 sec. G = switch bomb.' },
   drone: { hi: 'Robot ke saath udta hai: gems kheenchta hai, chhota laser (0.5).', en: 'Flies with the Robot: pulls gems, small laser (0.5).' },
   'skin:ninja': { hi: 'Sirf dikhawat. Taakat wahi rehti hai.', en: 'Looks only. Powers stay the same.' },
@@ -687,6 +702,7 @@ function drawArmory() {
   else if (cur.startsWith('gun:') || cur.startsWith('upg:')) drawGunIcon(cur.slice(4), -10, 10, 5);
   else if (cur.startsWith('bomb:')) drawBombIcon(cur.slice(5), 0, 10, 5);
   else if (cur === 'drone') { ctx.scale(6, 6); drawDroneShape(); }
+  else if (cur.startsWith('veh:')) drawVeh(cur.slice(4), 0, 40, 1, 3.2);
   else if (cur.startsWith('skin:')) { ctx.restore(); ctx.save(); ctx.translate(195, 330); ctx.scale(4, 4);
     const was = P().skin; P().skin = cur.slice(5); drawHero(0, 0, 1, frame * 0.2, { kind: save.char === 'robot' ? 'fox' : save.char, running: true, scarf: scarfCol() }); P().skin = was; }
   ctx.restore();
@@ -1025,6 +1041,97 @@ function drawMinimap() {
   if (can) addSikke(10, L2('Hafte ka champion!', 'Weekly champion!'));
 }; }
 
+// ---------- 🛹 SAVAARIYAN: skateboard, glider, bike, rocket (sirf sikke se) ----------
+// Dukaan mein kharido aur "LAGAO". Har level / har jaan ki shuruaat mein Tikku us par savaar hota hai.
+// Chot lage to savaari toot jaati hai (jaan bachti hai), agli jaan / agle level mein wapas.
+// Time Trial / Boss Rush / Daily / Endless mein band (leaderboard barabar).
+const VEHS = {
+  skate: { name: { hi: 'SKATEBOARD', en: 'SKATEBOARD' }, price: 6, emo: '🛹' },
+  glider: { name: { hi: 'GLIDER', en: 'GLIDER' }, price: 8, emo: '🪂' },
+  bike: { name: { hi: 'BIKE', en: 'BIKE' }, price: 12, emo: '🏍️' },
+  rocket: { name: { hi: 'ROCKET', en: 'ROCKET PACK' }, price: 15, emo: '🚀', space: true },
+};
+const vehFor = () => {
+  const v = P().veh;
+  if (!weaponsOK() || !v || !P().vehs.includes(v)) return null;
+  if (VEHS[v].space && !isSpace()) return null; // rocket sirf chaand / Antariksh
+  return v;
+};
+{ const base = loadLevel; loadLevel = function (...a) {
+  base(...a);
+  const v = vehFor();
+  for (const p of players) { p.veh = v; p.fuel = 120; }
+}; }
+// chot: pehle savaari tootti hai
+{ const base = hurtPlayer; hurtPlayer = function (p = player) {
+  if (p && p.veh && !(p.invuln > 0 || p.dying || p.star > 0)) {
+    const v = p.veh; p.veh = null; p.invuln = 110; SFX.hurt(); buzz(80); shake = Math.max(shake, 5);
+    for (let i = 0; i < 12; i++) particles.push({ x: p.x + 11, y: p.y + p.h - 4, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 5, life: 34,
+      color: ['#8d6e63', '#ffca28', '#90a4ae'][i % 3] });
+    toast(L2(`${VEHS[v].emo} Savaari toot gayi!`, `${VEHS[v].emo} Your ride broke!`), '#ffcc80');
+    return;
+  }
+  return base(p);
+}; }
+{ const base = playerCore; playerCore = function (p) {
+  base(p);
+  const v = p.veh;
+  if (!v || p.dying || p.wet) return;
+  const C = ctrlFor(p), jumpHeld = down(...C.jump);
+  if ((v === 'skate' || v === 'bike') && p.onGround && Math.abs(p.vx) > 0.3) { // zyada tez
+    const k = v === 'bike' ? 0.5 : 0.3;
+    p.x += p.vx * k; collideX(p);
+    if (frame % 5 === 0) puff(p.x + p.w / 2 - p.facing * 12, p.y + p.h, 1);
+  }
+  if (v === 'bike' && Math.abs(p.vx) > 2.5) { // takkar: aage ke dushman gir jaate hain
+    const box = { x: p.x + (p.facing > 0 ? 0 : -10), y: p.y, w: p.w + 10, h: p.h };
+    for (const e of enemies) if (e.active !== false && !e.dead && overlap(box, e)) { killEnemy(e, true); score += 200; shake = Math.max(shake, 3); }
+  }
+  if (v === 'glider' && !p.onGround && jumpHeld && p.vy > 1.1) { // jump dabaye rakho: dheere utro, aage sarko
+    p.vy = 1.1; p.x += p.facing * 0.8; collideX(p); p.vglide = true;
+  } else p.vglide = false;
+  if (v === 'rocket') { // jump dabaye rakho: upar udo (fuel)
+    if (p.onGround) p.fuel = Math.min(120, p.fuel + 2);
+    p.thrust = !p.onGround && jumpHeld && p.fuel > 0 && !p.jumping;
+    if (p.thrust) {
+      p.vy = Math.max(p.vy - 0.95, -6); p.fuel--;
+      if (frame % 2 === 0) particles.push({ x: p.x + p.w / 2 - p.facing * 10, y: p.y + p.h - 2, vx: (Math.random() - 0.5) * 1.5, vy: 3 + Math.random() * 2, life: 14, color: ['#ffca28', '#ff7043'][frame % 2 ? 0 : 1] });
+      if (frame % 8 === 0) beep(140, 110, 0.06, 'sawtooth', 0.025);
+    }
+  }
+}; }
+function drawVeh(v, cx, by, f, s = 1, p = null) {
+  ctx.save(); ctx.translate(cx, by); ctx.scale(f * s, s);
+  if (v === 'skate') {
+    ctx.fillStyle = '#212121'; for (const x of [-10, 10]) { ctx.beginPath(); ctx.arc(x, 3, 3, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#ff7043'; rr(-17, -3, 34, 5, 2.5); ctx.fill(); ctx.fillStyle = '#ffd54f'; ctx.fillRect(-10, -2, 20, 1.5);
+  } else if (v === 'bike') {
+    ctx.strokeStyle = '#263238'; ctx.lineWidth = 3;
+    for (const x of [-15, 15]) { ctx.beginPath(); ctx.arc(x, -4, 7, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.strokeStyle = '#e53935'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-15, -4); ctx.lineTo(-4, -12); ctx.lineTo(9, -12); ctx.lineTo(15, -4); ctx.stroke();
+    ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(9, -12); ctx.lineTo(12, -20); ctx.stroke();
+    ctx.fillStyle = '#e53935'; rr(-6, -16, 13, 5, 2); ctx.fill();
+  } else if (v === 'glider') {
+    const open = !p || p.vglide;
+    ctx.fillStyle = '#29b6f6'; ctx.strokeStyle = '#0277bd'; ctx.lineWidth = 1.5;
+    if (open) { ctx.beginPath(); ctx.moveTo(-26, -34); ctx.quadraticCurveTo(0, -50, 26, -34); ctx.lineTo(0, -40); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.moveTo(-24, -34); ctx.lineTo(-6, -20); ctx.moveTo(24, -34); ctx.lineTo(6, -20); ctx.stroke(); }
+    else { ctx.fillRect(-12, -22, 5, 14); ctx.strokeRect(-12, -22, 5, 14); }
+  } else if (v === 'rocket') {
+    ctx.fillStyle = '#cfd8dc'; rr(-15, -24, 8, 16, 3); ctx.fill(); ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.moveTo(-15, -24); ctx.lineTo(-11, -30); ctx.lineTo(-7, -24); ctx.fill();
+    if (p && p.thrust) { ctx.fillStyle = '#ffca28'; ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(-11, 4 + Math.random() * 6); ctx.lineTo(-8, -8); ctx.fill(); }
+  }
+  ctx.restore();
+}
+{ const base = drawPlayer; drawPlayer = function () {
+  for (const p of players) if (!p.dying && p.veh && p.veh !== 'glider') drawVeh(p.veh, p.x + p.w / 2, p.y + p.h, p.facing, 1, p);
+  base();
+  for (const p of players) if (!p.dying && p.veh) {
+    if (p.veh === 'glider') drawVeh('glider', p.x + p.w / 2, p.y + p.h, p.facing, 1, p);
+    if (p.veh === 'rocket' && p.fuel < 120) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(p.x - 4, p.y - 12, 30, 4); ctx.fillStyle = p.fuel > 30 ? '#ffca28' : '#ff5252'; ctx.fillRect(p.x - 4, p.y - 12, 30 * p.fuel / 120, 4); }
+  }
+}; }
+
 // ---------- WORLD 3: 2 naye level + BAADAL RAJA ----------
 LEVELS.push({
   // indradhanush ka pul: gaayab hone wale baadal (girti platform), springs, hawa mein dushman
@@ -1339,6 +1446,23 @@ function runAutotest() {
     out.newWeapons = r;
     P().gunLv = {}; P().bombs = { grenade: 0, freeze: 0, chipku: 0, blackhole: 0 };
   }, 'newWeapons');
+  // savaariyan: lagti hain, tez chalati hain, chot par tootti hain (jaan nahi jaati), glider dheere girata, rocket udata
+  safe(() => {
+    const r = {}, startL = i => { gameMode = 'adv'; checkpoint = null; resetRun(99); levelIndex = i; loadLevel(i); state = 'playing'; paused = false; };
+    const runX = frames => { const x0 = player.x; for (let f = 0; f < frames; f++) { keys.ArrowRight = true; keys.ShiftLeft = true; player.invuln = 5; update(); } keys.ArrowRight = keys.ShiftLeft = false; return player.x - x0; };
+    P().vehs = ['skate', 'glider', 'bike', 'rocket'];
+    P().veh = ''; startL(0); const plain = runX(45);
+    P().veh = 'bike'; startL(0); r.mounted = player.veh === 'bike'; const fast = runX(45); r.faster = fast > plain * 1.15;
+    player.invuln = 0; player.star = 0; const l0 = lives; hurtPlayer(player); r.crash = !player.veh && !player.dying && lives === l0;
+    P().veh = 'glider'; startL(0); player.y -= 200; player.vy = 2; keys.Space = true; for (let f = 0; f < 4; f++) update(); r.glide = player.vy <= 1.2; keys.Space = false;
+    P().veh = 'rocket'; startL(0); r.rocketOff = !player.veh;
+    const moon = LEVELS.findIndex(L => L.theme === 'moon');
+    startL(moon); r.rocketMoon = player.veh === 'rocket';
+    player.y -= 100; player.vy = 0; player.onGround = false; player.jumping = false; keys.Space = true; const y0 = player.y; for (let f = 0; f < 10; f++) update(); keys.Space = false; r.fly = player.y < y0;
+    render();
+    for (const k of Object.keys(r)) if (!r[k]) out.errors.push('vehicles: ' + k + ' ' + JSON.stringify(r));
+    out.vehicles = r; P().veh = ''; P().vehs = [];
+  }, 'vehicles');
   // challenge levels: banen, portal ho, ghadi time badhaye, peecha khade khiladi ko pakde
   out.chal = [];
   const unl = save.unlocked; save.unlocked = 99;
