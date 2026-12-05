@@ -63,6 +63,11 @@
   #touch button.fire { background: rgba(255,87,34,.35); }
   #touch button.fire.off { opacity: .3; }
   #touch button.hide { display: none; }
+  /* 💣 aur 🔥 ke upar chhote "badlo" button (gun = gulabi, bomb = peela, HUD jaise) */
+  #touch .col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  #touch button.sw { --s: clamp(42px, 11vmin, 64px); font-size: calc(var(--s) * 0.42); color: #3e2723; border-color: rgba(255,255,255,.8); }
+  #touch button.sw.gun { background: rgba(255,138,128,.85); }
+  #touch button.sw.bomb { background: rgba(255,235,59,.85); }
 
   body.touch #topbtns {
     display: flex; flex-direction: column; gap: 10px;
@@ -125,8 +130,14 @@
     <button data-key="TRight" aria-label="Right">&#9654;</button>
   </div>
   <div class="grp">
-    <button data-key="KeyB" id="bombbtn" class="fire hide" aria-label="Bomb">&#128163;</button>
-    <button data-key="KeyF" id="firebtn" class="fire off" aria-label="Fire">&#128293;</button>
+    <div class="col">
+      <button data-key="KeyG" id="bombswbtn" class="sw bomb hide" aria-label="Switch bomb">&#8644;</button>
+      <button data-key="KeyB" id="bombbtn" class="fire hide" aria-label="Bomb">&#128163;</button>
+    </div>
+    <div class="col">
+      <button data-key="KeyH" id="gunswbtn" class="sw gun hide" aria-label="Switch gun">&#8644;</button>
+      <button data-key="KeyF" id="firebtn" class="fire off" aria-label="Fire">&#128293;</button>
+    </div>
     <button data-key="ShiftLeft" aria-label="Run">&#187;</button>
     <button data-key="Space" class="big" aria-label="Jump">&#9650;</button>
   </div>
@@ -171,7 +182,7 @@
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
 </script>
-<script src="game.js?v=25"></script>
-<script src="plus.js?v=25"></script>
+<script src="game.js?v=26"></script>
+<script src="plus.js?v=26"></script>
 </body>
 </html>

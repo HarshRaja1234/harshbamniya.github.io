@@ -303,6 +303,10 @@ function plusTick() {
   if (fb && player) fb.classList.toggle('off', !(player.fire || canShoot(player) || (player.ch === 'robot' && weaponsOK())));
   const bb = document.getElementById('bombbtn');
   if (bb) { bb.classList.toggle('hide', !weaponsOK()); bb.classList.toggle('off', !hasBomb()); }
+  // phone: 💣 / 🔥 ke upar "badlo" button, sirf jab badalne ko kuch ho
+  const bsw = document.getElementById('bombswbtn'), gsw = document.getElementById('gunswbtn');
+  if (bsw) bsw.classList.toggle('hide', !(weaponsOK() && P().bombs.grenade > 0 && P().bombs.freeze > 0));
+  if (gsw) gsw.classList.toggle('hide', !(weaponsOK() && player && !(player.trial > 0) && gunChoices().length > 1));
 }; }
 // jame hue dushman: na chalte, na chot dete
 { const base = updateEnemies; updateEnemies = function () {
