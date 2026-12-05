@@ -138,6 +138,27 @@ function weaponsTick(p) {
   }
   if (p.idx === 0 && hit(...BOMB_KEYS)) throwBomb(p);
   if (p.idx === 0 && hit('KeyG')) switchBomb();
+  if (p.idx === 0 && hit('KeyH')) switchGun();
+}
+// H key / HUD par tap: apni guns mein agli (Robot ho to aankh ka laser bhi ek vikalp)
+function gunChoices() {
+  const list = Object.keys(GUNS).filter(g => P().guns.includes(g));
+  if (player && player.ch === 'robot') list.push('');
+  return list;
+}
+function switchGun() {
+  if (players.some(p => p.trial > 0)) { toast(L2('Laser Trial chal raha hai', 'Laser Trial is on'), '#ffcc80'); SFX.bump(); return; }
+  const list = gunChoices(), cur = gunFor(player || {});
+  if (list.length < 2) { toast(L2('Badalne ke liye doosri gun nahi - Hathiyar Dukaan', 'No other gun - visit the Armory'), '#ffcc80'); SFX.bump(); return; }
+  const next = list[(list.indexOf(cur) + 1) % list.length];
+  for (const p of players) { // har gun ki goli alag yaad rehti hai: badalne se goli muft nahi bharti
+    p.ammoBy = p.ammoBy || {};
+    if (cur) p.ammoBy[cur] = p.ammo;
+    p.ammo = next ? (next in p.ammoBy ? p.ammoBy[next] : GUNS[next].ammo) : 0;
+    p.gunCd = Math.max(p.gunCd || 0, 12);
+  }
+  P().gun = next; persist(); SFX.tick();
+  toast(next ? `🔫 ${GUNS[next].name[lang]}` : L2('🤖 Aankh ka laser', '🤖 Eye laser'), '#fff59d');
 }
 // abhi kaun sa bomb jaayega (chuna hua khatam ho to doosra)
 function curBomb() {
@@ -296,7 +317,7 @@ function plusTick() {
 { const base = newPlayer; newPlayer = function (...a) {
   const p = base(...a);
   const g = P().gun && P().guns.includes(P().gun) ? P().gun : '';
-  p.ammo = g ? GUNS[g].ammo : 0; p.trial = 0; p.gunCd = 0; p.eyeCd = 0;
+  p.ammo = g ? GUNS[g].ammo : 0; p.ammoBy = {}; p.trial = 0; p.gunCd = 0; p.eyeCd = 0;
   return p;
 }; }
 { const base = loadLevel; loadLevel = function (...a) {
@@ -562,7 +583,7 @@ const betaGems = { pv: 'coin', label: () => L2('🧪 BETA: +💎 1000 (sirf test
   act: () => { save.wallet += 1000; persist(); SFX.power(); toast(L2('+💎 1000 (sirf beta mein)', '+💎 1000 (beta only)'), '#b3e5fc'); } };
 const ARM_DESC = {
   coin: { hi: '100 gems = 1 sikka. Bade pack par bonus. Sikke wapas gems nahi bante.', en: '100 gems = 1 coin. Bonus on bigger swaps. Coins never turn back into gems.' },
-  'gun:laser': { hi: '3 damage, lambi beam. Chaand/aasmaan mein 2x, paani mein aadha.', en: '3 damage, long beam. 2x on the moon / in the sky, half in water.' },
+  'gun:laser': { hi: '3 damage, lambi beam. Chaand/aasmaan mein 2x, paani mein aadha. H = gun badlo.', en: '3 damage, long beam. 2x on the moon / in the sky, half in water. H = switch gun.' },
   'gun:paani': { hi: '1 damage, tez. Lava (Magmo) par 3x, barf mein aadha.', en: '1 damage, fast. 3x on lava (Magmo), half on ice.' },
   'gun:bijli': { hi: '2 damage, 3 dushman tak koodti hai. Paani mein 2x.', en: '2 damage, jumps to 3 enemies. 2x in water.' },
   'bomb:grenade': { hi: 'B dabao: aas-paas sab ko 8 damage. Ek boss par max 2. G = bomb badlo.', en: 'Press B: 8 damage around it. Max 2 per boss. G = switch bomb.' },
@@ -652,10 +673,17 @@ function drawQuickArm() {
   if (!player || !weaponsOK()) return;
   const g = gunFor(player), b = P().bombs, robot = player.ch === 'robot';
   if (!g && !robot && !(b.grenade > 0 || b.freeze > 0)) return;
-  ctx.fillStyle = 'rgba(10,14,30,0.5)'; rr(8, 47, 230, 26, 9); ctx.fill();
+  const gunSw = !(player.trial > 0) && gunChoices().length > 1;
+  ctx.fillStyle = 'rgba(10,14,30,0.5)'; rr(8, 47, gunSw ? 266 : 230, 26, 9); ctx.fill();
   let x = 24;
   if (g) { drawGunIcon(g, x, 61, 0.8); text(player.trial > 0 ? `${player.trial} ★` : String(player.ammo), x + 18, 60, 14, player.trial > 0 || player.ammo > 0 ? '#fff' : '#ff8a80', 'left'); x += 62; }
   else if (robot) { ctx.fillStyle = player.eyeCd > 0 ? '#616161' : '#ff1744'; ctx.fillRect(x - 6, 57, 12, 4); text(L2('aankh', 'eye'), x + 12, 60, 12, '#fff', 'left'); x += 62; }
+  if (gunSw) { // gun badalne ka button (phone par tap, PC par H)
+    ctx.fillStyle = 'rgba(255,138,128,0.92)'; rr(x - 22, 50, 28, 20, 6); ctx.fill();
+    text('⇄', x - 8, 60, 15, '#3e2723');
+    ui.push({ x: 10, y: 42, w: x + 8 - 10, h: 36, act: () => switchGun() });
+    x += 16;
+  }
   const both = b.grenade > 0 && b.freeze > 0, cur = curBomb(), bx0 = x;
   for (const k of ['grenade', 'freeze']) if (b[k] > 0) {
     if (both && k === cur) { // chuna hua bomb: peeli chamak
@@ -941,8 +969,13 @@ function runAutotest() {
     out.quickArm = opened && bought;
     P().bombs.grenade = 2; P().bombs.freeze = 2; P().bombSel = 'grenade';
     press('KeyG'); update(); const sw1 = P().bombSel; render();
-    const z = ui.find(u => u.y === 42); if (z) z.act(); const sw2 = P().bombSel;
+    const z = ui.find(u => u.y === 42 && u.x !== 10); if (z) z.act(); const sw2 = P().bombSel;
     if (!(sw1 === 'freeze' && sw2 === 'grenade')) out.errors.push(`bomb switch: G ${sw1}, tap ${sw2} (zone ${!!z})`);
+    P().guns = ['laser', 'paani']; P().gun = 'laser'; player.ammo = 7; player.ammoBy = {}; player.trial = 0;
+    press('KeyH'); update(); const g1 = P().gun, a1 = player.ammo; render();
+    const gz = ui.find(u => u.x === 10 && u.y === 42); if (gz) gz.act(); const g2 = P().gun, a2 = player.ammo;
+    const L3 = gunChoices(), exp = L3[(L3.indexOf('paani') + 1) % L3.length];
+    if (!(g1 === 'paani' && a1 === GUNS.paani.ammo && g2 === exp && (exp !== 'laser' || a2 === 7))) out.errors.push(`gun switch: H ${g1}/${a1}, tap ${g2}/${a2} (zone ${!!gz})`);
   }, 'quickArm');
   // saari screens
   for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes']) {
