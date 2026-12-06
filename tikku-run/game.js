@@ -981,7 +981,11 @@ function inWater(x, y) {
 }
 
 // ---------- Save: progress, stars, dukaan, achievements, settings (browser mein) ----------
-const SAVE_KEY = 'tikkuRunSave';
+// BETA copy (/tikku-run-beta/) ka save alag rehta hai, taaki testing se asli progress na bigde.
+// Pehli baar beta kholne par asli save ki copy se shuru hota hai.
+const BETA = /-beta\//.test(location.pathname);
+const SAVE_KEY = BETA ? 'tikkuRunSaveBeta' : 'tikkuRunSave';
+try { if (BETA && !localStorage.getItem(SAVE_KEY) && localStorage.getItem('tikkuRunSave')) localStorage.setItem(SAVE_KEY, localStorage.getItem('tikkuRunSave')); } catch (e) {}
 const save = { unlocked: 0, stars: [], wallet: 0, owned: ['green'], scarf: 'green', ach: {},
   chars: ['fox'], char: 'fox',
   stats: { gems: 0, kills: 0, fireKills: 0 }, set: { music: 8, sfx: 8, diff: 1, vib: true }, story: false,
@@ -3523,6 +3527,7 @@ function renderScene() {
   }
   if (paused && state === 'playing') {
     overlay(0.55);
+    if (typeof drawQuickArm === 'function' && drawQuickArm()) return;
     text(t('paused'), W / 2, 190, 56);
     drawMenu(menuItems(), W / 2 - 140, 250, 280, 44, 56);
   }
@@ -3979,7 +3984,7 @@ let mapSel = 0;
 const mapNode = i => i < W2_START
   ? { x: 62 + i * (836 / (W2_START - 1)), y: 116 + Math.sin(i * 1.25 + 0.4) * 30 }
   : i < W3_START ? { x: 898 - (i - W2_START) * 170, y: 236 + Math.sin((i - W2_START) * 1.4) * 10 }
-  : { x: 218 + (i - W3_START) * 170, y: 342 + Math.sin((i - W3_START) * 1.4) * 8 };
+  : { x: 90 + (i - W3_START) * 150, y: 350 + Math.sin((i - W3_START) * 1.4) * 8 }; // World 3: 6 level
 const NODE_COL = { day: '#4caf50', sunset: '#ff8a65', water: '#29b6f6', night: '#5c6bc0', snow: '#90caf9',
                    cave: '#7e57c2', sky: '#4fc3f7', lava: '#ff5722', desert: '#ffb74d', temple: '#66bb6a', city: '#9575cd',
                    autumn: '#ef6c00', candy: '#f06292', moon: '#26c6da', storm: '#8e24aa',
@@ -4006,8 +4011,8 @@ function drawMap() {
   ctx.restore();
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(24, 218, 150, 36, 12); ctx.fill();
   text(t('w2Label'), 99, 236, 17, maxU >= W2_START ? '#ffcc4d' : '#bdbdbd');
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(786, 324, 150, 36, 12); ctx.fill();
-  text(t('w3Label'), 861, 342, 17, maxU >= W3_START ? '#ffcc4d' : '#bdbdbd');
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(786, 284, 150, 36, 12); ctx.fill();
+  text(t('w3Label'), 861, 302, 17, maxU >= W3_START ? '#ffcc4d' : '#bdbdbd');
   LEVELS.forEach((L, i) => {
     const n = mapNode(i), open = i <= maxU, sel = i === mapSel, r = L.boss ? 26 : 21;
     if (sel) {
@@ -4221,7 +4226,7 @@ function drawChars() {
   drawHero(0, 0, 1, frame * 0.2, { kind: cur, running: true, scarf: scarfCol() }); ctx.restore();
   text(CHARS[cur].name, 220, 420, 24, '#fff');
   text(t('charDesc')[cur], 220, 450, 13, '#ffe082');
-  drawMenu(items, 420, 92, 490, 46, 55, 18);
+  drawMenu(items, 420, 92, 490, items.length > 8 ? 42 : 46, items.length > 8 ? 49 : 55, 18);
 }
 function drawAccount() {
   text(t('accTitle'), W / 2, 40, 32, '#ffcc4d');
