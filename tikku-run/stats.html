@@ -52,6 +52,14 @@
          font-size: 12px; opacity: 0; transition: opacity .1s; z-index: 9; }
   .links { display: flex; flex-wrap: wrap; gap: 8px; }
   .err { color: #c62828; }
+  .heat { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(8px, 1fr); gap: 2px; height: 54px; margin: 6px 0 4px; }
+  .heat div { border-radius: 3px; background: var(--track); }
+  .heat div:hover { outline: 2px solid var(--ink); }
+  .hrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 13px; color: var(--ink2); }
+  .hrow select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .scale { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .scale i { display: inline-block; width: 90px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, var(--track), var(--bar)); }
+  .axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -68,6 +76,14 @@
     <h2>Khiladi kahan tak pahunche</h2>
     <p class="note">Kahani mode mein har khiladi ka <b>sabse achha game</b> kis level par khatam hua. Jis level par line sabse lambi hai, wahan sabse zyada log ruk gaye. Wahi level shayad sabse mushkil hai.</p>
     <div class="bars" id="funnel"><span class="muted">Load ho raha hai…</span></div>
+  </div>
+
+  <div class="card">
+    <h2>💀 Maut ka heatmap</h2>
+    <p class="note">Ek level chuno. Patti ka har khaana level ke 10 khaanon ka hissa hai: jitna gehra rang, utne zyada khiladi wahan mare. Sabse gehri jagah ko aasaan karo. (Sirf asli game ki ginti, GoatCounter se.)</p>
+    <div class="hrow"><label>Level <select id="hlv"></select></label><button id="hgo">Dikhao</button>
+      <span class="scale">kam <i></i> zyada</span></div>
+    <div id="heat"><span class="muted">Level chuno aur "Dikhao" dabao.</span></div>
   </div>
 
   <div class="grid3">
@@ -172,6 +188,36 @@ async function load() {
   $('when').textContent = 'Update: ' + new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 }
 $('reload').onclick = load;
+
+// ---- Maut ka heatmap (GoatCounter ke public counter se: tikku-run-die-w<level>-x<khaana>) ----
+const GC = 'https://harshbamniya1432.goatcounter.com/counter/';
+for (let i = 1; i <= 59; i++) $('hlv').insertAdjacentHTML('beforeend', `<option value="${i}">${i}. ${esc(LEVELS[i - 1] || 'Level ' + i)}</option>`);
+async function gcCount(path) {
+  const r = await fetch(GC + encodeURIComponent(path) + '.json');
+  if (r.status === 404) return 0;
+  if (!r.ok) throw new Error('gc ' + r.status);
+  const j = await r.json();
+  return +String(j.count || '0').replace(/[^0-9]/g, '') || 0;
+}
+async function heat() {
+  const lv = +$('hlv').value, B = 46; // 0..450 khaane
+  $('heat').innerHTML = '<span class="muted">Load ho raha hai…</span>';
+  const n = new Array(B).fill(0); let fail = null, k = 0;
+  const worker = async () => { while (k < B) { const b = k++; try { n[b] = await gcCount(`tikku-run-die-w${lv}-x${b * 10}`); } catch (e) { fail = e; } } };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+  if (fail && n.every(v => !v)) {
+    $('heat').innerHTML = `<p class="err">GoatCounter ne ginti nahi di (${esc(fail.message)}).</p><p class="note">Ek baar ka kaam: GoatCounter → Settings → <b>"Allow adding visitor counts on your website"</b> on karo, Save. Phir yahan "Dikhao" dabao.</p>`;
+    return;
+  }
+  let last = B - 1; while (last > 4 && !n[last]) last--;
+  const view = n.slice(0, Math.max(last + 2, 10)), max = Math.max(1, ...view), total = view.reduce((a, b) => a + b, 0);
+  if (!total) { $('heat').innerHTML = '<span class="muted">Is level par abhi koi maut nahi gini gayi.</span>'; return; }
+  const cells = view.map((v, b) => `<div data-tip="Khaana ${b * 10}-${b * 10 + 9}: ${fmt(v)} maut" style="background:${v ? `color-mix(in oklab, var(--bar) ${Math.round(15 + 85 * v / max)}%, var(--track))` : 'var(--track)'}"></div>`).join('');
+  const top = view.map((v, b) => [v, b]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 3);
+  $('heat').innerHTML = `<div class="heat">${cells}</div><div class="axis"><span>shuru</span><span>khaana ${(view.length - 1) * 10}</span></div>
+    <p class="note" style="margin-top:10px">Kul ${fmt(total)} maut. Sabse mushkil jagah: ${top.map(([v, b]) => `<b>khaana ${b * 10}-${b * 10 + 9}</b> (${fmt(v)})`).join(', ')}.</p>`;
+}
+$('hgo').onclick = heat;
 load();
 
 // bar par mouse le jao to poori jaankari

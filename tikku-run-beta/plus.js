@@ -1392,7 +1392,7 @@ function wChunk(w, k, L, x, r, d, X) {
   }
   // 8 aur 9: ulti gravity wale khambhe (andar jao to upar uthoge), samay dheema ⏳
   const c = ri(r, 0, 2);
-  if (c === 0 || (w === 8 && twist)) {
+  if (c === 0 || (w === 8 && twist && c !== 2)) {
     const gw = 8 + ri(r, 0, 2);
     L.ground(x, x + 3); X.zones.push([x + 4, x + 3 + gw]); L.row(x + 6, 5, 'GGGG');
     if (twist) L.row(x + 4, 16, '^'.repeat(gw));
@@ -1400,6 +1400,7 @@ function wChunk(w, k, L, x, r, d, X) {
   }
   if (c === 1) { L.ground(x, x + 13); X.orbs.push([x + 6, 11]); L.set(x + 10, 14, 'H'); L.set(x + 4, 9, 'V'); return 14; }
   if (w === 9) { L.ground(x, x + 14); X.geysers.push(x + 7); L.row(x + 3, 11, 'GG'); return 15; }
+  if (w === 8) return flipChunk(L, X, x, r); // ulti gravity: 🔄 gola chhuo, chhat par chalo
   L.ground(x, x + 14); L.set(x + 4, 14, 'S'); L.set(x + 9, 8, 'V'); L.row(x + 6, 11, 'BGB'); return 15;
 }
 
@@ -2111,6 +2112,252 @@ function drawPageArrows(pg) {
   if (!drawMapBoosts() && !touchMode) text(t('mapHint'), W - 20, 502, 13, '#fff', 'right');
 }; }
 
+// =====================================================
+//  v30: Mega Pack, Drone upgrade, savaari skins, ULTI GRAVITY (chhat par chalna),
+//  version number (Settings) aur "Kya naya hai" popup
+// =====================================================
+const GAME_VER = '3.0';
+if (!Array.isArray(P().vskins)) P().vskins = [];
+if (!P().vskin || typeof P().vskin !== 'object') P().vskin = {};
+
+// ---------- 🎁 Mega Pack (sab bomb ek saath, sasta) ----------
+const MEGA_PRICE = 18, MEGA = { grenade: 2, freeze: 2, chipku: 1, blackhole: 1 }; // alag-alag = 🪙 33
+// ---------- 🛸 Drone upgrade ----------
+const DRONE_UPG = { 2: 10, 3: 20 };
+const droneLv = () => Math.min(3, P().droneLv || 1);
+const DRONE_STAT = { 1: { dmg: 0.5, cd: 110, pull: 130, n: 1 }, 2: { dmg: 1, cd: 80, pull: 180, n: 1 }, 3: { dmg: 1, cd: 60, pull: 230, n: 2 } };
+droneTick = function () {
+  const p = player;
+  if (!(weaponsOK() && P().drone && p && p.ch === 'robot' && !p.dying)) { drone = null; return; }
+  const S = DRONE_STAT[droneLv()];
+  if (!drone) drone = { x: p.x, y: p.y - 40, cd: 60 };
+  const tx = p.x + p.w / 2 - p.facing * 28, ty = p.y - 34 + Math.sin(frame * 0.08) * 4;
+  drone.x += (tx - drone.x) * 0.12; drone.y += (ty - drone.y) * 0.12;
+  for (const g of gems) {
+    if (g.got) continue;
+    const dx = p.x + p.w / 2 - (g.x + 8), dy = p.y + p.h / 2 - (g.y + 10), d = Math.hypot(dx, dy);
+    if (Math.hypot(g.x - drone.x, g.y - drone.y) < S.pull && d > 1) { const s = Math.min(d, 6) / d; g.x += dx * s; g.y += dy * s; }
+  }
+  if (--drone.cd <= 0) {
+    const tg = [];
+    for (const e of enemies) if (e.active && !e.dead) { const d = Math.hypot(e.x + e.w / 2 - drone.x, e.y + e.h / 2 - drone.y); if (d < 230) tg.push([d, e]); }
+    if (bossLive()) { const d = Math.hypot(boss.x + boss.w / 2 - drone.x, boss.y + boss.h / 2 - drone.y); if (d < 230) tg.push([d - 1, boss]); }
+    tg.sort((a, b) => a[0] - b[0]);
+    const hitList = tg.slice(0, S.n).map(t => t[1]);
+    for (const best of hitList) {
+      beams.push({ x1: drone.x, y1: drone.y + 2, x2: best.x + best.w / 2, y2: best.y + best.h / 2, col: droneLv() > 1 ? '#ff5252' : '#ff8a80', life: 7 });
+      if (best === boss) dmgBoss(S.dmg); else dmgEnemy(best, S.dmg);
+    }
+    if (hitList.length) { beep(2000, 1200, 0.05, 'square', 0.02); drone.cd = S.cd; } else drone.cd = 20;
+  }
+};
+
+// ---------- 🛹 Savaari skins (sirf dikhawat) ----------
+const VSKINS = {
+  neon: { veh: 'skate', name: { hi: 'NEON BOARD', en: 'NEON BOARD' }, price: 5 },
+  race: { veh: 'bike', name: { hi: 'LAL RACING BIKE', en: 'RED RACING BIKE' }, price: 8 },
+};
+let vskinForce = null; // dukaan mein dikhane ke liye
+{ const base = drawVeh; drawVeh = function (v, cx, by, f, s = 1, p = null) {
+  const sk = vskinForce || P().vskin[v];
+  if (v === 'skate' && sk === 'neon') {
+    ctx.save(); ctx.translate(cx, by); ctx.scale(f * s, s);
+    ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 10;
+    ctx.fillStyle = '#e040fb'; for (const x of [-10, 10]) { ctx.beginPath(); ctx.arc(x, 3, 3.2, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#00e5ff'; rr(-18, -3, 36, 5, 2.5); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = '#ffffff'; ctx.fillRect(-12, -2, 6, 1.5); ctx.fillStyle = '#e040fb'; ctx.fillRect(-4, -2, 14, 1.5);
+    if (p && Math.abs(p.vx) > 2 && frame % 3 === 0) particles.push({ x: cx - f * 16, y: by + 2, vx: -f, vy: 0, g: 0, r: 2, life: 12, color: frame % 2 ? '#00e5ff' : '#e040fb' });
+    ctx.restore(); return;
+  }
+  if (v === 'bike' && sk === 'race') {
+    ctx.save(); ctx.translate(cx, by); ctx.scale(f * s, s);
+    ctx.fillStyle = '#212121'; for (const x of [-16, 16]) { ctx.beginPath(); ctx.arc(x, -5, 7.5, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#d50000'; for (const x of [-16, 16]) { ctx.beginPath(); ctx.arc(x, -5, 3, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.moveTo(-20, -9); ctx.lineTo(-8, -18); ctx.lineTo(10, -19); ctx.lineTo(22, -10); ctx.lineTo(14, -6); ctx.lineTo(-14, -6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -12, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#d50000'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('7', 0, -12);
+    ctx.fillStyle = '#80d8ff'; ctx.beginPath(); ctx.moveTo(10, -19); ctx.lineTo(16, -24); ctx.lineTo(18, -15); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-18, -11, 10, 1.5);
+    ctx.restore(); return;
+  }
+  return base(v, cx, by, f, s, p);
+}; }
+
+{ const base = armoryItems; armoryItems = function () {
+  const it = base();
+  const mega = { pv: 'mega', label: () => L2(`🎁 MEGA PACK (2💣 2❄️ 1🩷 1🌀)  -  🪙 ${MEGA_PRICE}`, `🎁 MEGA PACK (2💣 2❄️ 1🩷 1🌀)  -  🪙 ${MEGA_PRICE}`),
+    act: () => {
+      if (pay(MEGA_PRICE, 'mega')) {
+        for (const k of Object.keys(MEGA)) P().bombs[k] = (P().bombs[k] || 0) + MEGA[k];
+        persist(); toast(L2('🎁 Mega Pack khula! 6 bomb mile (B se phenko, G se badlo)', '🎁 Mega Pack opened! 6 bombs (B to throw, G to switch)'), '#a5d6a7');
+      }
+    } };
+  const di = it.findIndex(x => x.pv === 'drone');
+  const add = [mega];
+  if (P().drone && droneLv() < 3) add.push({ pv: 'dupg', label: () => `⬆ DRONE  Lv${droneLv()} → Lv${droneLv() + 1}  -  🪙 ${DRONE_UPG[droneLv() + 1]}`,
+    act: () => {
+      const nx = droneLv() + 1; if (nx > 3) return;
+      if (pay(DRONE_UPG[nx], 'drone-' + nx)) { P().droneLv = nx; persist();
+        toast(nx === 3 ? L2('🛸 Drone Lv3! do dushman ek saath, door tak gems', '🛸 Drone Lv3! two targets at once, longer gem pull') : L2('🛸 Drone Lv2! laser 2x, tez', '🛸 Drone Lv2! 2x laser, faster'), '#a5d6a7'); }
+    } });
+  it.splice(di >= 0 ? di + 1 : it.length - 1, 0, ...add);
+  const bi = it.findIndex(x => x.pv && x.pv.startsWith('skin:'));
+  const vs = Object.keys(VSKINS).map(k => {
+    const S = VSKINS[k];
+    return { pv: 'vskin:' + k, label: () => {
+      const own = P().vskins.includes(k), on = P().vskin[S.veh] === k;
+      return `${S.veh === 'skate' ? '🛹' : '🏍️'} ${S.name[lang]}  -  ${on ? L2('✔ LAGA HAI', '✔ ON') : own ? L2('LAGAO', 'USE') : '🪙 ' + S.price}`;
+    }, act: () => {
+      if (P().vskins.includes(k)) { P().vskin[S.veh] = P().vskin[S.veh] === k ? '' : k; persist(); SFX.tick(); return; }
+      if (!P().vehs.includes(S.veh)) { toast(L2(`Pehle ${VEHS[S.veh].name.hi} lo`, `Get the ${VEHS[S.veh].name.en} first`), '#ffcc80'); SFX.bump(); return; }
+      if (pay(S.price, 'vskin-' + k)) { P().vskins.push(k); P().vskin[S.veh] = k; persist(); toast(L2(`${S.name.hi} laga diya!`, `${S.name.en} on!`), '#a5d6a7'); }
+    } };
+  });
+  it.splice(bi >= 0 ? bi : it.length - 1, 0, ...vs);
+  return it;
+}; }
+Object.assign(ARM_DESC, {
+  mega: { hi: '2 Grenade + 2 Freeze + 1 Chipku + 1 Black Hole. Alag-alag 🪙 33 ke, yahan sirf 🪙 18.', en: '2 Grenade + 2 Freeze + 1 Sticky + 1 Black Hole. 🪙 33 separately, just 🪙 18 here.' },
+  dupg: { hi: 'Lv2: laser 1 damage, tez, door se gems. Lv3: do dushman ek saath.', en: 'Lv2: 1-damage laser, faster, longer gem pull. Lv3: two targets at once.' },
+  'vskin:neon': { hi: 'Skateboard ka chamakta neon roop. Sirf dikhawat.', en: 'A glowing neon skateboard. Looks only.' },
+  'vskin:race': { hi: 'Bike ka laal racing roop, number 7. Sirf dikhawat.', en: 'A red racing bike, number 7. Looks only.' },
+});
+{ const base = drawArmory; drawArmory = function () {
+  base();
+  const items = armoryItems(), cur = items[menuSel] && items[menuSel].pv;
+  if (cur === 'mega') {
+    ['grenade', 'freeze', 'chipku', 'blackhole'].forEach((k, i) => drawBombIcon(k, 195 + (i % 2 ? 40 : -40), 215 + (i > 1 ? 70 : 0), 3));
+    text('🎁 -45%', 195, 150, 26, '#ffd54f');
+  } else if (cur === 'dupg') {
+    ctx.save(); ctx.translate(195, 250); ctx.scale(6, 6); drawDroneShape(); ctx.restore();
+    text(`Lv${droneLv()} → Lv${droneLv() + 1}`, 195, 150, 24, '#ffd54f');
+  } else if (cur && cur.startsWith('vskin:')) {
+    const S = VSKINS[cur.slice(6)]; vskinForce = cur.slice(6);
+    try { drawVeh(S.veh, 195, 290, 1, 3.2); } finally { vskinForce = null; }
+  }
+}; }
+SUB_SCREENS.armory = drawArmory;
+
+// ---------- 🙃 ULTI GRAVITY: 🔄 gola chhuo -> chhat par ulta chalo ----------
+// Tarkeeb: ulte khiladi ke liye physics chalate waqt naksha (grid) upar-neeche palat dete hain,
+// to game ka purana physics hi chhat ko "zameen" maan leta hai. Phir sab wapas seedha.
+function flipChunk(L, X, x, r) {
+  X.flips = X.flips || [];
+  const gw = 10 + ri(r, 0, 3);
+  L.ground(x, x + 3);
+  X.flips.push([x + 1, 14]);                       // neeche ka gola: chhat par jao
+  L.row(x + 1, 2, 'B'.repeat(gw + 6));               // chhat
+  L.row(x + 5, 3, 'G'.repeat(Math.min(6, gw - 4)));  // chhat ke neeche latke gems
+  X.flips.push([x + 3 + gw, 3]);                   // chhat ke ant ka gola: wapas neeche
+  L.ground(x + 2 + gw, x + 8 + gw);
+  return 9 + gw;
+}
+{ const base = playerCore; playerCore = function (p) {
+  if (!p.gflip || !level) return base(p);
+  const Hh = ROWS * TILE, g = level.grid, sp = plats;
+  g.reverse(); p.y = Hh - p.y - p.h; p.vy = -p.vy; p.ride = null; plats = [];
+  try { base(p); } finally { g.reverse(); p.y = Hh - p.y - p.h; p.vy = -p.vy; plats = sp; }
+}; }
+{ const base = killPlayer; killPlayer = function (fell, p = player) { if (p) { p.gflip = false; p.flipOn = null; } return base(fell, p); }; }
+{ const base = loadLevel; loadLevel = function (...a) {
+  base(...a);
+  for (const p of players) { p.gflip = false; p.flipOn = null; }
+  wObj.flips = [];
+  const X = curDef && curDef.X;
+  if (X && X.flips) for (const [tx, ty] of X.flips) wObj.flips.push({ x: tx * TILE - 4, y: 0, w: 40, h: ROWS * TILE, cy: ty * TILE + 16 }); // poora khamba: koodte hue bhi lag jaaye
+}; }
+let flipTold = false;
+{ const base = updatePlaying; updatePlaying = function () {
+  base();
+  if (state !== 'playing' || !wObj.flips || !wObj.flips.length) return;
+  for (const p of players) {
+    if (p.dying) continue;
+    for (const f of wObj.flips) {
+      const ov = overlap(p, f);
+      if (ov && p.flipOn !== f) {
+        p.flipOn = f; p.gflip = !p.gflip; p.vy = 0; p.onGround = false; p.jumping = false; p.coyote = 0;
+        beep(p.gflip ? 300 : 900, p.gflip ? 900 : 300, 0.2, 'triangle', 0.07); shake = 4;
+        for (let i = 0; i < 10; i++) particles.push({ x: f.x + 20, y: f.cy, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, g: 0, r: 2.5, life: 22, color: i % 2 ? '#e040fb' : '#b388ff' });
+        if (p.gflip && !flipTold) { flipTold = true; toast(L2('🙃 ULTI GRAVITY! Ab chhat hi zameen hai. Agla 🔄 gola = wapas seedhe', '🙃 GRAVITY FLIPPED! The ceiling is your floor. Next 🔄 orb = back down'), '#e1bee7'); }
+      } else if (!ov && p.flipOn === f) p.flipOn = null;
+    }
+  }
+}; }
+function drawFlipOrbs() {
+  if (!wObj.flips) return;
+  for (const f of wObj.flips) {
+    if (f.x + f.w < cam.x - 40 || f.x > cam.x + W + 40) continue;
+    const cx = f.x + 20, cy = f.cy + Math.sin(frame * 0.07 + f.x) * 3;
+    ctx.save(); ctx.globalAlpha = 0.12 + Math.sin(frame * 0.1) * 0.05; ctx.fillStyle = '#b388ff'; ctx.fillRect(f.x + 8, 0, f.w - 16, ROWS * TILE);
+    ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#7c4dff'; ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(frame * 0.06); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2;
+    for (const s of [0, Math.PI]) { ctx.beginPath(); ctx.arc(0, 0, 7, s, s + 2.2); ctx.stroke();
+      const ax = Math.cos(s + 2.2) * 7, ay = Math.sin(s + 2.2) * 7; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ax, ay, 2, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+}
+{ const base = drawItems; drawItems = function () { base(); drawFlipOrbs(); }; }
+// ulta khiladi ulta dikhe (apne beech ke aas-paas palat ke)
+let flipDrawSet = null;
+{ const base = drawPlayer; drawPlayer = function () {
+  const fl = players.filter(p => p.gflip && !p.dying);
+  if (fl.length && fl.length === players.length && players.length === 1) {
+    const q = fl[0], cy = q.y + q.h / 2;
+    ctx.save(); ctx.translate(0, 2 * cy); ctx.scale(1, -1); try { base(); } finally { ctx.restore(); }
+    return;
+  }
+  flipDrawSet = fl.length ? fl : null;
+  try { base(); } finally { flipDrawSet = null; }
+}; }
+{ const base = drawHero; drawHero = function (x, by, ...rest) {
+  const q = flipDrawSet && flipDrawSet.find(q => Math.abs(q.x + q.w / 2 - x) < 0.5 && Math.abs(q.y + q.h - by) < 0.5);
+  if (!q) return base(x, by, ...rest);
+  ctx.save(); ctx.translate(0, 2 * (q.y + q.h / 2)); ctx.scale(1, -1);
+  try { base(x, by, ...rest); } finally { ctx.restore(); }
+}; }
+
+// ---------- Version number (Settings) + "Kya naya hai" ----------
+const WHATS_NEW = [
+  ['🌊', 'Naye Worlds 4-9: 36 level, 6 naye boss', 'New Worlds 4-9: 36 levels, 6 new bosses'],
+  ['🙃', 'Ulti gravity: Ulta Mahal mein 🔄 gola chhuo, chhat par chalo', 'Flip gravity: touch a 🔄 orb in the Upside Palace, walk on the ceiling'],
+  ['🚀', 'Space Suit (🪙 20 ya 6 chhupe hisse) aur Alien Gubbu', 'Space Suit (🪙 20 or 6 hidden parts) and Alien Gubbu'],
+  ['🎁', 'Mega Pack: 6 bomb sirf 🪙 18 mein', 'Mega Pack: 6 bombs for just 🪙 18'],
+  ['🛸', 'Drone upgrade Lv2 / Lv3', 'Drone upgrade Lv2 / Lv3'],
+  ['🛹', 'Savaari skins: Neon Board, Lal Racing Bike', 'Ride skins: Neon Board, Red Racing Bike'],
+  ['🗺️', 'World Map ke 3 panne (upar ▶ button)', 'World Map now has 3 pages (▶ at the top)'],
+];
+const isAutotest = /[?&]autotest=1/.test(location.search);
+function closeNew() { P().seenVer = GAME_VER; persist(); SFX.tick(); menuSel = 0; goState('title'); }
+function drawWhatsNew() {
+  ctx.fillStyle = 'rgba(10,12,30,0.78)'; rr(110, 26, W - 220, 420, 20); ctx.fill();
+  ctx.strokeStyle = '#ffcc4d'; ctx.lineWidth = 2; rr(110, 26, W - 220, 420, 20); ctx.stroke();
+  text(L2(`✨ KYA NAYA HAI  ·  v${GAME_VER}`, `✨ WHAT'S NEW  ·  v${GAME_VER}`), W / 2, 62, 28, '#ffcc4d');
+  WHATS_NEW.forEach(([e, hi, en], i) => { text(e, 160, 112 + i * 46, 24, '#fff'); text(lang === 'hi' ? hi : en, 192, 112 + i * 46, 17, '#fff', 'left'); });
+  drawMenu(menuItems(), W / 2 - 130, 466, 260, 48, 0, 20);
+}
+SUB_SCREENS.whatsnew = drawWhatsNew;
+MENU_STATES.add('whatsnew');
+SUB_SCREENS.settings = function () {
+  text(t('mSettings'), W / 2, 36, 30, '#ffcc4d');
+  drawMenu(menuItems(), W / 2 - 240, 62, 480, 38, 44, 18);
+  text(`Tikku Run v${GAME_VER}${BETA ? ' BETA' : ''}`, W / 2, H - 14, 13, 'rgba(255,255,255,0.6)');
+};
+{ const base = menuItems; menuItems = function () {
+  if (state === 'whatsnew') return [{ label: () => L2('THIK HAI  ▶', 'OK  ▶'), act: closeNew }];
+  const it = base();
+  if (state === 'settings') it.splice(it.length - 1, 0, { label: () => L2(`✨ KYA NAYA HAI  (v${GAME_VER})`, `✨ WHAT'S NEW  (v${GAME_VER})`), act: () => { SFX.tick(); menuSel = 0; goState('whatsnew'); } });
+  return it;
+}; }
+{ const base = render; render = function () {
+  if (state === 'title' && P().seenVer !== GAME_VER && !isAutotest) {
+    // naye khiladi ko popup nahi, sirf purane (jinhone kuch khela hai) ko
+    if (save.unlocked > 0 || P().sikke > 0) { menuSel = 0; goState('whatsnew'); } else { P().seenVer = GAME_VER; persist(); }
+  }
+  base();
+  if (state === 'title') text('v' + GAME_VER, 14, H - 12, 12, 'rgba(255,255,255,0.5)', 'left');
+}; }
+
 // ---------- BETA nishan ----------
 { const base = render; render = function () {
   base();
@@ -2149,7 +2396,8 @@ function runAutotest() {
         const solidB = (tx, ty) => isSolid(tx, ty) || level.secrets.some(s => !s.found && tx >= s.x1 && tx <= s.x2 + 1 && ty >= s.y1 - 1 && ty <= s.y2); // chhupa kamra = deewar samjho
         const wall = [20, 34].some(a => solidB(Math.floor((p.x + p.w + a - 14) / TILE), footRow) || solidB(Math.floor((p.x + p.w + a - 14) / TILE), footRow - 1));
         const gap = [24, 48].some(a => !groundAt(p.x + p.w / 2 + a, 3));
-        if (p.onGround && (wall || gap || stuck > 40)) { jumpT = lvGrav() < 1 ? 40 : 20; press('Space'); }
+        if (p.gflip) { /* chhat par: bas daudo */ }
+        else if (p.onGround && (wall || gap || stuck > 40)) { jumpT = lvGrav() < 1 ? 40 : 20; press('Space'); }
         else if (!p.onGround && p.vy > 0.5 && p.canDouble && !groundAt(p.x + p.w / 2 + 20, 5)) { press('Space'); jumpT = 14; }
         else if (!p.onGround && curDef && curDef.wallJump && touchWall(p) > 0 && p.vy > -4) { press('Space'); jumpT = 10; }
         if (p.wet && frames % 12 === 0) press('Space'); // paani mein tairo
@@ -2336,8 +2584,46 @@ function runAutotest() {
     for (const k of Object.keys(r)) if (r[k] !== true && k !== 'count' && k !== 'bosses') out.errors.push('worlds: ' + k + ' ' + JSON.stringify(r[k]));
     out.worlds = r; P().suit = 0; P().parts = {};
   }, 'worlds');
+  // v30: ulti gravity, Mega Pack, Drone upgrade, savaari skins, version
+  safe(() => {
+    const r = {}, startL = i => { gameMode = 'adv'; checkpoint = null; resetRun(99); levelIndex = i; loadLevel(i); state = 'playing'; paused = false; AUTOBOT = false; };
+    const tick = (n, f) => { for (let k = 0; k < n; k++) { if (f) f(); update(); } };
+    let fl = -1; for (let k = wsIdx(8); k < wsIdx(8) + 5 && fl < 0; k++) { startL(k); if (wObj.flips.length) fl = k; }
+    r.flipLevels = 0; for (let k = wsIdx(8); k < wsIdx(8) + 5; k++) { startL(k); if (wObj.flips.length) r.flipLevels++; }
+    if (fl >= 0) {
+      startL(fl); const f0 = wObj.flips[0], f1 = wObj.flips[1];
+      player.x = f0.x + 2; player.y = 15 * TILE - player.h; player.vy = 0; player.invuln = 999;
+      tick(2); const on = player.gflip;
+      tick(70, () => { player.invuln = 999; }); render();
+      r.flip = on && player.gflip && player.onGround && player.y < 4 * TILE && !player.dying;
+      const x0 = player.x; keys.ArrowRight = true; tick(30, () => { player.invuln = 999; }); keys.ArrowRight = false;
+      r.ceilWalk = player.x > x0 + 40 && player.y < 4 * TILE;
+      player.x = f1.x + 2; player.y = 3 * TILE; tick(2);
+      const off = !player.gflip; tick(70, () => { player.invuln = 999; });
+      r.flipBack = off && player.onGround && player.y > 12 * TILE;
+    } else r.flip = 'no flip level';
+    // mega pack
+    P().sikke = 18; P().bombs = { grenade: 0, freeze: 0, chipku: 0, blackhole: 0 }; state = 'armory';
+    armoryItems().find(x => x.pv === 'mega').act();
+    r.mega = P().sikke === 0 && P().bombs.grenade === 2 && P().bombs.blackhole === 1;
+    // drone upgrade
+    P().drone = true; P().droneLv = 1; P().sikke = 30;
+    armoryItems().find(x => x.pv === 'dupg').act(); armoryItems().find(x => x.pv === 'dupg').act();
+    r.droneUp = droneLv() === 3 && P().sikke === 0 && !armoryItems().some(x => x.pv === 'dupg');
+    // savaari skin
+    P().vehs = ['skate']; P().vskins = []; P().vskin = {}; P().sikke = 5;
+    armoryItems().find(x => x.pv === 'vskin:neon').act();
+    r.vskin = P().vskin.skate === 'neon' && P().sikke === 0;
+    for (let k = 0; k < armoryItems().length; k++) { menuSel = k; ui = []; render(); }
+    // version / kya naya hai
+    state = 'whatsnew'; menuSel = 0; render(); menuItems()[0].act(); r.whatsNew = state === 'title' && P().seenVer === GAME_VER;
+    state = 'settings'; r.verBtn = menuItems().some(x => String(typeof x.label === 'function' ? x.label() : x.label).includes(GAME_VER));
+    P().droneLv = 1; P().drone = false; P().vehs = []; P().vskins = []; P().vskin = {}; P().sikke = 0;
+    for (const k of Object.keys(r)) if (r[k] !== true && k !== 'flipLevels') out.errors.push('v30: ' + k + ' ' + JSON.stringify(r[k]));
+    out.v30 = r;
+  }, 'v30');
   // saari screens
-  for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes', 'chal', 'suit']) {
+  for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes', 'chal', 'suit', 'whatsnew']) {
     safe(() => { state = s; menuSel = 0; for (let k = 0; k < 14; k++) { menuSel = k; ui = []; render(); } out.screens.push(s); }, 'screen ' + s);
   }
   try { localStorage.setItem(SAVE_KEY, savedSave); } catch (e) {}
