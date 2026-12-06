@@ -1314,6 +1314,803 @@ function drawBaadalBody(b, hurt) {
   ctx.restore();
 }; }
 
+// =====================================================
+//  WORLD 4-9: Gehra Samundar, Neon Shehar, Jwalamukhi Dweep, Antariksh, Ulta Mahal, Crystal ka Dil
+//  Har world: 4 normal + 1 twist + 1 boss level, naya udta dushman, chhupa kamra.
+//  Antariksh ke liye Space Suit: 🪙 20 YA World 4-6 ke chhupe kamron se 6 hisse.
+// =====================================================
+Object.assign(THEMES, {
+  deepsea: { top: '#0a4a6e', bot: '#05182e', far: '#0f4c75', near: '#0b3556', grass: '#26a69a', grassHi: '#64ffda',
+             dirt: '#37474f', dirtDark: '#263238', sun: null, stars: false, water: true },
+  neon: { top: '#0d0221', bot: '#2d1b69', far: '#24124a', near: '#160c33', grass: '#00e5ff', grassHi: '#ff80ab',
+          dirt: '#311b92', dirtDark: '#1a0f4f', sun: '#ff4081', stars: true, city: true },
+  volcano: { top: '#2b0a0a', bot: '#8c2a0c', far: '#4a1410', near: '#2e0c0a', grass: '#6d4c41', grassHi: '#ff7043',
+             dirt: '#3e2723', dirtDark: '#1b0f0c', sun: '#ff3d00', stars: false, embers: true },
+  space: { top: '#000008', bot: '#160f45', far: '#3a2f6b', near: '#241c4a', grass: '#9e9e9e', grassHi: '#e0e0e0',
+           dirt: '#5c5470', dirtDark: '#3f3955', sun: null, stars: true, moon: true },
+  ulta: { top: '#1a0533', bot: '#7b1fa2', far: '#4a148c', near: '#311060', grass: '#ce93d8', grassHi: '#f3e5f5',
+          dirt: '#4a2c6b', dirtDark: '#341d4f', sun: '#e1bee7', stars: true, temple: true },
+  crystal: { top: '#05101f', bot: '#1a2a5c', far: '#1d2f63', near: '#142249', grass: '#80deea', grassHi: '#e0f7fa',
+             dirt: '#283d73', dirtDark: '#1a2a52', sun: null, stars: false, cave: true },
+});
+Object.assign(NODE_COL, { deepsea: '#00838f', neon: '#d500f9', volcano: '#dd2c00', space: '#3949ab', ulta: '#8e24aa', crystal: '#00bcd4' });
+
+const NW = LEVELS.length;                 // World 4 ka pehla level (index)
+const wsIdx = w => NW + (w - 4) * 6;      // world w ka pehla level
+const worldOf = i => i >= NW ? 4 + Math.floor((i - NW) / 6) : i <= W1_END ? 1 : i <= W2_END ? 2 : 3;
+const WORLDS = {
+  4: { theme: 'deepsea', boss: 'octo', flyer: 'jelly', emo: '🌊', name: { hi: 'Gehra Samundar', en: 'Deep Sea' },
+       lv: ['Moonga Bagh', 'Doobi Naav', 'Jellyfish Ghati', 'Andheri Khai', 'Bhanwar', 'Kaalu ka Adda'] },
+  5: { theme: 'neon', boss: 'robo', flyer: 'drone', emo: '🌃', name: { hi: 'Neon Shehar', en: 'Neon City' },
+       lv: ['Neon Galiyan', 'Chhat se Chhat', 'Switch Ghar', 'Robo Factory', 'Laser Galiyara', 'Robo-Raja ka Tower'] },
+  6: { theme: 'volcano', boss: 'dragon', flyer: 'spirit', emo: '🌋', name: { hi: 'Jwalamukhi Dweep', en: 'Volcano Isle' },
+       lv: ['Garam Ret', 'Fuvvaron ki Ghati', 'Raakh ka Jungle', 'Pighla Pul', 'Lava ka Jwaar', 'Agni Dragon ki Gufa'] },
+  7: { theme: 'space', boss: 'ufo', flyer: 'ufo', emo: '🚀', name: { hi: 'Antariksh', en: 'Outer Space' }, grav: 0.5,
+       lv: ['Rocket Launch', 'Asteroid Belt', 'Space Station', 'Laal Grah', 'Black Hole ka Kinara', 'Ufo-Raja ka Jahaz'] },
+  8: { theme: 'ulta', boss: 'ghadi', flyer: 'clock', emo: '🙃', name: { hi: 'Ulta Mahal', en: 'Upside Palace' },
+       lv: ['Ulta Darwaza', 'Tairte Kamre', 'Ghadi Ghar', 'Sheesh Mahal', 'Ulti Galiyan', 'Jaadugar Ghadi'] },
+  9: { theme: 'crystal', boss: 'saya', flyer: 'shadow', emo: '💎', name: { hi: 'Crystal ka Dil', en: 'Crystal Heart' },
+       lv: ['Chamakti Gufa', 'Tooti Seedhi', 'Saaye ka Raasta', 'Dil ki Dhadkan', 'Sab Milke', 'Andhera Saya'] },
+};
+const P_SUIT_LV = { 4: [0, 2], 5: [0, 2], 6: [0, 2] }; // Space Suit ke 6 hisse kahan chhupe hain
+const suitParts = () => Object.keys(P().parts || {}).length;
+const hasSuit = () => !!P().suit || suitParts() >= 6;
+const W7_LV = i => i >= wsIdx(7) && i < wsIdx(8);
+
+// ---- har world ke khaas tukde (chunk) ----
+function wChunk(w, k, L, x, r, d, X) {
+  const twist = k === 4;
+  if (w === 4 || (w === 9 && twist && x < 120)) { // samundar: bulbule wala pathar, machhli, jellyfish
+    const c = ri(r, 0, 2);
+    if (c === 0) { L.ground(x, x + 11); X.vents.push(x + 5); L.row(x + 3, 9, 'GGG'); L.set(x + 9, 10, 'Q'); return 12; }
+    if (c === 1) { L.ground(x, x + 13); L.set(x + 6, 9, 'V'); L.fill(x + 3, 12, x + 4, 14, 'B'); L.row(x + 8, 7, 'GGG'); return 14; }
+    L.ground(x, x + 4); L.ground(x + 9, x + 14); L.row(x + 5, 8, 'GGGG'); L.set(x + 7, 6, 'Q'); return 15;
+  }
+  if (w === 5 || (w === 9 && k === 1)) { // neon: oonchi deewar (wall jump), switch wala darwaza
+    const c = twist ? 2 : ri(r, 0, 2);
+    if (c === 0) { // oonchi deewar: wall jump se chadho
+      const h = 6 + ri(r, 0, 1);
+      L.ground(x, x + 15); L.fill(x + 6, 15 - h, x + 7, 14, 'B'); L.row(x + 6, 14 - h, 'GG'); L.fill(x + 8, 15 - h, x + 11, 15 - h, 'B');
+      L.fill(x + 8, 16 - h, x + 11, 14, '#'); return 16;
+    }
+    if (c === 1) { // switch dabao, darwaza khulega
+      L.ground(x, x + 15); X.switches.push({ x: x + 4, door: x + 10 }); L.fill(x + 10, 4, x + 10, 14, 'B'); L.row(x + 12, 11, 'GG'); return 16;
+    }
+    L.ground(x, x + 13); X.lasers.push(x + 7); L.row(x + 3, 11, 'GG'); if (r() < 0.5) L.set(x + 11, 9, 'V'); return 14;
+  }
+  if (w === 6) { // jwalamukhi: lava ke fuvvare, girte pathar
+    const c = ri(r, 0, 2);
+    if (c === 0) { L.ground(x, x + 14); X.geysers.push(x + 5); X.geysers.push(x + 10); L.row(x + 6, 8, 'GGGG'); return 15; }
+    if (c === 1) { L.ground(x, x + 13); L.set(x + 5, 2, 'r'); L.set(x + 9, 2, 'r'); L.set(x + 11, 14, 'H'); return 14; }
+    L.ground(x, x + 3); L.row(x + 5, 12, '==='); X.geysers.push(x + 6); L.ground(x + 10, x + 14); L.row(x + 5, 9, 'GGG'); return 15;
+  }
+  if (w === 7) { // antariksh: oxygen tank, tairte tapu, asteroid
+    const c = ri(r, 0, 2);
+    if (c === 0) { L.ground(x, x + 12); X.tanks.push([x + 6, 12]); L.set(x + 9, 2, 'r'); return 13; }
+    if (c === 1) { L.ground(x, x + 3); L.row(x + 6, 11, '===='); L.row(x + 12, 8, '===='); L.row(x + 12, 6, 'GGG'); L.ground(x + 18, x + 21); X.tanks.push([x + 13, 6]); return 22; }
+    L.ground(x, x + 14); L.set(x + 7, 8, 'V'); L.row(x + 4, 11, 'BCB'); return 15;
+  }
+  // 8 aur 9: ulti gravity wale khambhe (andar jao to upar uthoge), samay dheema ⏳
+  const c = ri(r, 0, 2);
+  if (c === 0 || (w === 8 && twist)) {
+    const gw = 8 + ri(r, 0, 2);
+    L.ground(x, x + 3); X.zones.push([x + 4, x + 3 + gw]); L.row(x + 6, 5, 'GGGG');
+    if (twist) L.row(x + 4, 16, '^'.repeat(gw));
+    L.ground(x + 4 + gw, x + 8 + gw); return 9 + gw;
+  }
+  if (c === 1) { L.ground(x, x + 13); X.orbs.push([x + 6, 11]); L.set(x + 10, 14, 'H'); L.set(x + 4, 9, 'V'); return 14; }
+  if (w === 9) { L.ground(x, x + 14); X.geysers.push(x + 7); L.row(x + 3, 11, 'GG'); return 15; }
+  L.ground(x, x + 14); L.set(x + 4, 14, 'S'); L.set(x + 9, 8, 'V'); L.row(x + 6, 11, 'BGB'); return 15;
+}
+
+function worldDef(w, k) {
+  const Wd = WORLDS[w], boss = k === 5, twist = k === 4;
+  const def = { name: Wd.lv[k], theme: Wd.theme, world: w, wk: k, short: true, grav: Wd.grav, X: null };
+  if (boss) {
+    def.w = 50; def.boss = Wd.boss;
+    def.build = function (L) {
+      this.X = { vents: [], tanks: [], geysers: [], zones: [], switches: [], lasers: [], orbs: [], parts: [] };
+      L.ground(0, 49); L.set(3, 14, '@'); L.row(6, 10, 'GGGG'); L.row(8, 11, 'UBP'); L.set(13, 14, 'K');
+      L.row(26, 11, '===='); L.row(40, 11, '===='); L.row(33, 8, '===='); L.row(34, 7, 'GG');
+      if (w === 7) { this.X.tanks.push([30, 13], [44, 13]); }
+    };
+    return def;
+  }
+  def.w = (twist ? 236 : 206 + k * 10) + (w - 4) * 4;
+  if (w === 4) def.water = [[18, 3, def.w - 22, 14]];
+  if (w === 9 && twist) def.water = [[18, 3, 118, 14]];
+  if (w === 4 && twist) def.current = -0.75;            // Bhanwar: paani peeche dhakelta hai
+  if (w === 5 || w === 9) def.wallJump = true;
+  if (w === 6 && twist) def.tide = true;                // lava ka jwaar: upar chadhta-utarta
+  if (w === 7) { def.o2 = true; def.jet = true; }
+  if (w === 7 && twist) def.pull = 0.55;                // black hole peeche kheenchta hai
+  def.build = function (L) {
+    const r = makeRng(5000 + w * 101 + k * 13), len = this.w;
+    const X = this.X = { vents: [], tanks: [], geysers: [], zones: [], switches: [], lasers: [], orbs: [], parts: [] };
+    const d0 = Math.min(0.9, 0.3 + (w - 4) * 0.08 + k * 0.03);
+    L.ground(0, 17); L.set(3, 14, '@'); L.row(7, 11, pickR(r, ['CPC', 'CUC', 'CRC', 'CWC']));
+    if (w === 7) X.tanks.push([12, 12]);
+    let x = 18, cpi = 0, sec = false;
+    const cps = [Math.floor(len * 0.36), Math.floor(len * 0.68)];
+    const pool = CHUNKS.filter((_, n) => !(this.tide && (n === 3 || n === 10)));
+    while (x < len - 24) {
+      if (cpi < 2 && x >= cps[cpi]) {
+        L.ground(x, x + 6); L.set(x + 2, 14, 'K'); if (w === 7) X.tanks.push([x + 4, 12]);
+        if (w === 4 || (w === 9 && twist && x < 120)) X.vents.push(x + 5);
+        x += 7; cpi++; continue;
+      }
+      if (!sec && x >= len * 0.5) { // chhupa kamra (yahan suit ka hissa / Gubbu)
+        L.ground(x, x + 12); L.secret(x + 4, 12, x + 10, 14); L.row(x + 5, 14, 'GGG'); L.row(x + 5, 13, 'GGG');
+        if ((P_SUIT_LV[w] || []).includes(k)) X.parts.push({ x: x + 8, y: 13, kind: 'part', id: w + '-' + k });
+        if (w === 7 && k === 3) X.parts.push({ x: x + 8, y: 13, kind: 'gubbu', id: 'gubbu' });
+        if (w === 4 || w === 7) (w === 4 ? X.vents.push(x + 2) : X.tanks.push([x + 2, 12]));
+        x += 13; sec = true; continue;
+      }
+      const d = Math.min(0.95, d0 + (x / len) * 0.25);
+      if (this.tide) { // lava jwaar: har 6-7 khaane par ooncha patthar (jwaar aaye to us par chadho)
+        L.ground(x, x + 6); L.fill(x + 2, 12, x + 4, 14, 'B'); L.row(x + 2, 10, 'GGG');
+        if (r() < 0.4) L.set(x + 5, 14, r() < 0.5 ? 'S' : 'H');
+        x += 7; continue;
+      }
+      if (r() < (twist ? 0.7 : 0.5)) x += wChunk(w, k, L, x, r, d, X);
+      else { const ok = pool.filter(c => c.min <= d); x += pickR(r, ok).f(L, x, r, d); }
+      if (w === 4 && r() < 0.3) X.vents.push(x - 3);
+    }
+    L.ground(x, len - 1); L.row(x + 3, 11, 'GGGG');
+    if (w === 7) X.tanks.push([x + 2, 12]);
+    L.fill(len - 12, 14, len - 12, 14, 'B'); L.fill(len - 11, 13, len - 11, 14, 'B'); L.fill(len - 10, 12, len - 9, 14, 'B');
+    L.set(len - 4, 13, 'F');
+  };
+  return def;
+}
+for (let w = 4; w <= 9; w++) for (let k = 0; k < 6; k++) LEVELS.push(worldDef(w, k));
+for (let w = 4; w <= 9; w++) RUSH.push(wsIdx(w) + 5);
+// Baadal Raja ko pehle hi hara chuke ho to World 4 khul jaaye
+if ((save.stars[NW - 1] || 0) > 0 && save.unlocked < NW) { save.unlocked = NW; persist(); }
+
+// ---------- har level ki duniya ki cheezein ----------
+let wObj = { bub: [], items: [], sw: [], t: 0 }, inkT = 0, slowP = 0, slowW = 0, gshots = [], AUTOBOT = false;
+const AIRMAX = () => Math.round((curDef && curDef.o2 ? 1500 : 1200) * (diff().spd < 1 ? 1.3 : diff().spd > 1 ? 0.85 : 1));
+{ const base = loadLevel; loadLevel = function (...a) {
+  base(...a);
+  wObj = { bub: [], items: [], sw: [], t: 0 }; inkT = 0; slowP = 0; slowW = 0; gshots = [];
+  const X = curDef && curDef.X, Wd = curDef && WORLDS[curDef.world];
+  for (const p of players) { p.air = AIRMAX(); p.jet = 60; }
+  if (!X) return;
+  for (const e of enemies) if (e.type === 'bat') e.skin = Wd.flyer;
+  for (const [tx, ty] of X.tanks) wObj.items.push({ kind: 'o2', x: tx * TILE + 4, y: ty * TILE, w: 24, h: 28 });
+  for (const [tx, ty] of X.orbs) wObj.items.push({ kind: 'orb', x: tx * TILE + 4, y: ty * TILE, w: 24, h: 24 });
+  for (const q of X.parts) {
+    if (q.kind === 'part' && (P().parts || {})[q.id]) continue;
+    if (q.kind === 'gubbu' && save.chars.includes('gubbu')) continue;
+    wObj.items.push({ kind: q.kind, id: q.id, x: q.x * TILE + 2, y: q.y * TILE - 4, w: 28, h: 36 });
+  }
+  for (const s of X.switches) wObj.sw.push({ x: s.x * TILE, y: 15 * TILE - 8, w: 32, h: 8, door: s.door, on: false });
+}; }
+const inZone = p => curDef && curDef.X && curDef.X.zones.some(([a, b]) => p.x + p.w / 2 >= a * TILE && p.x + p.w / 2 < (b + 1) * TILE);
+const touchWall = p => {
+  const ys = [p.y + 4, p.y + p.h - 4].map(y => Math.floor(y / TILE));
+  if (ys.some(ty => isSolid(Math.floor((p.x + p.w + 2) / TILE), ty))) return 1;
+  if (ys.some(ty => isSolid(Math.floor((p.x - 2) / TILE), ty))) return -1;
+  return 0;
+};
+function tideTop() { // lava jwaar ki satah (pixel); neeche = khatra
+  const c = wObj.t % 380;
+  const lo = 16.4 * TILE, hi = 13.2 * TILE;
+  if (c < 220) return lo;
+  if (c < 260) return lo + (hi - lo) * (c - 220) / 40;
+  if (c < 320) return hi;
+  if (c < 360) return hi + (lo - hi) * (c - 320) / 40;
+  return lo;
+}
+const geyserOn = gx => { const c = (wObj.t + gx * 37) % 200; return c >= 150 ? 2 : c >= 110 ? 1 : 0; };
+const laserOn = lx => { const c = (wObj.t + lx * 23) % 160; return c < 70 ? 2 : c > 140 ? 1 : 0; };
+
+// ---- chaal (physics): wall jump, ulti gravity, jetpack, dheema samay ----
+{ const base = playerCore; playerCore = function (p) {
+  const D = curDef || {};
+  let wj = 0;
+  if (D.wallJump && !p.onGround && !p.wet && !p.dying) {
+    const side = touchWall(p), C = ctrlFor(p);
+    if (side && hit(...C.jump) && p.coyote <= 1) wj = side;
+    else if (side && p.vy > 2.2 && down(...(side > 0 ? C.right : C.left))) { p.vy = 2.2; if (frame % 5 === 0) puff(p.x + (side > 0 ? p.w : 0), p.y + p.h - 4, 1); }
+  }
+  if (inZone(p)) { // ulti gravity: upar ki taraf kheenchta hai
+    p.vy -= GRAV * lvGrav() * 1.85; if (p.vy < -5) p.vy = -5;
+    if (p.y < 2.5 * TILE) { p.y = 2.5 * TILE; if (p.vy < 0) p.vy = 0; }
+    if (frame % 4 === 0) particles.push({ x: p.x + Math.random() * p.w, y: p.y + p.h, vx: 0, vy: -1.5, g: 0, r: 2, life: 16, color: 'rgba(225,190,231,0.9)' });
+  }
+  const x0 = p.x;
+  base(p);
+  if (wj) {
+    p.vy = -12; p.jumping = true; p.buffer = 0; p.wjT = 7; p.wjS = wj; SFX.jump(); p.facing = -wj;
+    puff(p.x + (wj > 0 ? p.w : 0), p.y + p.h / 2, 5, 'rgba(0,229,255,0.9)');
+  }
+  if (p.wjT > 0) { p.wjT--; p.vx = -p.wjS * 3.2; }
+  if (D.jet && !p.onGround && !p.wet && p.vy > 0 && down(...ctrlFor(p).jump) && p.jet > 0 && !p.veh) {
+    p.vy -= 0.62; p.jet--; p.jetOn = 3;
+    if (frame % 2 === 0) particles.push({ x: p.x + p.w / 2 - p.facing * 8, y: p.y + p.h - 4, vx: 0, vy: 2, g: 0, r: 2.5, life: 12, color: Math.random() < 0.5 ? '#ffca28' : '#ff7043' });
+  }
+  if (p.onGround) p.jet = 60;
+  if (p.jetOn > 0) p.jetOn--;
+  if (D.current && p.wet) { p.x += D.current; collideX(p); }
+  if (D.pull) { p.x -= D.pull; collideX(p); if (p.x < 0) p.x = 0; }
+  if (slowP > 0) p.x -= (p.x - x0) * 0.4; // Jaadugar Ghadi ka jaadu: sab dheema
+  if (p.ch === 'gubbu' && p.gliding) p.vy = 0.55; // Gubbu: hawa mein bahut der tairta hai
+}; }
+// samay dheema ⏳: dushman aadhi raftaar
+{ const base = updateEnemies; updateEnemies = function () { if (slowW > 0 && frame % 2) return; base(); }; }
+
+{ const base = updatePlaying; updatePlaying = function () {
+  base();
+  if (state !== 'playing' || !curDef || !curDef.X) { gshotsTick(); return; }
+  const X = curDef.X, live = players.filter(p => !p.dying);
+  wObj.t++;
+  if (inkT > 0) inkT--; if (slowP > 0) slowP--; if (slowW > 0) slowW--;
+  // saans / oxygen
+  for (const p of live) {
+    if (p.air === undefined) p.air = AIRMAX();
+    const under = curDef.o2 || (level.water && inWater(p.x + p.w / 2, p.y + 4));
+    if (under && !AUTOBOT) p.air--; else if (!curDef.o2) p.air = Math.min(AIRMAX(), p.air + 10);
+    if (p.air <= 0) { p.air = AIRMAX(); killPlayer(false, p); continue; }
+    if (under && p.air < 300 && p.air % 60 === 0) beep(700, 500, 0.08, 'square', 0.04);
+  }
+  // bulbule (paani ke andar saans)
+  for (const vx of X.vents) if ((wObj.t + vx * 13) % 75 === 0 && Math.abs(vx * TILE - cam.x - W / 2) < W) wObj.bub.push({ x: vx * TILE + 16, y: 15 * TILE - 6, r: 9 + Math.random() * 4 });
+  for (const b of wObj.bub) {
+    b.y -= 1.1; b.x += Math.sin((b.y + b.r) * 0.05) * 0.4;
+    if (!inWater(b.x, b.y)) b.gone = true;
+    for (const p of live) if (!b.gone && Math.hypot(p.x + p.w / 2 - b.x, p.y + p.h / 2 - b.y) < b.r + 14) {
+      b.gone = true; p.air = Math.min(AIRMAX(), p.air + 360); beep(500, 900, 0.08, 'sine', 0.05); floatText(b.x, b.y - 10, '+saans', '#b3e5fc', 14);
+    }
+  }
+  wObj.bub = wObj.bub.filter(b => !b.gone);
+  // cheezein uthao: oxygen, ⏳, suit ka hissa, Gubbu
+  for (const it of wObj.items) for (const p of live) if (!it.got && overlap(p, it)) {
+    it.got = true;
+    if (it.kind === 'o2') { p.air = AIRMAX(); SFX.power(); floatText(it.x + 12, it.y - 8, 'O₂ +', '#80d8ff', 18); }
+    else if (it.kind === 'orb') { slowW = 420; SFX.power(); toast(L2('⏳ Samay dheema! Dushman aadhi raftaar', '⏳ Time slowed! Enemies at half speed'), '#e1bee7'); }
+    else if (it.kind === 'part') {
+      P().parts = P().parts || {}; P().parts[it.id] = 1; persist(); SFX.power();
+      toast(suitParts() >= 6 ? L2('🚀 Space Suit poora ban gaya! Antariksh khul gaya', '🚀 Space Suit complete! Outer Space is open')
+        : L2(`🧩 Space Suit ka hissa mila! (${suitParts()}/6)`, `🧩 Space Suit part found! (${suitParts()}/6)`), '#80d8ff');
+      track('suit-part-' + it.id, 'Suit hissa: ' + it.id);
+    } else if (it.kind === 'gubbu') {
+      if (!save.chars.includes('gubbu')) save.chars.push('gubbu'); persist(); SFX.power(); unlock('friend');
+      toast(L2('👽 Alien GUBBU dost ban gaya! Kirdaar mein chuno - hawa mein der tak tairta hai', '👽 Alien GUBBU joined you! Pick him in Characters - he floats for ages'), '#b9f6ca');
+      track('gubbu', 'Gubbu mila');
+    }
+  }
+  // switch -> darwaza khule
+  for (const s of wObj.sw) if (!s.on && live.some(p => p.onGround && overlap(p, { x: s.x, y: s.y - 6, w: s.w, h: 14 }))) {
+    s.on = true; SFX.power(); shake = 6;
+    for (let ty = 0; ty < 15; ty++) if (level.grid[ty][s.door] === 'B') { level.grid[ty][s.door] = '.'; puff(s.door * TILE + 16, ty * TILE + 16, 2, 'rgba(0,229,255,0.9)'); }
+    floatText(s.x + 16, s.y - 20, L2('Darwaza khula!', 'Door open!'), '#80ffea', 16);
+  }
+  // fuvvare, laser, lava jwaar
+  for (const p of live) {
+    for (const gx of X.geysers) if (geyserOn(gx) === 2 && overlap(p, { x: gx * TILE + 4, y: 8 * TILE, w: 24, h: 7 * TILE })) hurtPlayer(p);
+    for (const lx of X.lasers) if (laserOn(lx) === 2 && overlap(p, { x: lx * TILE + 10, y: 3 * TILE, w: 12, h: 12 * TILE })) hurtPlayer(p);
+    if (curDef.tide && p.y + p.h > tideTop() + 6) { hurtPlayer(p); if (!p.dying) { p.vy = -12; p.onGround = false; } }
+  }
+  if (curDef.tide && wObj.t % 380 === 180) toast(L2('⚠ Lava upar aa raha hai! Oonche patthar par chadho', '⚠ Lava rising! Get up high'), '#ff8a65');
+  gshotsTick();
+}; }
+
+// ---------- dikhana: duniya ki cheezein ----------
+function drawWorldBits() {
+  const X = curDef && curDef.X; if (!X) return;
+  const x0 = cam.x - 64, x1 = cam.x + W + 64, vis = x => x * TILE > x0 && x * TILE < x1;
+  for (const [a, b] of X.zones) { // ulti gravity khambha
+    const g = ctx.createLinearGradient(0, 15 * TILE, 0, 2 * TILE); g.addColorStop(0, 'rgba(186,104,200,0.32)'); g.addColorStop(1, 'rgba(186,104,200,0.05)');
+    ctx.fillStyle = g; ctx.fillRect(a * TILE, 2 * TILE, (b - a + 1) * TILE, 14 * TILE);
+    ctx.fillStyle = 'rgba(243,229,245,0.7)';
+    for (let i = 0; i < 6; i++) { const yy = 15 * TILE - ((wObj.t * 2 + i * 70) % (13 * TILE)); text('⌃', a * TILE + 10 + ((i * 53) % Math.max(1, (b - a) * TILE)), yy, 18, 'rgba(243,229,245,0.6)'); }
+  }
+  for (const vx of X.vents) if (vis(vx)) { ctx.fillStyle = '#455a64'; rr(vx * TILE + 4, 15 * TILE - 10, 24, 12, 5); ctx.fill(); ctx.fillStyle = '#90caf9'; ctx.fillRect(vx * TILE + 14, 15 * TILE - 10, 4, 4); }
+  for (const b of wObj.bub) { ctx.strokeStyle = 'rgba(225,245,254,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = 'rgba(179,229,252,0.25)'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x - b.r * 0.35, b.y - b.r * 0.35, 2, 0, Math.PI * 2); ctx.fill(); }
+  for (const gx of X.geysers) if (vis(gx)) {
+    const st = geyserOn(gx), cx = gx * TILE + 16;
+    ctx.fillStyle = '#4e342e'; rr(cx - 14, 15 * TILE - 8, 28, 10, 4); ctx.fill(); ctx.fillStyle = st ? '#ff9100' : '#bf360c'; ctx.fillRect(cx - 6, 15 * TILE - 8, 12, 4);
+    if (st === 1 && frame % 3 === 0) particles.push({ x: cx + (Math.random() - 0.5) * 16, y: 15 * TILE - 8, vx: 0, vy: -2 - Math.random() * 2, life: 14, color: '#ffab40' });
+    if (st === 2) {
+      const g = ctx.createLinearGradient(0, 15 * TILE, 0, 8 * TILE); g.addColorStop(0, '#ff3d00'); g.addColorStop(0.6, '#ffab00'); g.addColorStop(1, 'rgba(255,235,59,0)');
+      ctx.fillStyle = g; const wob = Math.sin(frame * 0.5) * 3; ctx.fillRect(cx - 12 + wob, 8 * TILE, 24, 7 * TILE);
+    }
+  }
+  for (const lx of X.lasers) if (vis(lx)) {
+    const st = laserOn(lx), cx = lx * TILE + 16;
+    ctx.fillStyle = '#37474f'; ctx.fillRect(cx - 8, 3 * TILE - 10, 16, 10); ctx.fillRect(cx - 8, 15 * TILE - 4, 16, 6);
+    if (st === 2) { ctx.fillStyle = 'rgba(255,23,68,0.35)'; ctx.fillRect(cx - 9, 3 * TILE, 18, 12 * TILE); ctx.fillStyle = '#ff1744'; ctx.fillRect(cx - 3, 3 * TILE, 6, 12 * TILE); ctx.fillStyle = '#ffcdd2'; ctx.fillRect(cx - 1, 3 * TILE, 2, 12 * TILE); }
+    else if (st === 1 && frame % 8 < 4) { ctx.fillStyle = 'rgba(255,23,68,0.5)'; ctx.fillRect(cx - 1, 3 * TILE, 2, 12 * TILE); }
+  }
+  for (const s of wObj.sw) { // switch + darwaze ki neon chamak
+    ctx.fillStyle = '#263238'; ctx.fillRect(s.x + 2, s.y + 2, 28, 6);
+    ctx.fillStyle = s.on ? '#00e676' : '#ff1744'; rr(s.x + 6, s.on ? s.y + 2 : s.y - 4, 20, s.on ? 4 : 8, 3); ctx.fill();
+    if (!s.on) { ctx.strokeStyle = `rgba(0,229,255,${0.5 + 0.3 * Math.sin(frame * 0.2)})`; ctx.lineWidth = 3; ctx.strokeRect(s.door * TILE + 2, 4 * TILE + 2, TILE - 4, 11 * TILE - 4); }
+  }
+  for (const it of wObj.items) if (!it.got && it.x > x0 && it.x < x1) {
+    if ((it.kind === 'part' || it.kind === 'gubbu') && !level.secrets.some(s => s.found && it.x >= s.x1 * TILE - TILE && it.x <= (s.x2 + 2) * TILE)) continue; // chhupe kamre ke andar
+    const cx = it.x + it.w / 2, cy = it.y + it.h / 2 + Math.sin(frame * 0.08 + it.x) * 3;
+    if (it.kind === 'o2') {
+      ctx.fillStyle = 'rgba(128,216,255,0.3)'; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e0f7fa'; rr(cx - 8, cy - 12, 16, 24, 6); ctx.fill(); ctx.fillStyle = '#0288d1'; ctx.fillRect(cx - 4, cy - 16, 8, 5);
+      text('O₂', cx, cy + 1, 11, '#01579b');
+    } else if (it.kind === 'orb') {
+      ctx.fillStyle = 'rgba(206,147,216,0.35)'; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, Math.PI * 2); ctx.fill(); text('⏳', cx, cy + 1, 22, '#fff');
+    } else if (it.kind === 'part') {
+      ctx.fillStyle = 'rgba(128,216,255,0.4)'; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill(); drawSuitIcon(cx, cy, 0.7);
+    } else if (it.kind === 'gubbu') {
+      ctx.fillStyle = 'rgba(185,246,202,0.4)'; ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(cx, cy + 16); ctx.scale(0.9, 0.9); drawHero(0, 0, 1, 0, { kind: 'gubbu' }); ctx.restore();
+    }
+  }
+  if (curDef.tide) { // lava jwaar
+    const ty = tideTop();
+    if (ty < ROWS * TILE) {
+      const g = ctx.createLinearGradient(0, ty, 0, ROWS * TILE); g.addColorStop(0, '#ffab00'); g.addColorStop(0.15, '#ff3d00'); g.addColorStop(1, '#8c1d00');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, ROWS * TILE);
+      for (let x = x0; x <= x1; x += 16) ctx.lineTo(x, ty + Math.sin(x * 0.05 + frame * 0.12) * 4);
+      ctx.lineTo(x1, ROWS * TILE); ctx.closePath(); ctx.fill();
+    }
+  } else if (curDef.theme === 'volcano') { // khaddon mein lava
+    for (let tx = Math.max(0, Math.floor(x0 / TILE)); tx < Math.min(level.w, x1 / TILE); tx++) if (!isSolid(tx, 16)) {
+      ctx.fillStyle = '#ff3d00'; ctx.fillRect(tx * TILE, 16 * TILE + 6 + Math.sin(tx + frame * 0.1) * 3, TILE, TILE);
+      ctx.fillStyle = '#ffab00'; ctx.fillRect(tx * TILE, 16 * TILE + 6 + Math.sin(tx + frame * 0.1) * 3, TILE, 4);
+    }
+  }
+}
+{ const base = drawItems; drawItems = function () { base(); drawWorldBits(); }; }
+function drawSuitIcon(cx, cy, s = 1) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.fillStyle = '#eceff1'; rr(-14, -2, 28, 26, 8); ctx.fill(); ctx.fillStyle = '#ff7043'; ctx.fillRect(-14, 8, 28, 4);
+  ctx.fillStyle = '#eceff1'; ctx.beginPath(); ctx.arc(0, -10, 15, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#4fc3f7'; ctx.beginPath(); ctx.ellipse(0, -10, 10, 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.ellipse(-4, -13, 3, 2, -0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+// saans / oxygen ki patti, space helmet, jetpack
+{ const base = drawPlayer; drawPlayer = function () {
+  base();
+  if (!curDef || !curDef.X) return;
+  for (const p of players) if (!p.dying) {
+    if (curDef.o2) { ctx.strokeStyle = 'rgba(179,229,252,0.8)'; ctx.lineWidth = 2; ctx.fillStyle = 'rgba(179,229,252,0.15)'; ctx.beginPath(); ctx.arc(p.x + p.w / 2 + p.facing * 2, p.y + 8, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    const mx = AIRMAX();
+    if (p.air !== undefined && p.air < mx - 5 && (curDef.o2 || level.water)) {
+      const k = p.air / mx, x = p.x - 6, y = p.y - 18;
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(x - 2, y - 2, 38, 9, 4); ctx.fill();
+      ctx.fillStyle = k > 0.35 ? '#4fc3f7' : frame % 20 < 10 ? '#ff5252' : '#ff8a80'; ctx.fillRect(x, y, 34 * k, 5);
+      text(curDef.o2 ? 'O₂' : '🫧', x - 10, y + 2, 10, '#e1f5fe');
+    }
+  }
+}; }
+// naye udte dushman (har world ka apna)
+function drawSkin(e) {
+  const cx = e.x + e.w / 2, cy = e.y + e.h / 2, a = e.anim;
+  ctx.save(); ctx.translate(cx, cy);
+  if (e.dead) { if (e.flip) ctx.scale(1, -1); else ctx.scale(1.3, 0.4); }
+  const eyes = (y, col = '#fff', pup = '#222') => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(-4, y, 3, 0, Math.PI * 2); ctx.arc(4, y, 3, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = pup; ctx.beginPath(); ctx.arc(-4, y + 0.5, 1.4, 0, Math.PI * 2); ctx.arc(4, y + 0.5, 1.4, 0, Math.PI * 2); ctx.fill(); };
+  if (e.skin === 'jelly') {
+    ctx.fillStyle = 'rgba(244,143,177,0.85)'; ctx.beginPath(); ctx.arc(0, -2, 13, Math.PI, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(244,143,177,0.8)'; ctx.lineWidth = 2;
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 5, -2); ctx.quadraticCurveTo(i * 5 + Math.sin(a + i) * 4, 8, i * 5, 16); ctx.stroke(); }
+    eyes(-6);
+  } else if (e.skin === 'drone') {
+    ctx.fillStyle = '#546e7a'; rr(-12, -6, 24, 12, 4); ctx.fill(); ctx.fillStyle = '#00e5ff'; ctx.fillRect(-7, -2, 14, 4);
+    ctx.fillStyle = '#b0bec5'; const sp = Math.abs(Math.sin(a * 3)) * 9; ctx.fillRect(-14 - sp / 2, -11, sp + 4, 2); ctx.fillRect(10 - sp / 2, -11, sp + 4, 2);
+    ctx.fillRect(-12, -10, 2, 4); ctx.fillRect(10, -10, 2, 4); ctx.fillStyle = '#ff1744'; ctx.fillRect(-2, 6, 4, 3);
+  } else if (e.skin === 'spirit') {
+    const f = Math.sin(a * 2) * 3;
+    ctx.fillStyle = '#ff6d00'; ctx.beginPath(); ctx.moveTo(-12, 6); ctx.quadraticCurveTo(-14, -8, 0, -16 - f); ctx.quadraticCurveTo(14, -8, 12, 6); ctx.quadraticCurveTo(0, 12, -12, 6); ctx.fill();
+    ctx.fillStyle = '#ffd740'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); eyes(-1, '#fff', '#bf360c');
+  } else if (e.skin === 'ufo') {
+    ctx.fillStyle = 'rgba(178,235,242,0.8)'; ctx.beginPath(); ctx.arc(0, -3, 7, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#76ff03'; ctx.beginPath(); ctx.arc(0, -3, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#90a4ae'; ctx.beginPath(); ctx.ellipse(0, 1, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = -1; i <= 1; i++) { ctx.fillStyle = (Math.floor(a) + i) % 2 ? '#ffeb3b' : '#ff4081'; ctx.beginPath(); ctx.arc(i * 7, 2, 1.8, 0, Math.PI * 2); ctx.fill(); }
+  } else if (e.skin === 'clock') {
+    ctx.fillStyle = '#7e57c2'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 8, -2); ctx.lineTo(sd * 20, -8 - Math.sin(a * 2) * 6); ctx.lineTo(sd * 16, 3); ctx.fill(); }
+    ctx.fillStyle = '#fff8e1'; ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#4e342e'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 7, Math.sin(a) * 7); ctx.moveTo(0, 0); ctx.lineTo(0, -5); ctx.stroke();
+  } else { // shadow
+    ctx.fillStyle = 'rgba(30,10,50,0.9)'; ctx.beginPath(); ctx.moveTo(-13, 8); ctx.quadraticCurveTo(-14, -12, 0, -13); ctx.quadraticCurveTo(14, -12, 13, 8);
+    for (let i = 0; i < 4; i++) ctx.lineTo(13 - i * 8.6 - 4.3, 4 + Math.sin(a * 2 + i) * 3), ctx.lineTo(13 - (i + 1) * 8.6, 8);
+    ctx.fill(); ctx.fillStyle = '#e040fb'; ctx.beginPath(); ctx.arc(-4, -3, 2.4, 0, Math.PI * 2); ctx.arc(4, -3, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+{ const base = drawEnemies; drawEnemies = function () {
+  const sk = enemies.filter(e => e.skin && e.active);
+  for (const e of sk) e.active = false;
+  try { base(); } finally { for (const e of sk) e.active = true; }
+  for (const e of sk) drawSkin(e);
+}; }
+// andhera (Kaalu ki syahi), dheema samay, lava chetavni - screen par
+{ const base = render; render = function () {
+  base();
+  if (state !== 'playing' && state !== 'ready') return;
+  if (inkT > 0 && player) {
+    const k = Math.min(1, inkT / 30), px = player.x + player.w / 2 - cam.x, py = player.y + player.h / 2;
+    const g = ctx.createRadialGradient(px, py, 70, px, py, 190); g.addColorStop(0, 'rgba(10,0,25,0)'); g.addColorStop(1, `rgba(10,0,25,${0.93 * k})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  if (slowP > 0 || slowW > 0) { ctx.fillStyle = `rgba(171,71,188,${slowP > 0 ? 0.16 : 0.08})`; ctx.fillRect(0, 0, W, H); text('⏳', W - 30, 100, 26, '#fff'); }
+  if (curDef && curDef.tide) { const c = wObj.t % 380; if (c >= 170 && c < 230 && frame % 20 < 12) text(L2('⚠ LAVA!', '⚠ LAVA!'), W / 2, 110, 30, '#ff6e40'); }
+}; }
+
+// ---------- 6 naye BOSS (Baadal Raja jaisa: upar se hamla, phir neeche baith ke thakta hai - tab sar pe koodo!) ----------
+const GB = {
+  octo:   { w: 112, h: 92, name: ['KAALU OCTOPUS', 'INKY THE OCTOPUS'], intro: ['KAALU OCTOPUS jaag gaya!', 'INKY THE OCTOPUS WAKES UP!'],
+            hint: ['Syahi ke gole se bacho. Jab neeche baith ke haanpe, sar pe koodo', 'Dodge the ink blobs. When he sinks down panting, stomp his head'], down: ['Kaalu bhaag gaya! Portal khul gaya!', 'Inky swam away! The portal is open!'] },
+  robo:   { w: 96, h: 104, name: ['ROBO-RAJA', 'ROBO KING'], intro: ['ROBO-RAJA chalu ho gaya!', 'ROBO KING POWERS UP!'],
+            hint: ['Laal lakeer = laser aane wala, kood jao! Neeche aaye to sar pe koodo', 'Red line = laser coming, jump! When he lands, stomp his head'], down: ['Robo-Raja band ho gaya! Portal khul gaya!', 'Robo King shut down! The portal is open!'] },
+  dragon: { w: 130, h: 86, name: ['AGNI DRAGON', 'FIRE DRAGON'], intro: ['AGNI DRAGON aa gaya!', 'THE FIRE DRAGON IS HERE!'],
+            hint: ['Aag ke gole se bacho. Zameen par thake to sar pe koodo', 'Dodge the fireballs. When he lands tired, stomp his head'], down: ['Dragon ki aag bujh gayi! Portal khul gaya!', 'The dragon\'s fire is out! The portal is open!'] },
+  ufo:    { w: 140, h: 70, name: ['UFO-RAJA', 'UFO KING'], intro: ['UFO-RAJA utar aaya!', 'THE UFO KING LANDS!'],
+            hint: ['Neeli roshni = kheenchne wali kiran, hat jao! Utre to upar koodo', 'Blue light = tractor beam, move! When it lands, stomp on top'], down: ['UFO-Raja ghar bhaag gaya! Portal khul gaya!', 'The UFO King flew home! The portal is open!'] },
+  ghadi:  { w: 104, h: 104, name: ['JAADUGAR GHADI', 'WIZARD CLOCK'], intro: ['JAADUGAR GHADI ne samay roka!', 'THE WIZARD CLOCK STOPS TIME!'],
+            hint: ['Suiyon se bacho, jaadu se sab dheema hoga. Neeche aaye to sar pe koodo', 'Dodge the clock hands, magic slows you. When it lands, stomp it'], down: ['Ghadi ka jaadu toota! Portal khul gaya!', 'The clock\'s magic broke! The portal is open!'] },
+  saya:   { w: 120, h: 110, name: ['ANDHERA SAYA', 'THE DARK SHADOW'], intro: ['ANDHERA SAYA - aakhri ladai!', 'THE DARK SHADOW - FINAL BATTLE!'],
+            hint: ['3 roop: syahi, laser, aag. Har baar neeche aaye to sar pe koodo', '3 forms: ink, laser, fire. Each time it lands, stomp its head'], down: ['Andhera Saya mit gaya! Crystal bach gaya!', 'The Dark Shadow is gone! The Crystal is safe!'] },
+};
+for (const k in GB) {
+  const g = GB[k];
+  STR.hi[k + 'Name'] = g.name[0]; STR.en[k + 'Name'] = g.name[1];
+  STR.hi[k + 'Intro'] = g.intro[0]; STR.en[k + 'Intro'] = g.intro[1];
+  STR.hi[k + 'Hint'] = n => `${g.hint[0]} - ${n} baar!`; STR.en[k + 'Hint'] = n => `${g.hint[1]} - ${n} times!`;
+  STR.hi[k + 'Down'] = g.down[0]; STR.en[k + 'Down'] = g.down[1];
+}
+{ const base = t; t = function (key, ...args) {
+  if (boss && GB[boss.kind] && /^boss[A-Z]/.test(key)) { const k = boss.kind + key.slice(4); if (STR.en[k] !== undefined) return base(k, ...args); }
+  return base(key, ...args);
+}; }
+{ const base = makeBoss; makeBoss = function (kind) {
+  if (!GB[kind]) return base(kind);
+  const hp = diff().boss + (kind === 'saya' ? 2 : 0), g = GB[kind];
+  return { kind, x: 36 * TILE, y: 3 * TILE, w: g.w, h: g.h, vx: 0, vy: 0, hp, maxHp: hp, mode: 'hover', timer: 0, invuln: 0,
+    squash: 0, dead: 0, gone: false, face: -1, noPlat: true, noGlow: true, fireHits: 0, flash: 0, gunDmg: 0, atk: 0, phase: 1 };
+}; }
+const gbForm = b => b.kind !== 'saya' ? b.kind : b.phase === 1 ? 'octo' : b.phase === 2 ? 'robo' : 'dragon';
+function gbShoot(b, p, anger) {
+  const cx = b.x + b.w / 2, cy = b.y + b.h - 10, form = gbForm(b), tx = p.x + p.w / 2;
+  b.atk++;
+  const ball = (vx, vy, col, r = 9, g = 0.18) => gshots.push({ x: cx, y: cy, vx, vy, g, r, col, life: 260 });
+  if (form === 'octo') {
+    const n = 1 + (anger >= 2 ? 1 : 0) + (anger >= 4 ? 1 : 0);
+    for (let i = 0; i < n; i++) ball((tx - cx) / 70 + (i - (n - 1) / 2) * 1.6, -3, '#311b92', 10);
+    if (b.atk % 3 === 0) { inkT = 170; beep(160, 60, 0.4, 'sawtooth', 0.06); toast(L2('Syahi! Andhera ho gaya', 'Ink! It\'s dark'), '#b39ddb'); }
+  } else if (form === 'robo') {
+    gshots.push({ beam: 'h', y: Math.min(14 * TILE + 4, p.y + p.h - 18), h: 18, warn: 55, on: 26 });
+    if (b.atk % 2 === 0 && enemies.filter(e => !e.dead).length < 2) { // chhota drone
+      enemies.push({ type: 'bat', skin: 'drone', x: cx, y: b.y + b.h, w: 26, h: 18, ox: cx, oy: 9 * TILE, range: 140, vx: -1.3, speed: 1.3, vy: 0, t: 0, active: true, dead: 0, anim: 0 });
+    }
+  } else if (form === 'dragon') {
+    const n = 2 + Math.min(2, Math.floor(anger / 2));
+    for (let i = 0; i < n; i++) ball((tx - cx) / 60 + (i - (n - 1) / 2) * 2.2, -4 - i % 2, '#ff6d00', 9, 0.22);
+    beep(120, 300, 0.3, 'sawtooth', 0.06);
+  } else if (form === 'ufo') {
+    gshots.push({ beam: 'v', x: tx - 26, w: 52, warn: 50, on: 34 });
+    if (anger >= 3) gshots.push({ beam: 'v', x: tx - 26 + (Math.random() < 0.5 ? -150 : 150), w: 52, warn: 60, on: 30 });
+  } else if (form === 'ghadi') {
+    for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + (i - 2) * 0.38; gshots.push({ x: cx, y: cy, vx: Math.cos(a) * 3.4, vy: Math.sin(a) * 3.4, g: 0, r: 7, col: '#ffb300', life: 200, hand: true }); }
+    if (b.atk % 3 === 0) { slowP = 160; beep(900, 200, 0.5, 'sine', 0.06); toast(L2('Tik-tik... sab dheema!', 'Tick-tock... everything slows!'), '#e1bee7'); }
+  }
+  if (b.kind === 'saya' && b.phase === 3 && b.atk % 2 === 0) gshots.push({ beam: 'v', x: tx - 26, w: 52, warn: 55, on: 30 });
+}
+function gshotsTick() {
+  if (!gshots.length) return;
+  const live = players.filter(p => !p.dying);
+  for (const s of gshots) {
+    if (s.beam) {
+      if (s.warn > 0) { s.warn--; continue; }
+      if (--s.on <= 0) { s.gone = true; continue; }
+      const box = s.beam === 'h' ? { x: (ARENA_LEFT + 1) * TILE, y: s.y, w: level.w * TILE, h: s.h } : { x: s.x, y: 0, w: s.w, h: 15 * TILE };
+      for (const p of live) if (overlap(p, box)) hurtPlayer(p);
+      continue;
+    }
+    s.life--; s.vy += s.g; s.x += s.vx; s.y += s.vy;
+    if (s.y > 15 * TILE - s.r || s.life <= 0) { s.gone = true; puff(s.x, 15 * TILE - 4, 4, s.col === '#311b92' ? 'rgba(49,27,146,0.8)' : 'rgba(255,171,0,0.9)'); continue; }
+    for (const p of live) if (overlap(p, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) { hurtPlayer(p); s.gone = true; break; }
+  }
+  gshots = gshots.filter(s => !s.gone);
+}
+function gbMove(b, p) {
+  const anger = b.maxHp - b.hp, floorY = 15 * TILE - b.h + 6;
+  const minX = (ARENA_LEFT + 1) * TILE, maxX = level.w * TILE - TILE - b.w;
+  const hoverY = 2.6 * TILE + Math.sin(frame * 0.045) * 12;
+  if (b.kind === 'saya') { const ph = b.hp > b.maxHp * 2 / 3 ? 1 : b.hp > b.maxHp / 3 ? 2 : 3; if (ph !== b.phase) { b.phase = ph; shake = 12; toast(L2(`Saya ka roop ${ph}!`, `Shadow form ${ph}!`), '#ea80fc'); } }
+  if (b.mode === 'hover') {
+    const target = Math.max(minX, Math.min(maxX, p.x + p.w / 2 - b.w / 2));
+    const spd = 1.3 + anger * 0.22;
+    b.x += Math.max(-spd, Math.min(spd, (target - b.x) * 0.04));
+    b.y += (hoverY - b.y) * 0.08;
+    b.face = p.x + p.w / 2 < b.x + b.w / 2 ? -1 : 1;
+    b.timer++;
+    const every = Math.max(56, 105 - anger * 9);
+    if (bossIntro === 0 && b.timer % every === 45) gbShoot(b, p, anger);
+    if (bossIntro === 0 && b.timer > Math.max(170, 280 - anger * 18)) { b.mode = 'wind'; b.timer = 0; beep(200, 90, 0.5, 'sawtooth', 0.06); }
+  } else if (b.mode === 'wind') {
+    b.timer++; b.x += Math.sin(frame * 1.5) * 1.6;
+    if (b.timer > 44 - anger * 3) { b.mode = 'sink'; b.timer = 0; }
+  } else if (b.mode === 'sink') {
+    b.y += 4.5 + anger * 0.3;
+    if (b.y >= floorY) {
+      b.y = floorY; b.mode = 'stun'; b.timer = 0; b.squash = 14; shake = 10; buzz(80); beep(90, 40, 0.35, 'sawtooth', 0.1);
+      for (let i = 0; i < 14; i++) particles.push({ x: b.x + Math.random() * b.w, y: b.y + b.h - 6, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 3, life: 30, color: '#b0bec5' });
+    }
+  } else if (b.mode === 'stun') {
+    b.timer++;
+    if (b.timer > Math.max(85, 145 - anger * 8) || b.invuln > 60) { b.mode = 'rise'; b.timer = 0; }
+  } else if (b.mode === 'rise') {
+    b.y -= 2.7 + anger * 0.2;
+    if (b.y <= hoverY) { b.mode = 'hover'; b.timer = 0; }
+  }
+}
+{ const base = updateBoss; updateBoss = function () {
+  const b = boss;
+  if (!b || !GB[b.kind] || !bossStarted || b.gone) return base();
+  if (bossIntro > 0) bossIntro--;
+  if (b.dead) {
+    b.dead++; b.y += 0.6; gshots = []; inkT = 0; slowP = 0;
+    if (b.dead % 3 === 0) particles.push({ x: b.x + Math.random() * b.w, y: b.y + Math.random() * b.h, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 5, life: 40, color: ['#ffffff', '#ffd54f', '#ea80fc'][b.dead % 3] });
+    if (b.dead === 100) { b.gone = true; shake = 14; portal = { x: 34 * TILE, y: 13 * TILE, w: 32, h: 64 }; SFX.clear(); unlock(b.kind); }
+    return;
+  }
+  if (b.invuln > 0) b.invuln--;
+  if (b.squash > 0) b.squash--;
+  gbMove(b, nearestPlayer(b.x + b.w / 2));
+  bossContact(b);
+}; }
+function drawGBBody(b, hurt) {
+  const form = gbForm(b), anger = b.maxHp - b.hp, stun = b.mode === 'stun', wind = b.mode === 'wind', f = frame;
+  const H_ = b.h;
+  const eyesAt = (y, dx, col = '#fff', pup = '#263238', r = 7) => {
+    if (stun) { ctx.strokeStyle = '#263238'; ctx.lineWidth = 3; for (const ex of [-dx, dx]) { ctx.beginPath(); ctx.moveTo(ex - 5, y - 5); ctx.lineTo(ex + 5, y + 5); ctx.moveTo(ex + 5, y - 5); ctx.lineTo(ex - 5, y + 5); ctx.stroke(); } return; }
+    for (const ex of [-dx, dx]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ex, y, r, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = wind ? '#d50000' : pup; ctx.beginPath(); ctx.arc(ex + 2 * b.face, y + 1, r * 0.45, 0, Math.PI * 2); ctx.fill(); }
+  };
+  if (b.kind === 'saya') { ctx.shadowColor = '#e040fb'; ctx.shadowBlur = 24; }
+  if (form === 'octo') {
+    const col = hurt ? '#fff' : b.kind === 'saya' ? '#2a0845' : '#5e35b1', dk = hurt ? '#fff' : b.kind === 'saya' ? '#14001f' : '#4527a0';
+    ctx.fillStyle = dk;
+    for (let i = 0; i < 8; i++) { const x = -48 + i * 13.7; ctx.beginPath(); ctx.moveTo(x - 6, -30); ctx.quadraticCurveTo(x + Math.sin(f * 0.1 + i) * 10, -12, x + Math.sin(f * 0.12 + i) * 6, 0); ctx.lineTo(x + 6, -30); ctx.fill(); }
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, -56, 50, 38, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.ellipse(-18, -74, 14, 8, -0.4, 0, Math.PI * 2); ctx.fill();
+    eyesAt(-54, 17, '#fff', '#1a0033', 10);
+  } else if (form === 'robo') {
+    ctx.fillStyle = hurt ? '#fff' : b.kind === 'saya' ? '#311b46' : '#78909c'; rr(-42, -78, 84, 70, 10); ctx.fill();
+    ctx.fillStyle = hurt ? '#fff' : '#455a64'; rr(-30, -104, 60, 30, 8); ctx.fill(); ctx.fillRect(-24, -8, 14, 10); ctx.fillRect(10, -8, 14, 10);
+    ctx.fillStyle = '#ffca28'; ctx.beginPath(); ctx.moveTo(-18, -104); ctx.lineTo(-12, -116); ctx.lineTo(-4, -106); ctx.lineTo(4, -118); ctx.lineTo(12, -106); ctx.lineTo(20, -116); ctx.lineTo(24, -104); ctx.fill();
+    ctx.fillStyle = stun ? '#455a64' : wind || frame % 30 < 15 ? '#ff1744' : '#ff8a80'; rr(-22, -96, 44, 12, 6); ctx.fill();
+    ctx.fillStyle = '#00e5ff'; for (let i = 0; i < 3; i++) ctx.fillRect(-24 + i * 18, -50, 12, 6);
+    ctx.fillStyle = '#90a4ae'; ctx.fillRect(-52, -70 + Math.sin(f * 0.1) * 6, 10, 34); ctx.fillRect(42, -70 - Math.sin(f * 0.1) * 6, 10, 34);
+  } else if (form === 'dragon') {
+    const col = hurt ? '#fff' : b.kind === 'saya' ? '#4a0d2b' : '#d84315', bel = hurt ? '#fff' : '#ffb74d', wing = Math.sin(f * 0.15) * 0.5;
+    ctx.fillStyle = hurt ? '#fff' : b.kind === 'saya' ? '#2a0845' : '#bf360c';
+    for (const sd of [-1, 1]) { ctx.save(); ctx.translate(sd * 18, -60); ctx.rotate(sd * (0.4 + wing)); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sd * 60, -30); ctx.lineTo(sd * 50, 0); ctx.lineTo(sd * 40, 10); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, -36, 46, 30, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = bel; ctx.beginPath(); ctx.ellipse(0, -28, 28, 18, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.scale(b.face, 1); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(44, -62, 24, 18, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff3e0'; ctx.beginPath(); ctx.moveTo(34, -78); ctx.lineTo(30, -94); ctx.lineTo(42, -80); ctx.moveTo(48, -78); ctx.lineTo(50, -94); ctx.lineTo(56, -78); ctx.fill();
+    if (!stun) { ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.arc(50, -66, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#000'; ctx.fillRect(49, -70, 2, 8); }
+    else { ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(46, -70); ctx.lineTo(54, -62); ctx.moveTo(54, -70); ctx.lineTo(46, -62); ctx.stroke(); }
+    if (wind) drawFlame(70, -58, 7);
+    ctx.restore();
+  } else if (form === 'ufo') {
+    ctx.fillStyle = 'rgba(178,235,242,0.85)'; ctx.beginPath(); ctx.arc(0, -40, 32, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = hurt ? '#fff' : '#76ff03'; ctx.beginPath(); ctx.ellipse(0, -46, 16, 18, 0, 0, Math.PI * 2); ctx.fill();
+    eyesAt(-50, 7, '#000', '#76ff03', 5);
+    ctx.fillStyle = hurt ? '#fff' : '#90a4ae'; ctx.beginPath(); ctx.ellipse(0, -26, 70, 20, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#607d8b'; ctx.beginPath(); ctx.ellipse(0, -18, 46, 9, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 7; i++) { ctx.fillStyle = (Math.floor(f / 8) + i) % 2 ? '#ffeb3b' : '#ff4081'; ctx.beginPath(); ctx.arc(-54 + i * 18, -26, 4, 0, Math.PI * 2); ctx.fill(); }
+  } else if (form === 'ghadi') {
+    ctx.fillStyle = hurt ? '#fff' : '#5e35b1'; ctx.beginPath(); ctx.moveTo(-34, -84); ctx.lineTo(4, -134); ctx.lineTo(36, -84); ctx.fill();
+    ctx.fillStyle = '#ffeb3b'; drawStar(4, -104, 6, '#ffeb3b');
+    ctx.fillStyle = hurt ? '#fff' : '#fff8e1'; ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, -46, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#6d4c41'; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.fillRect(Math.cos(a) * 34 - 2, -46 + Math.sin(a) * 34 - 2, 4, 4); }
+    ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 4; const a1 = f * (wind ? 0.3 : 0.05), a2 = f * 0.008;
+    ctx.beginPath(); ctx.moveTo(0, -46); ctx.lineTo(Math.cos(a1) * 30, -46 + Math.sin(a1) * 30); ctx.moveTo(0, -46); ctx.lineTo(Math.cos(a2) * 20, -46 + Math.sin(a2) * 20); ctx.stroke();
+    eyesAt(-62, 14, '#fff', '#4a148c', 6);
+    ctx.fillStyle = '#ffb300'; ctx.fillRect(-30, -6, 10, 6); ctx.fillRect(20, -6, 10, 6);
+  }
+  ctx.shadowBlur = 0;
+  if (stun) for (let i = 0; i < 3; i++) { const a = frame * 0.12 + i * 2.1; drawStar(Math.cos(a) * 34, -H_ - 14 + Math.sin(a) * 6, 7, '#ffeb3b'); }
+  if (b.kind === 'saya') { ctx.fillStyle = 'rgba(234,128,252,0.8)'; for (let i = 0; i < b.phase; i++) drawStar(-16 + i * 16, -H_ - 30, 5, '#ea80fc'); }
+}
+{ const base = drawBoss; drawBoss = function () {
+  const b = boss;
+  if (b && GB[b.kind] && !b.gone) {
+    let sx = 1, sy = 1;
+    if (b.squash > 0) { const k = Math.sin((b.squash / 14) * Math.PI) * 0.2; sx = 1 + k; sy = 1 - k; } else sy = 1 + Math.sin(frame * 0.08) * 0.03;
+    ctx.save();
+    if (b.dead) { const k = Math.min(1, b.dead / 100); sx *= 1 + k * 0.5; sy *= 1 - k * 0.5; ctx.globalAlpha = 1 - k * 0.8; }
+    ctx.translate(b.x + b.w / 2, b.y + b.h); ctx.scale(sx, sy);
+    if (b.flash > 0) b.flash--;
+    drawGBBody(b, (b.invuln > 0 && Math.floor(b.invuln / 4) % 2 === 0) || b.flash > 3);
+    ctx.restore();
+  } else base();
+  // boss ke hamle
+  for (const s of gshots) {
+    if (s.beam === 'h') {
+      const x0 = (ARENA_LEFT + 1) * TILE, wdt = level.w * TILE - x0;
+      if (s.warn > 0) { if (frame % 8 < 5) { ctx.fillStyle = 'rgba(255,23,68,0.45)'; ctx.fillRect(x0, s.y + s.h / 2 - 1, wdt, 3); } }
+      else { ctx.fillStyle = 'rgba(255,23,68,0.4)'; ctx.fillRect(x0, s.y - 4, wdt, s.h + 8); ctx.fillStyle = '#ff1744'; ctx.fillRect(x0, s.y + 2, wdt, s.h - 4); ctx.fillStyle = '#ffebee'; ctx.fillRect(x0, s.y + s.h / 2 - 2, wdt, 4); }
+    } else if (s.beam === 'v') {
+      if (s.warn > 0) { ctx.fillStyle = `rgba(128,216,255,${frame % 8 < 5 ? 0.3 : 0.12})`; ctx.fillRect(s.x, 0, s.w, 15 * TILE); }
+      else { const g = ctx.createLinearGradient(s.x, 0, s.x + s.w, 0); g.addColorStop(0, 'rgba(128,216,255,0.2)'); g.addColorStop(0.5, 'rgba(224,247,250,0.95)'); g.addColorStop(1, 'rgba(128,216,255,0.2)'); ctx.fillStyle = g; ctx.fillRect(s.x, 0, s.w, 15 * TILE); }
+    } else if (s.hand) {
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx)); ctx.fillStyle = '#3e2723'; ctx.fillRect(-12, -2, 20, 4); ctx.fillStyle = s.col; ctx.beginPath(); ctx.moveTo(8, -6); ctx.lineTo(16, 0); ctx.lineTo(8, 6); ctx.fill(); ctx.restore();
+    } else {
+      ctx.fillStyle = s.col === '#311b92' ? 'rgba(49,27,146,0.35)' : 'rgba(255,152,0,0.35)'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r + 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(s.x - 3, s.y - 3, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}; }
+
+// ---------- kahani: har world ke baad crystal ka tukda ----------
+Object.assign(STR.hi, {
+  stW4: 'Par ye kya! ANDHERA SAYA ne Crystal ke 6 tukde kar diye\naur duniya ke 6 kone mein bikher diye. Chalo dhoondhne!',
+  stW5: 'Pehla tukda mila! Kaalu ki syahi ke peeche chamak raha tha.\nAgla tukda NEON SHEHAR ki oonchi imaraton mein hai.',
+  stW6: 'Doosra tukda! Robo-Raja ke tower mein tha.\nAb JWALAMUKHI DWEEP - aag aur lava ka desh.',
+  stW7: 'Teesra tukda! Dragon ki gufa se nikla.\nAgla tukda ANTARIKSH mein hai - Space Suit pehen ke chalo!',
+  stW8: 'Chautha tukda! Ufo-Raja ke jahaz mein tha.\nAb ULTA MAHAL - jahan gravity bhi ulti chalti hai.',
+  stW9: 'Paanchva tukda! Jaadugar Ghadi ke andar.\nAakhri tukda CRYSTAL KE DIL mein hai - Andhera Saya wahin hai!',
+  stEnd1: 'Andhera Saya mit gaya! Crystal ke saare 6 tukde jud gaye\naur duniya pehle se bhi zyada chamak uthi!',
+  stEnd2: 'Tikku aur uske dost ghar laute - ab har world mein\nroshni hai. Shabaash, Crystal ke rakhwale!',
+  suitTitle: '🚀 SPACE SUIT', suitNeed: 'Antariksh mein saans lene ke liye Space Suit chahiye!',
+});
+Object.assign(STR.en, {
+  stW4: 'But wait! THE DARK SHADOW broke the Crystal into 6 pieces\nand scattered them across the world. Let\'s find them!',
+  stW5: 'First piece found! It glowed behind Inky\'s ink.\nThe next piece is in the tall towers of NEON CITY.',
+  stW6: 'Second piece! It was in the Robo King\'s tower.\nNow VOLCANO ISLE - a land of fire and lava.',
+  stW7: 'Third piece! Out of the dragon\'s cave.\nThe next piece is in OUTER SPACE - wear the Space Suit!',
+  stW8: 'Fourth piece! It was on the UFO King\'s ship.\nNow the UPSIDE PALACE - where even gravity flips.',
+  stW9: 'Fifth piece! Inside the Wizard Clock.\nThe last piece is in the CRYSTAL HEART - the Dark Shadow waits there!',
+  stEnd1: 'The Dark Shadow is gone! All 6 Crystal pieces join\nand the world shines brighter than ever!',
+  stEnd2: 'Tikku and friends head home - every world is bright\nagain. Well done, Guardian of the Crystal!',
+  suitTitle: '🚀 SPACE SUIT', suitNeed: 'You need a Space Suit to breathe in Outer Space!',
+});
+const W_INTRO = { 4: [{ th: 'night', scene: 'gone', key: 'stW4' }], 5: [{ th: 'deepsea', scene: 'piece', key: 'stW5' }], 6: [{ th: 'neon', scene: 'piece', key: 'stW6' }],
+  7: [{ th: 'volcano', scene: 'piece', key: 'stW7' }], 8: [{ th: 'space', scene: 'piece', key: 'stW8' }], 9: [{ th: 'ulta', scene: 'piece', key: 'stW9' }] };
+const ENDING9 = [{ th: 'crystal', scene: 'home', key: 'stEnd1' }, { th: 'day', scene: 'party', key: 'stEnd2' }];
+const storySeen = w => (P().wstory || {})[w];
+const markStory = w => { P().wstory = P().wstory || {}; P().wstory[w] = 1; persist(); };
+{ const base = afterClear; afterClear = function () {
+  const i = levelIndex, adv = gameMode === 'adv' || gameMode === 'duo';
+  const wn = i === NW - 1 ? 3 : i >= NW && (i - NW) % 6 === 5 ? worldOf(i) : 0;
+  if (!adv || !wn) return base();
+  track('world-' + (i + 1) + '-clear', 'World ' + (i + 1) + ' paar kiya'); saveHighScore();
+  checkpoint = null; levelDeaths = 0;
+  if (save.set.diff === 2) unlock('hard');
+  const keep = { leaf: player.leaf, fire: player.fire, wing: player.wing, shield: player.shield };
+  if (wn === 9) { // poora game khatam!
+    winWorld = 3; track('win9', 'World 9 jeeta - poora game');
+    startStory(ENDING9, () => { state = 'win'; stateTimer = 0; endRun('adv', true); });
+    return;
+  }
+  if (wn === 3) unlock('w3');
+  const next = wn + 1, pages = (wn === 3 ? ENDING3 : []).concat(W_INTRO[next]);
+  markStory(next);
+  startStory(pages, () => {
+    levelIndex = i + 1;
+    if (next === 7 && !hasSuit()) { mapSel = i + 1; menuSel = 0; goState('suit'); return; }
+    loadLevel(levelIndex, keep); state = 'ready'; stateTimer = 0;
+  });
+}; }
+{ const base = startFrom; startFrom = function (i) {
+  if (W7_LV(i) && !hasSuit()) { mapSel = i; menuSel = 0; SFX.bump(); goState('suit'); return; }
+  base(i);
+  const w = worldOf(i);
+  if (w >= 4 && i === wsIdx(w) && gameMode === 'adv' && !storySeen(w)) { markStory(w); startStory(W_INTRO[w], () => { state = 'ready'; stateTimer = 0; }); }
+}; }
+
+// ---------- Space Suit screen ----------
+function suitItems() {
+  return [
+    { label: () => P().suit ? L2('✔ Space Suit tumhara hai - ▶ KHELO', '✔ You own the Space Suit - ▶ PLAY') : L2('🪙 20 mein Space Suit lo', 'Get the Space Suit for 🪙 20'),
+      act: () => { if (!hasSuit()) { if (!pay(20, 'suit')) return; P().suit = 1; persist(); toast(L2('🚀 Space Suit mil gaya!', '🚀 Space Suit is yours!'), '#80d8ff'); }
+        startFrom(W7_LV(mapSel) ? mapSel : wsIdx(7)); } },
+    { label: () => L2(`🧩 Hisse mile: ${suitParts()}/6`, `🧩 Parts found: ${suitParts()}/6`),
+      act: () => { if (hasSuit()) return startFrom(wsIdx(7)); toast(L2('World 4, 5, 6 ke pehle aur teesre level ke chhupe kamre dhoondho', 'Search the secret rooms of levels 1 and 3 in Worlds 4, 5 and 6'), '#ffe082'); } },
+    { label: t('back'), act: () => { SFX.tick(); goState('map'); } },
+  ];
+}
+function drawSuit() {
+  text(t('suitTitle'), W / 2, 44, 34, '#80d8ff');
+  drawSikkeBox(W - 200, 20);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(60, 90, 300, 340, 20); ctx.fill();
+  drawSuitIcon(210, 250, 4 + Math.sin(frame * 0.05) * 0.1);
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = i < suitParts() ? '#4fc3f7' : 'rgba(255,255,255,0.2)'; rr(90 + i * 42, 380, 34, 20, 6); ctx.fill(); }
+  text(t('suitNeed'), 640, 110, 17, '#ffe082');
+  text(L2('Sirf sikke se ya khud dhoondh ke - free nahi', 'Coins or explore - never free'), 640, 136, 13, '#b0bec5');
+  drawMenu(menuItems(), 420, 170, 440, 50, 64, 19);
+}
+SUB_SCREENS.suit = drawSuit;
+MENU_STATES.add('suit');
+{ const base = menuItems; menuItems = function () {
+  if (state === 'suit') return suitItems();
+  const it = base();
+  if (state === 'chars' && !save.chars.includes('gubbu')) return it.filter(x => x.ch !== 'gubbu');
+  return it;
+}; }
+
+// ---------- 👽 Alien GUBBU: chhupa dost-kirdaar (Antariksh ke Laal Grah ke chhupe kamre mein) ----------
+CHARS.gubbu = { name: 'Gubbu', price: 0, jump: 1.02, speed: 0.95, glide: true, tough: false };
+CHAR_IDS.push('gubbu');
+CHAR_LOOK.gubbu = { body: '#76ff03', belly: '#ccff90', leg: '#33691e' };
+if (STR.hi.charDesc) STR.hi.charDesc.gubbu = 'Alien dost: hawa mein bahut der tairta hai';
+if (STR.en.charDesc) STR.en.charDesc.gubbu = 'Alien friend: floats in the air for ages';
+{ const base = drawHero; drawHero = function (cx, by, facing, anim, opts = {}) {
+  base(cx, by, facing, anim, opts);
+  if (opts.kind !== 'gubbu') return;
+  ctx.save(); ctx.translate(cx, by); ctx.scale(facing * (opts.sx || 1), opts.sy || 1);
+  ctx.strokeStyle = '#33691e'; ctx.lineWidth = 1.6; // do antenna
+  for (const ax of [-2, 6]) { ctx.beginPath(); ctx.moveTo(ax, -30); ctx.lineTo(ax + Math.sin(frame * 0.1 + ax) * 3, -40); ctx.stroke(); ctx.fillStyle = '#ff4081'; ctx.beginPath(); ctx.arc(ax + Math.sin(frame * 0.1 + ax) * 3, -41, 2.4, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}; }
+
+// ---------- World Map: 3 panne (World 1-3, 4-6, 7-9) ----------
+const mapPage = () => mapSel < NW ? 0 : mapSel < wsIdx(7) ? 1 : 2;
+const pageNode = i => { const j = i - NW, row = Math.floor(j / 6) % 3, c = j % 6; return { x: 120 + (row === 1 ? 5 - c : c) * 144, y: 122 + row * 108 + Math.sin(c * 1.4) * 6 }; };
+function goPage(pg) {
+  const first = pg === 0 ? 0 : pg === 1 ? NW : wsIdx(7), maxU = Math.min(save.unlocked, LEVELS.length - 1);
+  if (first > maxU) { toast(L2(`World ${pg === 1 ? 4 : 7} abhi band hai - pehle pichhla world jeeto`, `World ${pg === 1 ? 4 : 7} is locked - beat the world before it`), '#ffcc80'); SFX.bump(); return; }
+  SFX.tick(); mapSel = pg === 0 ? Math.min(maxU, NW - 1) : Math.min(maxU, first + 5 + (pg === 1 ? 12 : 12));
+}
+function drawPageArrows(pg) {
+  if (pg > 0) drawButton(pg === 1 ? '◀ W1-3' : '◀ W4-6', 150, 14, 130, 44, false, () => goPage(pg - 1), 17);
+  if (pg < 2) drawButton(pg === 0 ? 'W4-6 ▶' : 'W7-9 ▶', W - 280, 14, 130, 44, false, () => goPage(pg + 1), 17);
+}
+{ const base = drawMap; drawMap = function () {
+  const pg = mapPage();
+  if (pg === 0) {
+    const extra = LEVELS.splice(NW);
+    try { base(); } finally { LEVELS.push(...extra); }
+    drawPageArrows(0); return;
+  }
+  cam.x = frame * 0.6;
+  drawBackground(THEMES[pg === 1 ? 'deepsea' : 'space'], cam.x);
+  overlay(0.25);
+  const title = gameMode === 'trial' ? t('modeTrial') : gameMode === 'duo' ? t('modeDuo') : t('map');
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(W / 2 - 190, 12, 380, 48, 14); ctx.fill();
+  text(title, W / 2, 37, 30, '#ffcc4d');
+  drawPageArrows(pg);
+  const maxU = Math.min(save.unlocked, LEVELS.length - 1), i0 = pg === 1 ? NW : wsIdx(7), i1 = i0 + 18;
+  ctx.save(); ctx.setLineDash([12, 10]); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.beginPath(); for (let i = i0; i < i1; i++) { const n = pageNode(i); i === i0 ? ctx.moveTo(n.x, n.y) : ctx.lineTo(n.x, n.y); } ctx.stroke(); ctx.restore();
+  for (let r = 0; r < 3; r++) { // world ka naam
+    const w = (pg === 1 ? 4 : 7) + r, n = pageNode(i0 + r * 6), open = maxU >= i0 + r * 6;
+    const lbl = `${WORLDS[w].emo} WORLD ${w}: ${WORLDS[w].name[lang]}` + (w === 7 && !hasSuit() ? `  🚀🔒 (🪙20 / 🧩${suitParts()}/6)` : '');
+    ctx.font = 'bold 14px system-ui, sans-serif'; const tw = ctx.measureText(lbl).width + 24;
+    const lx = r === 1 ? Math.min(W - 10 - tw, n.x - tw + 30) : Math.max(10, n.x - 30);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(lx, n.y - 58, tw, 24, 10); ctx.fill();
+    text(lbl, lx + 12, n.y - 46, 14, open ? '#ffcc4d' : '#bdbdbd', 'left');
+  }
+  for (let i = i0; i < i1; i++) {
+    const L = LEVELS[i], n = pageNode(i), open = i <= maxU, sel = i === mapSel, r = L.boss ? 26 : 21;
+    if (sel) { const g = ctx.createRadialGradient(n.x, n.y, r, n.x, n.y, r + 24); g.addColorStop(0, 'rgba(255,241,118,0.6)'); g.addColorStop(1, 'rgba(255,241,118,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, r + 24, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(n.x, n.y + r - 2, r, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = open ? NODE_COL[L.theme] || '#8bc34a' : '#616161'; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.ellipse(n.x - r * 0.3, n.y - r * 0.4, r * 0.45, r * 0.25, -0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = sel ? 5 : 3; ctx.strokeStyle = sel ? '#fff59d' : L.boss ? '#ff1744' : '#ffffff'; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.stroke();
+    if (open) text(String(i + 1), n.x, n.y + 1, 19, '#fff'); else drawLock(n.x, n.y);
+    if (gameMode === 'trial') { if (save.times[i]) text(fmtTime(save.times[i]), n.x, n.y + r + 13, 11, '#e1f5fe'); }
+    else for (let k = 0; k < 3; k++) drawStar(n.x - 14 + k * 14, n.y + r + 12, 6, k < (save.stars[i] || 0) ? '#ffd54f' : 'rgba(255,255,255,0.3)');
+    if (L.boss) text('BOSS', n.x, n.y + r + 27, 11, '#ff8a80'); else if (L.wk === 4) text('TWIST', n.x, n.y + r + 27, 10, '#80d8ff');
+    ui.push({ x: n.x - r - 8, y: n.y - r - 8, w: 2 * r + 16, h: 2 * r + 16, act: () => { if (!open) return toastLocked(); if (mapSel === i) startFrom(i); else { mapSel = i; SFX.tick(); } } });
+  }
+  const n = pageNode(mapSel), hop = Math.abs(Math.sin(frame * 0.1)) * 10;
+  ctx.save(); ctx.translate(n.x, n.y - (LEVELS[mapSel].boss ? 26 : 21) - 2 - hop); ctx.scale(1.3, 1.3); drawHero(0, 0, 1, 0, { kind: save.char, scarf: scarfCol() }); ctx.restore();
+  const L = LEVELS[mapSel];
+  ctx.fillStyle = 'rgba(10,12,30,0.72)'; rr(220, 404, 520, 56, 14); ctx.fill();
+  text(`WORLD ${mapSel + 1}  -  ${L.name}`, W / 2, 424, 22, '#fff');
+  const sub = gameMode === 'trial' ? `${t('best')}: ${save.times[mapSel] ? fmtTime(save.times[mapSel]) : '--'}` : `${t('sDiff')}: ${t('diffs')[save.set.diff]}`;
+  text(sub, W / 2, 447, 14, '#ffe082');
+  drawButton(t('back'), 20, 480, 170, 44, false, mapBack, 18);
+  drawButton(t('play'), W / 2 - 110, 474, 220, 52, true, () => { SFX.tick(); startFrom(mapSel); }, 22);
+  if (!drawMapBoosts() && !touchMode) text(t('mapHint'), W - 20, 502, 13, '#fff', 'right');
+}; }
+
 // ---------- BETA nishan ----------
 { const base = render; render = function () {
   base();
@@ -1334,6 +2131,7 @@ function runAutotest() {
   save.set.diff = 1; gameMode = 'adv';
   const press = k => { keys[k] = true; pressed.add(k); };
   const botPlay = (i, r, cpTx) => {
+      AUTOBOT = true;
       resetRun(99); checkpoint = cpTx ? { level: i, tx: cpTx } : null; levelIndex = i; loadLevel(i); state = 'playing'; paused = false;
       r.w = level.w; r.hasPortal = !!portal || !!LEVELS[i].boss; r.gems = levelTotalGems;
       render();
@@ -1348,19 +2146,24 @@ function runAutotest() {
         keys.ArrowRight = true; keys.ShiftLeft = true;
         const footRow = Math.floor((p.y + p.h - 4) / TILE);
         const groundAt = (px, rows) => { const tx = Math.floor(px / TILE); for (let d = 1; d <= rows; d++) if (isSolid(tx, footRow + d) || isOneWay(tx, footRow + d)) return true; return false; };
-        const wall = [20, 34].some(a => isSolid(Math.floor((p.x + p.w + a - 14) / TILE), footRow) || isSolid(Math.floor((p.x + p.w + a - 14) / TILE), footRow - 1));
+        const solidB = (tx, ty) => isSolid(tx, ty) || level.secrets.some(s => !s.found && tx >= s.x1 && tx <= s.x2 + 1 && ty >= s.y1 - 1 && ty <= s.y2); // chhupa kamra = deewar samjho
+        const wall = [20, 34].some(a => solidB(Math.floor((p.x + p.w + a - 14) / TILE), footRow) || solidB(Math.floor((p.x + p.w + a - 14) / TILE), footRow - 1));
         const gap = [24, 48].some(a => !groundAt(p.x + p.w / 2 + a, 3));
-        if (p.onGround && (wall || gap || stuck > 40)) { jumpT = 20; press('Space'); }
+        if (p.onGround && (wall || gap || stuck > 40)) { jumpT = lvGrav() < 1 ? 40 : 20; press('Space'); }
         else if (!p.onGround && p.vy > 0.5 && p.canDouble && !groundAt(p.x + p.w / 2 + 20, 5)) { press('Space'); jumpT = 14; }
+        else if (!p.onGround && curDef && curDef.wallJump && touchWall(p) > 0 && p.vy > -4) { press('Space'); jumpT = 10; }
+        if (p.wet && frames % 12 === 0) press('Space'); // paani mein tairo
         if (jumpT > 0) { keys.Space = true; jumpT--; }
-        if (stuck > 120) { keys.ArrowRight = false; keys.ArrowLeft = true; } else keys.ArrowLeft = false;
+        const back = stuck > 120 && (stuck - 120) % 150 < 45; // atak gaye: thoda peeche jao, phir daud ke koodo
+        if (back) { keys.ArrowRight = false; keys.ArrowLeft = true; } else keys.ArrowLeft = false;
         update();
         if (chal() && chal().kind === 'chase') r.minLead = Math.min(r.minLead === undefined ? 1e9 : r.minLead, Math.round((p.x - chaseX) / TILE));
         if (p.x > maxX + 1) { maxX = p.x; stuck = 0; } else stuck++;
-        if (stuck > 400) break;
+        if (stuck > 700) break;
         lastX = p.x;
       }
       for (const k of ['ArrowRight', 'ArrowLeft', 'ShiftLeft', 'Space']) keys[k] = false;
+      AUTOBOT = false;
       r.reach = Math.round(maxX / TILE); r.deaths = deaths; r.frames = frames;
       r.done = state === 'clear' || levelIndex !== i;
       if (LEVELS[i].boss) { // boss: arena tak pahuncho, phir boss AI chalao aur khud haraao
@@ -1487,8 +2290,54 @@ function runAutotest() {
     out.chal.push(r);
   }, 'chal ' + c.id);
   save.unlocked = unl; gameMode = 'adv';
+  // naye worlds 4-9: har chaal khud jaancho
+  safe(() => {
+    const r = {}, startL = i => { gameMode = 'adv'; checkpoint = null; resetRun(99); levelIndex = i; loadLevel(i); state = 'playing'; paused = false; AUTOBOT = false; };
+    const tick = (n, f) => { for (let k = 0; k < n; k++) { if (f) f(); update(); } };
+    r.count = LEVELS.length - NW; r.bosses = RUSH.length;
+    // samundar: saans khatam = jaan gayi; bulbula = saans wapas
+    startL(wsIdx(4)); r.water = !!level.water && curDef.X.vents.length > 2;
+    player.x = 40 * TILE; player.y = 10 * TILE; const l0 = lives; let died = false;
+    tick(1600, () => { player.invuln = 5; if (state !== 'playing') died = true; });
+    r.drown = died || lives < l0;
+    startL(wsIdx(4)); player.x = 40 * TILE; player.y = 10 * TILE; update(); player.air = 100;
+    wObj.bub.push({ x: player.x + 11, y: player.y + 14, r: 10 }); update(); r.bubble = player.air > 300;
+    // neon: wall jump + switch darwaza
+    startL(wsIdx(5));
+    let wx = -1; for (let tx = 20; tx < level.w - 2 && wx < 0; tx++) if (level.grid[9][tx] === 'B' && level.grid[14][tx] === 'B' && level.grid[14][tx - 1] === '.') wx = tx;
+    if (wx > 0) { player.x = wx * TILE - player.w - 1; player.y = 11 * TILE; player.vy = 1; player.onGround = false; player.coyote = 0; press('Space'); keys.Space = true; update(); keys.Space = false; r.wallJump = player.vy < -6; } else r.wallJump = 'no wall';
+    let sl = -1; for (let k = wsIdx(5); k < wsIdx(6) && sl < 0; k++) { startL(k); if (wObj.sw.length) sl = k; }
+    if (sl >= 0) { const s = wObj.sw[0]; player.x = s.x + 4; player.y = 15 * TILE - player.h; player.vy = 0; tick(3); r.door = s.on && level.grid[10][s.door] === '.'; } else r.door = 'no switch';
+    // jwalamukhi: lava jwaar
+    startL(wsIdx(6) + 4); const l1 = lives; player.x = 30 * TILE; player.y = 15 * TILE - player.h; player.invuln = 0; player.star = 0; player.shield = false; player.leaf = false;
+    wObj.t = 250; tick(2); r.tide = lives < l1 || player.dying || player.invuln > 0;
+    // antariksh: kam gravity, oxygen ghatta hai, jetpack; Space Suit ke bina nahi
+    startL(wsIdx(7)); const a0 = player.air; tick(10); r.o2 = player.air < a0 && curDef.grav === 0.5;
+    P().suit = 0; P().parts = {}; P().sikke = 20; gameMode = 'adv'; startFrom(wsIdx(7)); r.suitLock = state === 'suit'; render();
+    suitItems()[0].act(); r.suitBuy = state !== 'suit' && P().sikke === 0 && levelIndex === wsIdx(7) && P().suit === 1;
+    for (let f = 0; f < 400 && state === 'story'; f++) { press('Enter'); update(); }
+    save.chars = save.chars.filter(c => c !== 'gubbu');
+    startL(wsIdx(7) + 3); const gi = wObj.items.find(q => q.kind === 'gubbu');
+    if (gi) { player.x = gi.x; player.y = gi.y; tick(2); } r.gubbu = save.chars.includes('gubbu');
+    // ulta mahal: ulti gravity mein upar uthna
+    startL(wsIdx(8)); const z = curDef.X.zones[0];
+    if (z) { player.x = (z[0] + 2) * TILE; player.y = 12 * TILE; player.vy = 0; const y0 = player.y; tick(30); r.zone = player.y < y0 - 40; } else r.zone = 'no zone';
+    // world khatam -> kahani -> agla world; World 9 -> jeet
+    gameMode = 'adv'; startL(NW - 1); levelIndex = NW - 1; afterClear(); const st1 = state;
+    for (let f = 0; f < 50 && state === 'story'; f++) finishStory();
+    r.toW4 = st1 === 'story' && state === 'ready' && levelIndex === NW;
+    startL(wsIdx(9) + 5); levelIndex = wsIdx(9) + 5; afterClear(); for (let f = 0; f < 50 && state === 'story'; f++) finishStory();
+    r.win9 = state === 'win';
+    // map ke panne
+    gameMode = 'adv'; save.unlocked = LEVELS.length - 1;
+    for (const m of [3, NW + 2, NW + 9, wsIdx(7) + 1, wsIdx(9) + 5]) { state = 'map'; mapSel = m; ui = []; render(); }
+    r.map = true;
+    render();
+    for (const k of Object.keys(r)) if (r[k] !== true && k !== 'count' && k !== 'bosses') out.errors.push('worlds: ' + k + ' ' + JSON.stringify(r[k]));
+    out.worlds = r; P().suit = 0; P().parts = {};
+  }, 'worlds');
   // saari screens
-  for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes', 'chal']) {
+  for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes', 'chal', 'suit']) {
     safe(() => { state = s; menuSel = 0; for (let k = 0; k < 14; k++) { menuSel = k; ui = []; render(); } out.screens.push(s); }, 'screen ' + s);
   }
   try { localStorage.setItem(SAVE_KEY, savedSave); } catch (e) {}

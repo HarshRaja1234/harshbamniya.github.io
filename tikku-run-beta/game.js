@@ -4226,7 +4226,7 @@ function drawChars() {
   drawHero(0, 0, 1, frame * 0.2, { kind: cur, running: true, scarf: scarfCol() }); ctx.restore();
   text(CHARS[cur].name, 220, 420, 24, '#fff');
   text(t('charDesc')[cur], 220, 450, 13, '#ffe082');
-  drawMenu(items, 420, 92, 490, 46, 55, 18);
+  drawMenu(items, 420, 92, 490, items.length > 8 ? 42 : 46, items.length > 8 ? 49 : 55, 18);
 }
 function drawAccount() {
   text(t('accTitle'), W / 2, 40, 32, '#ffcc4d');
