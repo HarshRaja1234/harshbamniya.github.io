@@ -47,7 +47,7 @@ const BOMBS = {
   grenade: { name: { hi: 'GRENADE', en: 'GRENADE' }, price: 5 },
   freeze: { name: { hi: 'FREEZE BOMB', en: 'FREEZE BOMB' }, price: 3 },
   chipku: { name: { hi: 'CHIPKU BOMB', en: 'STICKY BOMB' }, price: 7 },
-  blackhole: { name: { hi: 'BLACK HOLE', en: 'BLACK HOLE' }, price: 10, space: true },
+  blackhole: { name: { hi: 'BLACK HOLE', en: 'BLACK HOLE' }, price: 20, space: true },
 };
 const BOMB_EMO = { grenade: '💣', freeze: '❄️', chipku: '🩷', blackhole: '🌀' };
 // gun upgrade: Lv2 🪙 10, Lv3 🪙 20 (har level: damage +30%, goli +25%)
@@ -62,7 +62,7 @@ const SKINS = {
   astro: { name: { hi: 'ASTRONAUT', en: 'ASTRONAUT' }, price: 12 },
   raja: { name: { hi: 'RAJA', en: 'KING' }, price: 15 },
 };
-const DRONE_PRICE = 12, ROBOT_PRICE = 25;
+const DRONE_PRICE = 12, ROBOT_PRICE = 100;
 // Competitive modes (time trial, boss rush, daily, endless) mein hathiyar band, taaki leaderboard barabar rahe
 const weaponsOK = () => gameMode === 'adv' || gameMode === 'duo' || gameMode === 'custom';
 const BOSS_BOMB_MAX = 2;
@@ -562,7 +562,7 @@ function drawSkinOverlay(skin) {
   base(id, x, y);
 }; }
 
-// ---------- Robot Bolt-u: naya kirdaar (🪙 25) ----------
+// ---------- Robot Bolt-u: naya kirdaar (🪙 100) ----------
 CHARS.robot = { name: 'Bolt-u', price: 0, sikke: ROBOT_PRICE, jump: 1, speed: 0.97, glide: false, tough: false, flap: 1 };
 CHAR_IDS.push('robot');
 if (STR.hi.charDesc) Object.assign(STR.hi.charDesc, { robot: 'Rocket jump + aankh ka laser (F)' });
@@ -2116,12 +2116,12 @@ function drawPageArrows(pg) {
 //  v30: Mega Pack, Drone upgrade, savaari skins, ULTI GRAVITY (chhat par chalna),
 //  version number (Settings) aur "Kya naya hai" popup
 // =====================================================
-const GAME_VER = '3.0';
+const GAME_VER = '3.1';
 if (!Array.isArray(P().vskins)) P().vskins = [];
 if (!P().vskin || typeof P().vskin !== 'object') P().vskin = {};
 
 // ---------- 🎁 Mega Pack (sab bomb ek saath, sasta) ----------
-const MEGA_PRICE = 18, MEGA = { grenade: 2, freeze: 2, chipku: 1, blackhole: 1 }; // alag-alag = 🪙 33
+const MEGA_PRICE = 30, MEGA = { grenade: 2, freeze: 2, chipku: 1, blackhole: 1 }; // alag-alag = 🪙 43
 // ---------- 🛸 Drone upgrade ----------
 const DRONE_UPG = { 2: 10, 3: 20 };
 const droneLv = () => Math.min(3, P().droneLv || 1);
@@ -2217,7 +2217,7 @@ let vskinForce = null; // dukaan mein dikhane ke liye
   return it;
 }; }
 Object.assign(ARM_DESC, {
-  mega: { hi: '2 Grenade + 2 Freeze + 1 Chipku + 1 Black Hole. Alag-alag 🪙 33 ke, yahan sirf 🪙 18.', en: '2 Grenade + 2 Freeze + 1 Sticky + 1 Black Hole. 🪙 33 separately, just 🪙 18 here.' },
+  mega: { hi: '2 Grenade + 2 Freeze + 1 Chipku + 1 Black Hole. Alag-alag 🪙 43 ke, yahan sirf 🪙 30.', en: '2 Grenade + 2 Freeze + 1 Sticky + 1 Black Hole. 🪙 43 separately, just 🪙 30 here.' },
   dupg: { hi: 'Lv2: laser 1 damage, tez, door se gems. Lv3: do dushman ek saath.', en: 'Lv2: 1-damage laser, faster, longer gem pull. Lv3: two targets at once.' },
   'vskin:neon': { hi: 'Skateboard ka chamakta neon roop. Sirf dikhawat.', en: 'A glowing neon skateboard. Looks only.' },
   'vskin:race': { hi: 'Bike ka laal racing roop, number 7. Sirf dikhawat.', en: 'A red racing bike, number 7. Looks only.' },
@@ -2319,10 +2319,11 @@ let flipDrawSet = null;
 
 // ---------- Version number (Settings) + "Kya naya hai" ----------
 const WHATS_NEW = [
+  ['⚡', 'Kirdaaron ki taakat: Kirdaar screen par "Sabki taakat dekho"', 'Character powers: "See all powers" on the Characters screen'],
   ['🌊', 'Naye Worlds 4-9: 36 level, 6 naye boss', 'New Worlds 4-9: 36 levels, 6 new bosses'],
   ['🙃', 'Ulti gravity: Ulta Mahal mein 🔄 gola chhuo, chhat par chalo', 'Flip gravity: touch a 🔄 orb in the Upside Palace, walk on the ceiling'],
   ['🚀', 'Space Suit (🪙 20 ya 6 chhupe hisse) aur Alien Gubbu', 'Space Suit (🪙 20 or 6 hidden parts) and Alien Gubbu'],
-  ['🎁', 'Mega Pack: 6 bomb sirf 🪙 18 mein', 'Mega Pack: 6 bombs for just 🪙 18'],
+  ['🎁', 'Mega Pack: 6 bomb 🪙 30 mein (Black Hole ab 🪙 20)', 'Mega Pack: 6 bombs for 🪙 30 (Black Hole now 🪙 20)'],
   ['🛸', 'Drone upgrade Lv2 / Lv3', 'Drone upgrade Lv2 / Lv3'],
   ['🛹', 'Savaari skins: Neon Board, Lal Racing Bike', 'Ride skins: Neon Board, Red Racing Bike'],
   ['🗺️', 'World Map ke 3 panne (upar ▶ button)', 'World Map now has 3 pages (▶ at the top)'],
@@ -2333,7 +2334,7 @@ function drawWhatsNew() {
   ctx.fillStyle = 'rgba(10,12,30,0.78)'; rr(110, 26, W - 220, 420, 20); ctx.fill();
   ctx.strokeStyle = '#ffcc4d'; ctx.lineWidth = 2; rr(110, 26, W - 220, 420, 20); ctx.stroke();
   text(L2(`✨ KYA NAYA HAI  ·  v${GAME_VER}`, `✨ WHAT'S NEW  ·  v${GAME_VER}`), W / 2, 62, 28, '#ffcc4d');
-  WHATS_NEW.forEach(([e, hi, en], i) => { text(e, 160, 112 + i * 46, 24, '#fff'); text(lang === 'hi' ? hi : en, 192, 112 + i * 46, 17, '#fff', 'left'); });
+  WHATS_NEW.forEach(([e, hi, en], i) => { text(e, 160, 106 + i * 42, 22, '#fff'); text(lang === 'hi' ? hi : en, 192, 106 + i * 42, 17, '#fff', 'left'); });
   drawMenu(menuItems(), W / 2 - 130, 466, 260, 48, 0, 20);
 }
 SUB_SCREENS.whatsnew = drawWhatsNew;
@@ -2356,6 +2357,67 @@ SUB_SCREENS.settings = function () {
   }
   base();
   if (state === 'title') text('v' + GAME_VER, 14, H - 12, 12, 'rgba(255,255,255,0.5)', 'left');
+}; }
+
+// ---------- ⚡ Kirdaaron ki taakat: har kirdaar kya kar sakta hai ----------
+const POWERS = {
+  fox:    [['⚖️', 'Sab kuch barabar', 'Well balanced'], ['⭐', 'Shuruaat ke liye best', 'Best to start with']],
+  bunny:  [['🦘', 'Sabse ooncha jump', 'Highest jump']],
+  panda:  [['🌵', 'Kaanton wale par bhi kood', 'Stomps spiky enemies']],
+  owl:    [['🪶', 'Jump dabaye rakho = glide', 'Hold jump to glide']],
+  tota:   [['🪽', 'Hawa mein 2 baar aur udaan', '2 extra flaps in mid-air']],
+  turtle: [['🐢', 'Har jaan 1 chot khol par', 'Shell blocks 1 hit/life']],
+  robot:  [['🚀', 'Rocket jump: hawa mein +1', 'Rocket jump: +1 air jump'],
+           ['👁️', 'Aankh ka laser (F), muft', 'Eye laser (F), free'],
+           ['🛸', 'Drone saathi (sirf Bolt-u)', 'Drone buddy (Bolt-u only)']],
+  gubbu:  [['👽', 'Hawa mein der tak tairta', 'Floats for ages'], ['🔭', 'Antariksh mein chhupa', 'Hidden in Space']],
+};
+function charPrice(id) {
+  const c = CHARS[id];
+  if (save.chars.includes(id)) return ['✔ ' + L2('TUMHARA', 'OWNED'), '#a5d6a7'];
+  if (c.sikke) return ['🪙 ' + c.sikke, '#ffe082'];
+  if (id === 'gubbu') return [L2('🔒 CHHUPA', '🔒 HIDDEN'), '#b0bec5'];
+  return ['💎 ' + c.price, '#b3e5fc'];
+}
+function drawPowers() {
+  text(L2('⚡ KIRDAARON KI TAAKAT', '⚡ CHARACTER POWERS'), W / 2, 34, 30, '#ffcc4d');
+  const ids = CHAR_IDS.filter(id => POWERS[id]), cw = 222, ch = 196, gx = 8, gy = 8;
+  const x0 = (W - (4 * cw + 3 * gx)) / 2, y0 = 62;
+  const maxJ = Math.max(...ids.map(id => CHARS[id].jump)), maxS = Math.max(...ids.map(id => CHARS[id].speed));
+  ids.forEach((id, i) => {
+    const c = CHARS[id], x = x0 + (i % 4) * (cw + gx), y = y0 + Math.floor(i / 4) * (ch + gy);
+    const hidden = id === 'gubbu' && !save.chars.includes('gubbu'), star = id === 'robot';
+    ctx.fillStyle = star ? 'rgba(79,195,247,0.16)' : 'rgba(0,0,0,0.42)'; rr(x, y, cw, ch, 14); ctx.fill();
+    if (star) { ctx.strokeStyle = '#4fc3f7'; ctx.lineWidth = 2; rr(x, y, cw, ch, 14); ctx.stroke(); }
+    // kirdaar ki tasveer
+    ctx.save(); ctx.translate(x + 38, y + 74); ctx.scale(1.9, 1.9);
+    if (hidden) ctx.filter = 'brightness(0)';
+    drawHero(0, 0, 1, frame * 0.2, { kind: id, running: true, scarf: scarfCol() }); ctx.restore();
+    text(hidden ? '???' : c.name, x + 76, y + 24, 19, '#fff', 'left');
+    const [pt, pc] = charPrice(id); text(pt, x + 76, y + 46, 13, pc, 'left');
+    // jump / speed patti (sabse zyada wale ke hisaab se)
+    [[L2('JUMP', 'JUMP'), c.jump / maxJ], [L2('SPEED', 'SPEED'), c.speed / maxS]].forEach(([lb, v], k) => {
+      const by = y + 64 + k * 16;
+      text(lb, x + 76, by + 3, 10, '#cfd8dc', 'left');
+      ctx.fillStyle = 'rgba(255,255,255,0.15)'; rr(x + 120, by - 1, 88, 7, 3); ctx.fill();
+      ctx.fillStyle = '#ffcc4d'; rr(x + 120, by - 1, 88 * Math.max(0.15, (v - 0.8) / 0.2), 7, 3); ctx.fill();
+    });
+    (POWERS[id] || []).forEach(([e, hi, en], k) => {
+      const ty = y + 112 + k * 26;
+      text(e, x + 20, ty, 15, '#fff');
+      text(hidden && k === 0 ? '???' : (lang === 'hi' ? hi : en), x + 34, ty, 12, star ? '#e1f5fe' : '#fff', 'left');
+    });
+    if (star) text(L2('⭐ KHAAS KIRDAAR', '⭐ SPECIAL HERO'), x + cw - 10, y + ch - 12, 11, '#4fc3f7', 'right');
+  });
+  drawMenu(menuItems(), W / 2 - 120, H - 50, 240, 40, 0, 18);
+}
+SUB_SCREENS.powers = drawPowers;
+MENU_STATES.add('powers');
+{ const base = menuItems; menuItems = function () {
+  if (state === 'powers') return [{ label: t('back'), act: () => { menuSel = 0; goState('chars'); } }];
+  const it = base();
+  if (state === 'chars') it.splice(it.length - 1, 0, { label: () => L2('⚡ SABKI TAAKAT DEKHO', '⚡ SEE ALL POWERS'), act: () => { SFX.tick(); menuSel = 0; goState('powers'); } });
+  return it;
 }; }
 
 // ---------- BETA nishan ----------
@@ -2603,7 +2665,7 @@ function runAutotest() {
       r.flipBack = off && player.onGround && player.y > 12 * TILE;
     } else r.flip = 'no flip level';
     // mega pack
-    P().sikke = 18; P().bombs = { grenade: 0, freeze: 0, chipku: 0, blackhole: 0 }; state = 'armory';
+    P().sikke = MEGA_PRICE; P().bombs = { grenade: 0, freeze: 0, chipku: 0, blackhole: 0 }; state = 'armory';
     armoryItems().find(x => x.pv === 'mega').act();
     r.mega = P().sikke === 0 && P().bombs.grenade === 2 && P().bombs.blackhole === 1;
     // drone upgrade
@@ -2623,7 +2685,7 @@ function runAutotest() {
     out.v30 = r;
   }, 'v30');
   // saari screens
-  for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes', 'chal', 'suit', 'whatsnew']) {
+  for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes', 'chal', 'suit', 'whatsnew', 'powers']) {
     safe(() => { state = s; menuSel = 0; for (let k = 0; k < 14; k++) { menuSel = k; ui = []; render(); } out.screens.push(s); }, 'screen ' + s);
   }
   try { localStorage.setItem(SAVE_KEY, savedSave); } catch (e) {}
