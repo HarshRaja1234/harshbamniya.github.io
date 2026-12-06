@@ -1020,10 +1020,10 @@ const diff = () => DIFFS[save.set.diff] || DIFFS[1];
 // ---------- Kirdaar (characters): har ek ki apni khaasiyat ----------
 const CHARS = {
   fox:   { name: 'Tikku', price: 0,   jump: 1,    speed: 1,    glide: false, tough: false },
-  bunny: { name: 'Bunty', price: 200, jump: 1.12, speed: 0.95, glide: false, tough: false },
+  bunny: { name: 'Bunty', price: 200, jump: 1.07, speed: 0.95, glide: false, tough: false },
   panda: { name: 'Bholu', price: 400, jump: 0.95, speed: 0.95, glide: false, tough: true },
   owl:   { name: 'Chiku', price: 700, jump: 1,    speed: 0.92, glide: true,  tough: false },
-  tota:  { name: 'Mithu', price: 1000, jump: 0.98, speed: 1,  glide: false, tough: false, flap: 2 },  // hawa mein 2 baar aur phadphada sakta hai
+  tota:  { name: 'Mithu', price: 1000, jump: 1.05, speed: 1,  glide: false, tough: false, flap: 2 },  // hawa mein 2 baar aur phadphada sakta hai
   turtle:{ name: 'Kachhu', price: 1200, jump: 0.94, speed: 0.9, glide: false, tough: false, shell: true }, // har jaan mein ek chot khol pe
 };
 const CHAR_IDS = Object.keys(CHARS);
