@@ -2,7 +2,7 @@
 // Pehle internet se nayi file laata hai (taaki update turant mile), net na ho to saved copy chalata hai.
 // Asli game aur BETA copy ka cache alag naam se: ek doosre ka cache kabhi nahi mitate.
 const PREFIX = self.location.pathname.includes('-beta/') ? 'tikku-run-beta-v' : 'tikku-run-v';
-const CACHE = PREFIX + '32';
+const CACHE = PREFIX + '33';
 const FILES = ['./', './index.html', './game.js', './plus.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

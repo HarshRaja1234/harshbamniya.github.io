@@ -2341,7 +2341,7 @@ SUB_SCREENS.whatsnew = drawWhatsNew;
 MENU_STATES.add('whatsnew');
 SUB_SCREENS.settings = function () {
   text(t('mSettings'), W / 2, 36, 30, '#ffcc4d');
-  drawMenu(menuItems(), W / 2 - 240, 62, 480, 38, 44, 18);
+  drawMenu(menuItems(), W / 2 - 240, 60, 480, 35, 40, 17);
   text(`Tikku Run v${GAME_VER}${BETA ? ' BETA' : ''}`, W / 2, H - 14, 13, 'rgba(255,255,255,0.6)');
 };
 { const base = menuItems; menuItems = function () {
@@ -2417,6 +2417,98 @@ MENU_STATES.add('powers');
   if (state === 'powers') return [{ label: t('back'), act: () => { menuSel = 0; goState('chars'); } }];
   const it = base();
   if (state === 'chars') it.splice(it.length - 1, 0, { label: () => L2('⚡ SABKI TAAKAT DEKHO', '⚡ SEE ALL POWERS'), act: () => { SFX.tick(); menuSel = 0; goState('powers'); } });
+  return it;
+}; }
+
+// ---------- 🎮 Joypad: saste USB pad (1-2-3-4 wale) ke liye sahi button + apni marzi ke button ----------
+// Xbox/PS jaise "standard" pad: purana hisaab. Baaki (1,2,3,4 likhe wale) pad: button "3" = jump, "4" = fire.
+const PAD_ACTS = [
+  ['jump', '⬆️', 'JUMP', 'JUMP'], ['fire', '🔥', 'FIRE / LASER', 'FIRE / LASER'], ['run', '»', 'DAUDO (RUN)', 'RUN'],
+  ['bomb', '💣', 'BOMB FENKO', 'THROW BOMB'], ['gsw', '🔫', 'GUN BADLO', 'SWITCH GUN'], ['bsw', '🔁', 'BOMB BADLO', 'SWITCH BOMB'],
+];
+const PAD_DEF = {
+  std: { jump: [0], fire: [2, 3], run: [1, 6, 7], bomb: [5], gsw: [4], bsw: [] },
+  gen: { jump: [2], fire: [3], run: [0, 5, 7], bomb: [1], gsw: [4], bsw: [6] }, // 1→0, 2→1, 3→2, 4→3, L1 4, R1 5, L2 6, R2 7
+};
+let padCap = null, padLast = '', padName = '';
+function padMap(gp) {
+  const base = PAD_DEF[gp.mapping === 'standard' ? 'std' : 'gen'], my = P().padMap || {};
+  const used = Object.values(my); // jo button kisi naye kaam ko diya, wo purane kaam se hat jaaye
+  const m = {}; for (const [a] of PAD_ACTS) m[a] = my[a] != null ? [my[a]] : base[a].filter(i => !used.includes(i));
+  return m;
+}
+pollPad = function () {
+  if (!navigator.getGamepads) return;
+  let pads; try { pads = navigator.getGamepads(); } catch (e) { return; }
+  const now = new Set(), duoPlay = gameMode === 'duo' && !isMenuState(), menu = isMenuState();
+  let slot = 0;
+  for (const gp of pads || []) {
+    if (!gp) continue;
+    const b = i => gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5);
+    const down = []; gp.buttons.forEach((x, i) => { if (b(i)) down.push(i); });
+    if (slot === 0) { padName = (gp.id || '').replace(/\(.*?\)/g, '').trim().slice(0, 28); if (down.length) padLast = down.map(i => i + 1).join(' + '); }
+    // button badalne wali screen: agla naya button pakdo
+    if (padCap && slot === 0) {
+      if (padCap.wait) { if (!down.length) padCap.wait = false; }
+      else if (down.length) {
+        const pm = P().padMap = P().padMap || {};
+        for (const k in pm) if (pm[k] === down[0]) delete pm[k]; // ek button = ek kaam
+        pm[padCap.act] = down[0]; persist(); SFX.power();
+        toast(L2(`Ho gaya: button ${down[0] + 1}`, `Done: button ${down[0] + 1}`), '#a5d6a7');
+        padCap = null; padHeld = new Set(down.map(i => 'PadRaw' + i)); return;
+      }
+      slot++; continue;
+    }
+    const m = padMap(gp), any = a => m[a].some(b);
+    // D-pad: button, analog stick, ya "hat" axis (saste pad mein D-pad yahan aata hai)
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, hat = gp.axes.length > 9 ? gp.axes[9] : 9;
+    const hatOn = hat >= -1.05 && hat <= 1.05;
+    const hU = hatOn && (hat < -0.7 || hat > 0.9), hR = hatOn && hat > -0.75 && hat < -0.1, hD = hatOn && hat > -0.2 && hat < 0.45, hL = hatOn && hat > 0.4 && hat < 1.05;
+    const L = b(14) || ax < -0.45 || hL, R = b(15) || ax > 0.45 || hR;
+    const J = any('jump'), Run = any('run'), F = any('fire'), Bo = any('bomb'), Gs = any('gsw'), Bs = any('bsw');
+    const tag = 'G' + Math.min(slot, 1);
+    if (L) now.add(tag + 'L'); if (R) now.add(tag + 'R'); if (J) now.add(tag + 'J'); if (Run) now.add(tag + 'Run'); if (F) now.add(tag + 'F');
+    if (!duoPlay) {
+      if (L) now.add('ArrowLeft'); if (R) now.add('ArrowRight'); if (J) now.add('Space'); if (Run) now.add('ShiftLeft'); if (F) now.add('KeyF');
+      if (!menu) { if (Bo) now.add('KeyB'); if (Gs) now.add('KeyH'); if (Bs) now.add('KeyG'); }
+    }
+    if (b(9)) now.add('PadStart');
+    if (b(8) || (menu && (gp.mapping === 'standard' ? b(1) : Bo))) now.add('PadBack');
+    if (b(12) || ay < -0.6 || hU) now.add('PadUp');
+    if (b(13) || ay > 0.6 || hD) now.add('PadDown');
+    slot++;
+  }
+  for (const k of now) if (!padHeld.has(k)) { keys[k] = true; pressed.add(k); }
+  for (const k of padHeld) if (!now.has(k)) keys[k] = false;
+  if (now.size && touchMode) setTouchMode(false);
+  padHeld = now;
+};
+function padBtnTxt(a) {
+  const my = (P().padMap || {})[a];
+  if (my != null) return L2('button ', 'button ') + (my + 1);
+  const d = PAD_DEF.gen[a]; return d.length ? d.map(i => i < 4 ? String(i + 1) : ['L1', 'R1', 'L2', 'R2'][i - 4]).join(' / ') : '-';
+}
+function drawPadSet() {
+  text(L2('🎮 JOYPAD BUTTON', '🎮 JOYPAD BUTTONS'), W / 2, 34, 30, '#ffcc4d');
+  const has = navigator.getGamepads && [...(navigator.getGamepads() || [])].some(Boolean);
+  text(has ? L2(`Juda hai: ${padName || 'joypad'}   ·   abhi dabaya: ${padLast || '-'}`, `Connected: ${padName || 'joypad'}   ·   last pressed: ${padLast || '-'}`)
+           : L2('Joypad nahi mila - laga ke koi button dabao', 'No joypad found - plug it in and press a button'), W / 2, 66, 14, has ? '#a5d6a7' : '#ff8a80');
+  drawMenu(menuItems(), W / 2 - 250, 86, 500, 38, 44, 17);
+  text(padCap ? L2('👉 Ab joypad par naya button dabao...', '👉 Now press the new button on the joypad...')
+              : L2('Badalna ho to line chuno, phir joypad ka button dabao. Aage-peeche = D-pad / stick, Start = ruko, Select = wapas', 'Pick a line, then press the joypad button. Move = D-pad / stick, Start = pause, Select = back'),
+       W / 2, H - 16, padCap ? 18 : 12, padCap ? '#ffe082' : 'rgba(255,255,255,0.7)');
+}
+SUB_SCREENS.padset = drawPadSet;
+MENU_STATES.add('padset');
+{ const base = menuItems; menuItems = function () {
+  if (state === 'padset') return [
+    ...PAD_ACTS.map(([a, e, hi, en]) => ({ label: () => `${e}  ${lang === 'hi' ? hi : en}   -   ${padCap && padCap.act === a ? '...' : padBtnTxt(a)}`,
+      act: () => { padCap = { act: a, wait: true }; SFX.tick(); } })),
+    { label: () => L2('↺  PEHLE JAISA (DEFAULT)', '↺  RESET TO DEFAULT'), act: () => { P().padMap = {}; padCap = null; persist(); SFX.tick(); } },
+    { label: t('back'), act: () => { padCap = null; menuSel = 0; goState('settings'); } },
+  ];
+  const it = base();
+  if (state === 'settings') it.splice(it.length - 1, 0, { label: () => L2('🎮  JOYPAD BUTTON', '🎮  JOYPAD BUTTONS'), act: () => { SFX.tick(); menuSel = 0; goState('padset'); } });
   return it;
 }; }
 
@@ -2685,7 +2777,7 @@ function runAutotest() {
     out.v30 = r;
   }, 'v30');
   // saari screens
-  for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes', 'chal', 'suit', 'whatsnew', 'powers']) {
+  for (const s of ['title', 'shop', 'armory', 'chars', 'map', 'settings', 'achievements', 'scores', 'modes', 'chal', 'suit', 'whatsnew', 'powers', 'padset']) {
     safe(() => { state = s; menuSel = 0; for (let k = 0; k < 14; k++) { menuSel = k; ui = []; render(); } out.screens.push(s); }, 'screen ' + s);
   }
   try { localStorage.setItem(SAVE_KEY, savedSave); } catch (e) {}
