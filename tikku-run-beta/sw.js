@@ -2,7 +2,7 @@
 // Pehle internet se nayi file laata hai (taaki update turant mile), net na ho to saved copy chalata hai.
 // Asli game aur BETA copy ka cache alag naam se: ek doosre ka cache kabhi nahi mitate.
 const PREFIX = self.location.pathname.includes('-beta/') ? 'tikku-run-beta-v' : 'tikku-run-v';
-const CACHE = PREFIX + '38';
+const CACHE = PREFIX + '39';
 const FILES = ['./', './index.html', './game.js', './plus.js', './gfx.js', './dushman.js', './enemies/meadow.webp', './enemies/autumn.webp', './enemies/night.webp', './enemies/space.webp', './enemies/candy.webp', './enemies/sky.webp', './enemies/city.webp', './enemies/ocean.webp', './enemies/lava.webp', './enemies/cave.webp', './enemies/snow.webp', './enemies/desert.webp', './enemies/jungle.webp', './chars/fox.webp', './chars/bunny.webp', './chars/panda.webp', './chars/owl.webp', './chars/tota.webp', './chars/turtle.webp', './chars/robot.webp', './chars/gubbu.webp', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

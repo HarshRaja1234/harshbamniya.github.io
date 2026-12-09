@@ -1794,9 +1794,10 @@ function collectFor(p) {
       flags.forEach(o => { o.active = false; });
       f.active = true; f.wave = 1;
       checkpoint = { level: levelIndex, tx: f.tx };
-      score += 100; SFX.life(); floatText(f.x + 12, f.y - 8, 'CHECKPOINT', '#a5d6a7');
-      for (let i = 0; i < 16; i++) particles.push({ x: f.x + 12, y: f.y + 10, vx: (Math.random() - 0.5) * 6,
-        vy: -Math.random() * 5, life: 40, color: ['#ffca28', '#66bb6a', '#ffffff'][i % 3] });
+      score += 100; SFX.life(); beep(1320, 1760, 0.35, 'sine', 0.05); // diya jalne ki "ting"
+      floatText(f.x + 12, f.y + f.h - 70, 'CHECKPOINT', '#ffd54f');
+      for (let i = 0; i < 16; i++) particles.push({ x: f.x + 21, y: f.y + f.h - 54, vx: (Math.random() - 0.5) * 4,
+        vy: -Math.random() * 4 - 1, life: 40, color: ['#ffca28', '#ff8f00', '#fff8e1'][i % 3] });
     }
   }
   if (state === 'playing' && portal && overlap(p, { x: portal.x + 6, y: portal.y, w: 20, h: 64 })) {
@@ -2514,30 +2515,50 @@ function drawPortal() {
 }
 
 function drawFlags() {
+  // checkpoint = diya stambh: patthar ka khamba, upar mitti ka diya. Chhoote hi lau jalti hai.
   for (const f of flags) {
-    const px = f.x + 4, top = f.y, bot = f.y + f.h;
-    ctx.fillStyle = '#5d4037'; ctx.fillRect(px - 5, bot - 5, 14, 5);       // base
-    ctx.fillStyle = '#d7ccc8'; ctx.fillRect(px, top, 4, f.h);              // pole
-    ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.arc(px + 2, top, 4, 0, Math.PI * 2); ctx.fill();
-    // flag cloth: band mein grey aur latka hua, active hone par chamakta hua lehraata hai
-    const raise = f.active ? Math.min(1, f.wave / 30) : 0;
-    const fy = top + 4 + (1 - raise) * 46;
-    ctx.fillStyle = f.active ? '#2e9d5b' : '#9e9e9e';
-    ctx.beginPath(); ctx.moveTo(px + 4, fy);
-    for (let i = 0; i <= 6; i++) {
-      const w = f.active ? Math.sin(frame * 0.2 + i * 0.8) * 3 : i * 1.2;
-      ctx.lineTo(px + 4 + i * 4, fy + w);
+    const cx = f.x + 12, bot = f.y + f.h, lit = f.active ? Math.min(1, f.wave / 18) : 0;
+    const fl = Math.sin(frame * 0.31 + f.tx) * 0.5 + Math.sin(frame * 0.13) * 0.5;
+    const wx = cx + 9, wy = bot - 51;                                     // baati (wick) ki jagah
+    if (lit) { // garam roshni ka gola
+      const r = (34 + fl * 3) * lit, g = ctx.createRadialGradient(wx, wy - 6, 2, wx, wy - 6, r);
+      g.addColorStop(0, 'rgba(255,200,90,0.45)'); g.addColorStop(1, 'rgba(255,160,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(wx, wy - 6, r, 0, Math.PI * 2); ctx.fill();
     }
-    for (let i = 6; i >= 0; i--) {
-      const w = f.active ? Math.sin(frame * 0.2 + i * 0.8) * 3 : i * 1.2;
-      ctx.lineTo(px + 4 + i * 4, fy + 18 + w * (f.active ? 1 : 0.3));
+    drawShadow(cx, bot, 13);
+    ctx.fillStyle = '#6d4c41'; rr(cx - 12, bot - 6, 24, 6, 2); ctx.fill();            // chabutra
+    ctx.fillStyle = '#8d6e63'; rr(cx - 9, bot - 10, 18, 5, 2); ctx.fill();
+    ctx.fillStyle = '#a1887f'; rr(cx - 6, bot - 40, 12, 31, 2); ctx.fill();           // khamba
+    ctx.fillStyle = '#c4b0a8'; ctx.fillRect(cx - 5, bot - 39, 3, 29);                 // chamak
+    ctx.fillStyle = '#6d4c41';                                                        // nakkashi
+    for (const y of [bot - 34, bot - 25, bot - 16]) { ctx.fillRect(cx - 6, y, 12, 1.5); ctx.beginPath(); ctx.arc(cx, y + 4.5, 1.6, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#8d6e63'; rr(cx - 10, bot - 45, 20, 6, 2); ctx.fill();           // upar ki thali
+    // mitti ka diya
+    ctx.fillStyle = '#c1502e';
+    ctx.beginPath(); ctx.moveTo(cx - 10, bot - 50); ctx.quadraticCurveTo(cx - 6, bot - 43, cx, bot - 43);
+    ctx.quadraticCurveTo(cx + 7, bot - 43, cx + 12, bot - 51); ctx.lineTo(cx + 6, bot - 50); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e07a4f'; ctx.beginPath(); ctx.ellipse(cx - 1, bot - 50, 9, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = lit ? '#ffd54f' : '#ffcc80';
+    for (const d of [-5, -1, 3]) { ctx.beginPath(); ctx.arc(cx + d, bot - 46.5, 0.9, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 1.3;                                  // baati
+    ctx.beginPath(); ctx.moveTo(wx - 1, wy + 1); ctx.lineTo(wx + 0.5, wy - 2); ctx.stroke();
+    if (!lit) continue;
+    // lau: bahar narangi, andar peeli, beech mein safed - halke se hilti hai
+    const h = (13 + fl * 2) * lit, lean = Math.sin(frame * 0.17 + f.tx) * 1.6;
+    for (const [k, col] of [[1, '#ff8f00'], [0.68, '#ffd54f'], [0.36, '#fffde7']]) {
+      ctx.fillStyle = col; ctx.beginPath();
+      ctx.moveTo(wx + lean * k * 1.6, wy - 2 - h * k);
+      ctx.quadraticCurveTo(wx + 4.5 * k, wy - 2 - h * k * 0.35, wx, wy - 1);
+      ctx.quadraticCurveTo(wx - 4.5 * k, wy - 2 - h * k * 0.35, wx + lean * k * 1.6, wy - 2 - h * k);
+      ctx.fill();
     }
-    ctx.fill();
-    if (f.active) { // fox paw ka nishaan
-      ctx.fillStyle = '#ffca28';
-      ctx.beginPath(); ctx.arc(px + 16, fy + 11, 3.5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(px + 12, fy + 6, 1.6, 0, Math.PI * 2); ctx.arc(px + 16, fy + 4.5, 1.6, 0, Math.PI * 2);
-      ctx.arc(px + 20, fy + 6, 1.6, 0, Math.PI * 2); ctx.fill();
+    if (f.wave < 50) { // jalte waqt chingariyan
+      ctx.fillStyle = '#ffe082';
+      for (let i = 0; i < 5; i++) {
+        const t = (f.wave + i * 9) % 45, a = i * 1.3;
+        ctx.globalAlpha = 1 - t / 45; ctx.fillRect(wx + Math.sin(a + t * 0.1) * (4 + t * 0.3), wy - 8 - t * 0.9, 1.6, 1.6);
+      }
+      ctx.globalAlpha = 1;
     }
   }
 }
