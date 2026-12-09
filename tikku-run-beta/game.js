@@ -948,7 +948,7 @@ function buildGrid(def) {
 // ---------- Game state ----------
 let state = 'title';
 let levelIndex = 0, level, player, players = [], enemies, gems, items, particles, popups, bumps, portal, flags = [];
-let hazards = [], plats = [], thorns = [], ui = [];
+let hazards = [], plats = [], thorns = [], ui = [], swarmN = 0;
 let checkpoint = null; // { level, tx }
 let score = 0, gemCount = 0, lives = 3, timeLeft = 0, stateTimer = 0, frame = 0, paused = false;
 let levelGemsGot = 0, levelTotalGems = 0, levelDeaths = 0, clearStars = [true, false, false], starKills = 0;
@@ -1049,7 +1049,13 @@ function spawnRange(x0, x1) {
     const px = tx * TILE, py = ty * TILE;
     if (c === 'C') levelTotalGems++;
     if (c === '@') start = { x: px + 5, y: py + TILE - 28 };
-    else if (c === 'S') enemies.push({ type: 'slime', x: px + 2, y: py + 10, w: 28, h: 22, vx: -0.8 * spd, speed: 0.8 * spd, vy: 0 });
+    else if (c === 'S') {
+      // har doosra slime: 3 chhote tez keedon ka jhund (paani wali duniya mein nahi)
+      if (curDef && !['water', 'deepsea'].includes(curDef.theme) && ++swarmN % 2 === 0)
+        for (let k = 0; k < 3; k++) enemies.push({ type: 'swarm', x: px + 2 + k * 9, y: py + 22, w: 12, h: 10,
+                                                   vx: -(1.1 + k * 0.12) * spd, speed: (1.1 + k * 0.12) * spd, vy: 0 });
+      else enemies.push({ type: 'slime', x: px + 2, y: py + 10, w: 28, h: 22, vx: -0.8 * spd, speed: 0.8 * spd, vy: 0 });
+    }
     else if (c === 'H') enemies.push({ type: 'hedge', x: px + 2, y: py + 10, w: 28, h: 22, vx: -1.1 * spd, speed: 1.1 * spd, vy: 0 });
     else if (c === 'V') enemies.push({ type: 'bat', x: px + 3, y: py + 7, w: 26, h: 18, ox: px + 3, oy: py + 7, range: 80,
                                        vx: -1.2 * spd, speed: 1.2 * spd, vy: 0, t: tx });
@@ -1080,7 +1086,7 @@ function loadLevel(i, keep = {}, def = LEVELS[i]) {
   level = { w: def.w, grid, theme: THEMES[def.theme], themeName: def.theme, name: def.name,
             secrets: grid.secrets.map(s => ({ ...s, found: false, a: 1 })),
             water: def.water ? def.water.map(([x1, y1, x2, y2]) => ({ x1, y1, x2, y2 })) : null };
-  enemies = []; gems = []; items = []; particles = []; popups = []; bumps = []; portal = null; flags = []; fireballs = [];
+  enemies = []; gems = []; items = []; particles = []; popups = []; bumps = []; portal = null; flags = []; fireballs = []; swarmN = 0;
   hazards = []; plats = []; thorns = [];
   levelTotalGems = 0; levelGemsGot = 0; starKills = 0;
   let start = spawnRange(0, level.w) || { x: 64, y: 400 };
@@ -1861,7 +1867,7 @@ function updateEnemies() {
         continue;
       }
       const tough = (CHARS[p.ch] || CHARS.fox).tough; // Bholu panda kaante walon pe bhi kood sakta hai
-      const stompable = e.type === 'slime' || e.type === 'bat' || e.type === 'fish' || tough;
+      const stompable = e.type === 'slime' || e.type === 'swarm' || e.type === 'bat' || e.type === 'fish' || tough;
       if (stompable && p.vy > 0 && p.prevBottom <= e.y + 10) {
         killEnemy(e, false);
         p.vy = p.wet ? -3 : down(...ctrlFor(p).jump) ? -12 : -8; p.jumping = !p.wet; p.sx = 0.8; p.sy = 1.25;
@@ -2617,6 +2623,13 @@ function drawEnemies() {
       ctx.fillStyle = '#fff59d'; ctx.beginPath(); ctx.arc(0, -31, 1.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(1, -19, 1.8, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(5.5, -19, 1.8, 0, Math.PI * 2); ctx.fill();
       ctx.fillRect(1, -14, 5, 1.5);
+    } else if (e.type === 'swarm') { // chhota keeda (tasveer na ho to)
+      if (e.dead && !e.flip) ctx.scale(1.3, 0.4);
+      ctx.scale(face, 1);
+      ctx.fillStyle = '#c62828'; ctx.beginPath(); ctx.ellipse(-3, -5, 4, 3.5, 0, 0, Math.PI * 2); ctx.ellipse(3, -5, 3, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(4, -6, 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#5d1010'; ctx.lineWidth = 1; const lg = Math.sin(e.anim * 3) * 2;
+      ctx.beginPath(); ctx.moveTo(-3, -2); ctx.lineTo(-4 + lg, 0); ctx.moveTo(1, -2); ctx.lineTo(2 - lg, 0); ctx.stroke();
     } else {
       ctx.scale(face, 1);
       // kaante (thode hilte hain)
@@ -4528,6 +4541,7 @@ function drawHazards() {
 function drawThorns() {
   ctx.strokeStyle = '#33691e'; ctx.lineWidth = 2;
   for (const tn of thorns) {
+    if (typeof gfxThorn === 'function' && gfxThorn(tn)) continue;
     const d = Math.sign(tn.vx);
     ctx.beginPath(); ctx.moveTo(tn.x + (d > 0 ? 0 : tn.w), tn.y + 3); ctx.lineTo(tn.x + (d > 0 ? tn.w : 0), tn.y + 3); ctx.stroke();
     ctx.fillStyle = '#c5e1a5'; ctx.beginPath();
