@@ -115,6 +115,8 @@ function gfxLit(fn, x0, y0, w, h, d = 1.6) {
 // ---- kirdaar (Tikku, Bunty, Bholu, Chiku, Mithu, Kachhua, Robot, Gubbu...) ----
 { const base = drawHero; drawHero = function (cx, by, facing, anim, opts = {}) {
   const k = Math.max(1, Math.abs(opts.sx || 1), Math.abs(opts.sy || 1));
+  const sp = GFX.on && GFX.spr && SPR[opts.kind || 'fox'];
+  if (sp && sp.ok) return heroSpr(cx, by, facing, anim, opts, sp); // asli tasveer wala kirdaar
   const hd = GFX.on && GFX.hd && HD[opts.kind || 'fox'];
   const pose = GFX.on && !hd ? gfxPose(opts, anim) : null;
   gfxLit(() => hd ? heroHD(cx, by, facing, anim, opts) : pose ? gfxPosedHero(base, cx, by, facing, anim, opts, pose) : base(cx, by, facing, anim, opts), cx - 34 * k, by - 50 * k, 68 * k, 56 * k, 1.4);
@@ -1027,6 +1029,51 @@ function heroHD(cx, by, facing, anim, o) {
     ctx.fillStyle = 'rgba(128,216,255,0.16)'; ctx.beginPath(); ctx.arc(2, -19, pr, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = `rgba(128,216,255,${0.55 + 0.3 * Math.sin(t * 0.2)})`; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(-8, -31, 5, 2.5, -0.6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ================= TASVEER WALE KIRDAAR (chars/<kirdaar>.webp, aapki pose sheet se) =================
+// frame: [x, y, w, h, naak ka x]  ·  0 khade, 1-2 daud, 3 kood, 4 gir, 5 chot/haar  ·  ?spr=0 = code wale kirdaar
+GFX.spr = !/[?&]spr=0/.test(location.search);
+const SPR = {
+  fox: { src: 'chars/fox.webp', f: [[0, 0, 104, 138, 102.8], [108, 0, 110, 138, 104.7], [222, 0, 111, 138, 106.3], [337, 0, 95, 165, 86.0], [436, 0, 102, 139, 97.9], [542, 0, 111, 139, 99.2]] },
+};
+for (const k in SPR) { const d = SPR[k]; d.tint = new Map(); d.img = new Image(); d.img.onload = () => { d.ok = true; }; d.img.src = d.src; }
+function _sprTint(d, col) { // hara scarf -> doosra rang (aag wali power, P2 ...)
+  if (!col || col === '#2e9d5b' || col[0] !== '#') return d.img;
+  if (d.tint.has(col)) return d.tint.get(col);
+  let out = d.img;
+  try {
+    const c = document.createElement('canvas'); c.width = d.img.width; c.height = d.img.height; const x = c.getContext('2d'); x.drawImage(d.img, 0, 0);
+    const id = x.getImageData(0, 0, c.width, c.height), p = id.data, n = parseInt(col.slice(1), 16), tr = n >> 16 & 255, tg = n >> 8 & 255, tb = n & 255;
+    for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2]; if (g > r + 25 && g > b + 10) { const l = g / 150; p[i] = Math.min(255, tr * l); p[i + 1] = Math.min(255, tg * l); p[i + 2] = Math.min(255, tb * l); } }
+    x.putImageData(id, 0, 0); out = c;
+  } catch (e) { /* file:// par rang nahi badlega */ }
+  d.tint.set(col, out); return out;
+}
+function _sprFrame(o, anim) {
+  if (o.dead) return 5;
+  if (o.air) return (o.vy || 0) < 0 ? 3 : 4;
+  if (o.running) { const ph = ((anim % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return ph < Math.PI ? 1 : 2; }
+  return 0;
+}
+function heroSpr(cx, by, facing, anim, o, d) {
+  const t = frame, i = _sprFrame(o, anim), [fx, fy, fw, fh, nose] = d.f[i], S = 50 / 138;
+  const bob = o.running ? -Math.abs(Math.sin(anim)) * 2 : Math.sin(t * 0.06) * 0.5;
+  ctx.save(); ctx.translate(cx, by); ctx.rotate((o.running ? 0.05 : 0) * facing); ctx.scale(facing * (o.sx || 1), o.sy || 1);
+  if (o.rot) ctx.rotate(o.rot);
+  if (o.ghost) ctx.globalAlpha *= 0.4;
+  if (o.star) { ctx.fillStyle = `hsla(${(t * 8) % 360},100%,60%,0.45)`; ctx.beginPath(); ctx.arc(0, -20, 26, 0, Math.PI * 2); ctx.fill(); }
+  if (o.wing) { const fl = o.glide ? Math.sin(t * 0.6) * 0.5 : Math.sin(t * 0.08) * 0.15; drawWing(-4, -22, 12, -2.3 - fl); }
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(_sprTint(d, o.fire ? '#ff5722' : o.scarf), fx, fy, fw, fh, 15 - nose * S, -50 + bob, fw * S, fh * S);
+  if (o.leaf) drawLeafShape(2, -52 + bob, 6, -0.3 + Math.sin(t * 0.1) * 0.2);
+  if (typeof P === 'function' && (o.kind || 'fox') === save.char) { const sk = P().skin; if (sk) { ctx.save(); ctx.translate(1, bob - 9); ctx.scale(1.3, 1.3); drawSkinOverlay(sk); ctx.restore(); } }
+  if (o.shield) {
+    const pr = 26 + Math.sin(t * 0.15) * 1.2;
+    ctx.fillStyle = 'rgba(128,216,255,0.16)'; ctx.beginPath(); ctx.arc(2, -21, pr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(128,216,255,${0.55 + 0.3 * Math.sin(t * 0.2)})`; ctx.lineWidth = 2; ctx.stroke();
   }
   ctx.restore();
 }
