@@ -160,7 +160,7 @@ function gfxLit(fn, x0, y0, w, h, d = 1.6) {
   // door ki dhundh: neeche ke pahaad aasmaan ke rang mein ghulte hain (gehrai lagti hai)
   if (!th.cave && !th.water) {
     const g = ctx.createLinearGradient(0, H * 0.3, 0, H);
-    g.addColorStop(0, _gfxRgb(th.bot, 0)); g.addColorStop(0.6, _gfxRgb(th.bot, 0.16)); g.addColorStop(1, _gfxRgb(th.bot, 0.2));
+    g.addColorStop(0, _gfxRgb(th.bot, 0)); g.addColorStop(0.6, _gfxRgb(th.bot, 0.09)); g.addColorStop(1, _gfxRgb(th.bot, 0.11));
     ctx.fillStyle = g; ctx.fillRect(0, H * 0.3, W, H * 0.7);
   }
   ctx.restore();
@@ -172,8 +172,8 @@ function gfxLit(fn, x0, y0, w, h, d = 1.6) {
     ctx.save(); ctx.globalCompositeOperation = 'soft-light';
     const g = ctx.createLinearGradient(0, 0, 0, H);
     const night = th.stars || th.cave || th.moon;
-    g.addColorStop(0, night ? 'rgba(140,170,255,0.3)' : 'rgba(255,215,150,0.28)');
-    g.addColorStop(1, night ? 'rgba(10,10,40,0.35)' : 'rgba(30,20,60,0.22)');
+    g.addColorStop(0, night ? 'rgba(140,170,255,0.3)' : 'rgba(255,235,200,0.12)');
+    g.addColorStop(1, night ? 'rgba(10,10,40,0.35)' : 'rgba(30,20,60,0.1)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
   }
   base(th);
@@ -211,7 +211,12 @@ if (/[?&]gfxlv=\w+/.test(location.search)) setTimeout(() => {
   const p = player; p.x = (+q.get('sx') || 12) * TILE; p.y = 10 * TILE;
   for (let f = 0; f < 90; f++) { p.invuln = 999; update(); }
   p.invuln = 0; update = function () {};
-  if (q.get('perf')) setTimeout(() => { const d = document.createElement('pre'); d.id = 'dump'; d.textContent = `GFXMS ${(GFX.tot / Math.max(1, GFX.fr)).toFixed(2)} lite=${GFX.lite} frames=${GFX.fr}`; document.body.appendChild(d); }, 2500); // drishya ruka rahe, PAUSED parda na aaye
+  if (q.get('perf') === '2') setTimeout(() => { // poore frame ka samay: nayi vs purani graphics
+    const tm = () => { const t = performance.now(); for (let k = 0; k < 60; k++) render(); return (performance.now() - t) / 60; };
+    const a = tm(); GFX.on = false; const b = tm(); GFX.on = true;
+    const d = document.createElement('pre'); d.id = 'dump'; d.textContent = `FRAME new=${a.toFixed(2)} old=${b.toFixed(2)}`; document.body.appendChild(d);
+  }, 1500);
+  else if (q.get('perf')) setTimeout(() => { const d = document.createElement('pre'); d.id = 'dump'; d.textContent = `GFXMS ${(GFX.tot / Math.max(1, GFX.fr)).toFixed(2)} lite=${GFX.lite} frames=${GFX.fr}`; document.body.appendChild(d); }, 2500); // drishya ruka rahe, PAUSED parda na aaye
 }, 80);
 
 // ---- hathiyar aur savaari par bhi wahi roshni: gaadiyan, drone, guns, bomb, space suit ----
@@ -253,3 +258,156 @@ if (/[?&]gfxarmory=1/.test(location.search)) setTimeout(() => {
     drawLighting(th);
   };
 }, 80);
+
+// ================= ZAMEEN, PATTHAR, CRATE, PLATFORM, PED, PAHAAD =================
+// Sab sasta rakha hai: pehle se bani chhoti tasveerein (sprite) aur world se chipki banawat (pattern), har frame koi blur nahi.
+function _gfxTex(draw) { const c = document.createElement('canvas'); c.width = c.height = 64; const f = c.getContext('2d'); f.fillStyle = '#808080'; f.fillRect(0, 0, 64, 64); let s = 7; draw(f, () => (s = (s * 16807) % 2147483647) / 2147483647); return gSpX.createPattern(c, 'repeat'); }
+const gTex = {
+  soil: _gfxTex((f, r) => { // mitti: daane, kankad, chhote gaddhe
+    for (let i = 0; i < 900; i++) { f.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.3)'; f.fillRect(r() * 64, r() * 64, 1, 1); }
+    for (let i = 0; i < 14; i++) { const x = r() * 64, y = r() * 64, w = 1.5 + r() * 2.5;
+      f.fillStyle = 'rgba(0,0,0,0.35)'; f.beginPath(); f.ellipse(x + 0.6, y + 0.8, w, w * 0.7, 0, 0, 7); f.fill();
+      f.fillStyle = 'rgba(255,255,255,0.35)'; f.beginPath(); f.ellipse(x, y, w, w * 0.7, 0, 0, 7); f.fill(); }
+  }),
+  grass: _gfxTex((f, r) => { // ghaas ki pattiyan
+    for (let i = 0; i < 260; i++) { const x = r() * 64, y = r() * 64, l = 3 + r() * 4;
+      f.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.45)'; f.lineWidth = 1;
+      f.beginPath(); f.moveTo(x, y); f.lineTo(x + (r() - 0.5) * 2, y - l); f.stroke(); }
+  }),
+  stone: _gfxTex((f, r) => { // patthar: dhabbe + baarik darar
+    for (let i = 0; i < 40; i++) { f.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.12)'; f.beginPath(); f.arc(r() * 64, r() * 64, 2 + r() * 6, 0, 7); f.fill(); }
+    for (let i = 0; i < 600; i++) { f.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.25)'; f.fillRect(r() * 64, r() * 64, 1, 1); }
+    f.strokeStyle = 'rgba(0,0,0,0.3)'; f.lineWidth = 0.8;
+    for (let i = 0; i < 5; i++) { let x = r() * 64, y = r() * 64; f.beginPath(); f.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 9; y += r() * 6; f.lineTo(x, y); } f.stroke(); }
+  }),
+  wood: _gfxTex((f, r) => { // lakdi ke resha
+    for (let i = 0; i < 46; i++) { const y = r() * 64; f.strokeStyle = r() < 0.5 ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.22)'; f.lineWidth = 0.5 + r();
+      f.beginPath(); f.moveTo(0, y); for (let x = 0; x <= 64; x += 8) f.lineTo(x, y + Math.sin(x * 0.1 + i) * 1.2); f.stroke(); }
+    for (let i = 0; i < 3; i++) { const x = r() * 64, y = r() * 64; f.strokeStyle = 'rgba(0,0,0,0.35)'; f.beginPath(); f.ellipse(x, y, 3.5, 1.6, 0, 0, 7); f.stroke(); }
+  }),
+};
+function _gfxSpr(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+const _lg = (f, x0, y0, x1, y1, stops) => { const g = f.createLinearGradient(x0, y0, x1, y1); for (const [o, c] of stops) g.addColorStop(o, c); return g; };
+const gSpr = {
+  // gehrai: jitna neeche utna andhera (4 star, har star upar se neeche tak mulayam)
+  deep: [0, 1, 2, 3].map(d => _gfxSpr(32, 32, (f) => { f.fillStyle = _lg(f, 0, 0, 0, 32, [[0, `rgba(8,4,16,${Math.min(0.4, d * 0.08)})`], [1, `rgba(8,4,16,${Math.min(0.4, (d + 1) * 0.08)})`]]); f.fillRect(0, 0, 32, 32); })),
+  lip: _gfxSpr(32, 32, (f) => { // ghaas ke neeche ki parchhai + upar dhoop ki chamak
+    f.fillStyle = _lg(f, 0, 0, 0, 12, [[0, 'rgba(255,250,210,0.35)'], [0.3, 'rgba(255,250,210,0)'], [1, 'rgba(0,0,0,0)']]); f.fillRect(0, 0, 32, 12);
+    f.fillStyle = _lg(f, 0, 9, 0, 24, [[0, 'rgba(20,10,0,0.35)'], [1, 'rgba(20,10,0,0)']]); f.fillRect(0, 9, 32, 15); }),
+  edgeL: _gfxSpr(12, 32, (f) => { f.fillStyle = _lg(f, 0, 0, 12, 0, [[0, 'rgba(10,5,15,0.4)'], [1, 'rgba(10,5,15,0)']]); f.fillRect(0, 0, 12, 32); }),
+  edgeR: _gfxSpr(12, 32, (f) => { f.fillStyle = _lg(f, 12, 0, 0, 0, [[0, 'rgba(10,5,15,0.45)'], [1, 'rgba(10,5,15,0)']]); f.fillRect(0, 0, 12, 32); }),
+  bevel: _gfxSpr(32, 32, (f) => { // patthar / crate: gol kinaare
+    f.fillStyle = _lg(f, 0, 0, 32, 32, [[0, 'rgba(255,255,255,0.22)'], [0.45, 'rgba(255,255,255,0)'], [0.6, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.35)']]); f.fillRect(0, 0, 32, 32);
+    f.fillStyle = 'rgba(255,255,255,0.35)'; f.fillRect(1, 1, 30, 1); f.fillRect(1, 1, 1, 30);
+    f.fillStyle = 'rgba(0,0,0,0.35)'; f.fillRect(1, 30, 30, 1); f.fillRect(30, 1, 1, 30); }),
+  plank: _gfxSpr(32, 26, (f) => { // lakdi ka patla: upar chamak, neeche gol, aur neeche girti parchhai
+    f.fillStyle = _lg(f, 0, 0, 0, 12, [[0, 'rgba(255,240,200,0.3)'], [0.4, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.3)']]); f.fillRect(0, 0, 32, 12);
+    f.fillStyle = _lg(f, 0, 12, 0, 26, [[0, 'rgba(10,5,20,0.32)'], [1, 'rgba(10,5,20,0)']]); f.fillRect(0, 12, 32, 14); }),
+  ice: _gfxSpr(32, 32, (f) => { // barf ki chamakdaar tirchhi lakeer
+    f.fillStyle = _lg(f, 0, 0, 32, 32, [[0, 'rgba(255,255,255,0.35)'], [0.35, 'rgba(255,255,255,0)'], [0.48, 'rgba(255,255,255,0.4)'], [0.55, 'rgba(255,255,255,0)'], [1, 'rgba(0,60,120,0.2)']]); f.fillRect(0, 0, 32, 32); }),
+};
+const _isG = (tx, ty) => GROUNDISH.has(tileAt(tx, ty));
+
+{ const base = drawTiles; drawTiles = function (th) {
+  base(th);
+  if (!GFX.on || !level) return;
+  const x0 = Math.floor(cam.x / TILE), x1 = x0 + Math.ceil(W / viewScale / TILE) + 1;
+  const soil = new Path2D(), grass = new Path2D(), stone = new Path2D(), wood = new Path2D();
+  const deep = [], lip = [], edL = [], edR = [], bev = [], plank = [], ice = [];
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = Math.max(0, x0); tx <= Math.min(level.w - 1, x1); tx++) {
+    const t = level.grid[ty][tx];
+    if (t === '.') continue;
+    const x = tx * TILE, y = ty * TILE + bumpOffset(tx, ty);
+    if (t === '#') {
+      const top = !_isG(tx, ty - 1);
+      let d = 0; while (d < 3 && tileAt(tx, ty - 1 - d) === '#') d++;
+      if (top) { grass.rect(x, y, TILE, 10); soil.rect(x, y + 10, TILE, TILE - 10); lip.push(x, y); }
+      else { soil.rect(x, y, TILE, TILE); deep.push(d, x, y); }
+      if (!_isG(tx - 1, ty)) edL.push(x, y);
+      if (!_isG(tx + 1, ty)) edR.push(x, y);
+    } else if (t === 'B') { stone.rect(x, y, TILE, TILE); bev.push(x, y); }
+    else if (CRATES[t] || t === 'X') { wood.rect(x, y, TILE, TILE); bev.push(x, y); }
+    else if (t === '=') { wood.rect(x, y, TILE, 12); plank.push(x, y); }
+    else if (t === 'I') ice.push(x, y);
+  }
+  ctx.save();
+  // 1. banawat (overlay: rang wahi rehta hai, bas daane/resha aa jaate hain)
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.globalAlpha = th.snow ? 0.2 : 0.38; ctx.fillStyle = gTex.soil; ctx.fill(soil);
+  ctx.globalAlpha = th.snow ? 0.15 : 0.4; ctx.fillStyle = gTex.grass; ctx.fill(grass);
+  ctx.globalAlpha = 0.42; ctx.fillStyle = gTex.stone; ctx.fill(stone);
+  ctx.globalAlpha = 0.5; ctx.fillStyle = gTex.wood; ctx.fill(wood);
+  // 2. roshni aur parchhai
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  for (let i = 0; i < deep.length; i += 3) ctx.drawImage(gSpr.deep[deep[i]], deep[i + 1], deep[i + 2]);
+  for (let i = 0; i < lip.length; i += 2) ctx.drawImage(gSpr.lip, lip[i], lip[i + 1]);
+  for (let i = 0; i < edL.length; i += 2) ctx.drawImage(gSpr.edgeL, edL[i], edL[i + 1]);
+  for (let i = 0; i < edR.length; i += 2) ctx.drawImage(gSpr.edgeR, edR[i] + TILE - 12, edR[i + 1]);
+  for (let i = 0; i < bev.length; i += 2) ctx.drawImage(gSpr.bevel, bev[i], bev[i + 1]);
+  for (let i = 0; i < plank.length; i += 2) ctx.drawImage(gSpr.plank, plank[i], plank[i + 1]);
+  for (let i = 0; i < ice.length; i += 2) ctx.drawImage(gSpr.ice, ice[i], ice[i + 1]);
+  ctx.restore();
+}; }
+
+// chalte / girte platform: lakdi ya dhaatu ki banawat + gol roshni
+{ const base = drawPlats; drawPlats = function () {
+  base();
+  if (!GFX.on || !plats) return;
+  ctx.save();
+  for (const pl of plats) {
+    if (pl.gone || pl.x > cam.x + W + 10 || pl.x + pl.w < cam.x - 10) continue;
+    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.45; ctx.fillStyle = pl.type === 'd' ? gTex.wood : gTex.stone; ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.fillStyle = _lg(ctx, 0, pl.y, 0, pl.y + pl.h, [[0, 'rgba(255,255,255,0.18)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.3)']]); ctx.fillRect(pl.x + 1, pl.y, pl.w - 2, pl.h);
+  }
+  ctx.restore();
+}; }
+
+// peeche ke pahaad: chotiyon par dhoop, neeche gehre
+{ const base = hills; hills = function (color, par, b, amp, f1, f2) {
+  base(color, par, b, amp, f1, f2);
+  if (!GFX.on) return;
+  const off = cam.x * par, p = new Path2D(); p.moveTo(0, H);
+  for (let x = 0; x <= W; x += 8) { const wx = x + off; p.lineTo(x, b - Math.sin(wx * f1) * amp - Math.sin(wx * f2 + 1.3) * amp * 0.5); }
+  p.lineTo(W, H); p.closePath();
+  ctx.save(); ctx.fillStyle = _lg(ctx, 0, b - amp * 1.5, 0, b + 140, [[0, 'rgba(255,245,215,0.16)'], [0.35, 'rgba(0,0,0,0)'], [1, 'rgba(10,10,30,0.12)']]); ctx.fill(p);
+  ctx.restore();
+}; }
+
+// ped aur jhaadi: patton ke gole par upar-baayen dhoop, neeche-daayen chhaya; tane par gol roshni
+{ const base = roundTree; roundTree = function (x, b, hgt, trunk, leaf) {
+  base(x, b, hgt, trunk, leaf);
+  if (!GFX.on) return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x + 1, b - hgt * 0.45, 3, hgt * 0.45);
+  const p = new Path2D();
+  p.arc(x, b - hgt * 0.62, hgt * 0.3, 0, Math.PI * 2); p.arc(x - hgt * 0.2, b - hgt * 0.45, hgt * 0.22, 0, Math.PI * 2); p.arc(x + hgt * 0.2, b - hgt * 0.47, hgt * 0.22, 0, Math.PI * 2);
+  const g = ctx.createRadialGradient(x - hgt * 0.15, b - hgt * 0.8, hgt * 0.05, x + hgt * 0.05, b - hgt * 0.5, hgt * 0.55);
+  g.addColorStop(0, 'rgba(255,250,200,0.32)'); g.addColorStop(0.45, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,25,10,0.38)');
+  ctx.fillStyle = g; ctx.fill(p);
+  // patton ke chhote guchchhe
+  ctx.fillStyle = 'rgba(255,255,220,0.13)';
+  for (let i = 0; i < 6; i++) { const a = i * 1.1, r = hgt * 0.18; ctx.beginPath(); ctx.arc(x - hgt * 0.08 + Math.cos(a) * r, b - hgt * 0.66 + Math.sin(a) * r * 0.7, hgt * 0.06, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}; }
+{ const base = pine; pine = function (x, b, hgt, col, snowy) {
+  base(x, b, hgt, col, snowy);
+  if (!GFX.on) return;
+  ctx.save(); ctx.fillStyle = 'rgba(0,15,10,0.25)';
+  for (let i = 0; i < 3; i++) { const w = hgt * (0.45 - i * 0.1), yb = b - 8 - i * hgt * 0.25;
+    ctx.beginPath(); ctx.moveTo(x, yb - hgt * 0.4); ctx.lineTo(x + w, yb); ctx.lineTo(x, yb); ctx.fill(); // daayan aadha chhaya mein
+    ctx.fillStyle = 'rgba(0,15,10,0.18)'; ctx.fillRect(x - w * 0.9, yb - 2, w * 1.9, 2); ctx.fillStyle = 'rgba(0,15,10,0.25)'; }
+  ctx.restore();
+}; }
+{ const base = bush; bush = function (x, b, s, col) {
+  base(x, b, s, col);
+  if (!GFX.on) return;
+  const p = new Path2D(); p.arc(x, b - s * 0.2, s * 0.6, Math.PI, 0); p.arc(x + s * 0.7, b - s * 0.1, s * 0.5, Math.PI, 0); p.arc(x - s * 0.7, b - s * 0.05, s * 0.45, Math.PI, 0);
+  ctx.save(); ctx.fillStyle = _lg(ctx, 0, b - s * 0.8, 0, b, [[0, 'rgba(255,250,200,0.25)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(0,20,0,0.35)']]); ctx.fill(p); ctx.restore();
+}; }
+{ const base = spire; spire = function (x, b, hgt, col, tip) {
+  base(x, b, hgt, col, tip);
+  if (!GFX.on) return;
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.moveTo(x + 4, b - hgt * 0.85); ctx.lineTo(x + 16, b); ctx.lineTo(x - 1, b); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.moveTo(x - 16, b); ctx.lineTo(x - 5, b - hgt); ctx.lineTo(x - 8, b); ctx.fill(); ctx.restore();
+}; }
