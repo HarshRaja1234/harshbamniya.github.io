@@ -116,7 +116,7 @@ function gfxLit(fn, x0, y0, w, h, d = 1.6) {
 { const base = drawHero; drawHero = function (cx, by, facing, anim, opts = {}) {
   const k = Math.max(1, Math.abs(opts.sx || 1), Math.abs(opts.sy || 1));
   const sp = GFX.on && GFX.spr && SPR[opts.kind || 'fox'];
-  if (sp && sp.ok) return heroSpr(cx, by, facing, anim, opts, sp); // asli tasveer wala kirdaar
+  if (sp && sp.ok && !(opts.kind === 'turtle' && opts.shell === false)) return heroSpr(cx, by, facing, anim, opts, sp); // asli tasveer wala kirdaar
   const hd = GFX.on && GFX.hd && HD[opts.kind || 'fox'];
   const pose = GFX.on && !hd ? gfxPose(opts, anim) : null;
   gfxLit(() => hd ? heroHD(cx, by, facing, anim, opts) : pose ? gfxPosedHero(base, cx, by, facing, anim, opts, pose) : base(cx, by, facing, anim, opts), cx - 34 * k, by - 50 * k, 68 * k, 56 * k, 1.4);
@@ -1034,14 +1034,27 @@ function heroHD(cx, by, facing, anim, o) {
 }
 
 // ================= TASVEER WALE KIRDAAR (chars/<kirdaar>.webp, aapki pose sheet se) =================
-// frame: [x, y, w, h, naak ka x]  ·  0 khade, 1-2 daud, 3 kood, 4 gir, 5 chot/haar  ·  ?spr=0 = code wale kirdaar
+// frame: [x, y, w, h, naak x, naak y] (3x tasveer)  ·  m = kaunsa frame kab  ·  ?spr=0 = code wale kirdaar
 GFX.spr = !/[?&]spr=0/.test(location.search);
 const SPR = {
-  fox: { src: 'chars/fox.webp', f: [[0, 0, 104, 138, 102.8], [108, 0, 110, 138, 104.7], [222, 0, 111, 138, 106.3], [337, 0, 95, 165, 86.0], [436, 0, 102, 139, 97.9], [542, 0, 111, 139, 99.2]] },
+  fox: { src: 'chars/fox.webp', NX: 8.9, NY: -35.3, m: { idle: 0, run: [1, 2], jump: 3, fall: 4, hurt: 5 },
+    f: [[0,0,113,150,106.6,44.1],[117,0,120,150,108.4,43.1],[241,0,120,151,110.5,43.1],[365,0,103,179,93.5,52.6],[472,0,111,152,106.6,16.6],[587,0,121,151,103.1,43.4]] },
+  bunny: { src: 'chars/bunny.webp', NX: 10.1, NY: -32.7, m: { idle: 0, run: [1, 2, 3, 4], jump: 5, fall: 6, hurt: 7, shoot: 8 },
+    f: [[0,0,84,168,83.0,70.0],[88,0,91,160,84.2,71.2],[183,0,85,149,83.4,58.5],[272,0,87,151,83.4,60.9],[363,0,85,149,83.8,57.7],[452,0,88,151,86.2,56.1],[544,0,79,136,76.7,70.4],[627,0,85,156,83.8,83.4],[716,0,96,163,93.7,89.3]] },
+  panda: { src: 'chars/panda.webp', NX: 10.5, NY: -34.6, m: { idle: 0, run: [1, 2, 3, 4], jump: 5, fall: 6, hurt: 7, shoot: 8 },
+    f: [[0,0,88,144,87.6,40.3],[92,0,98,140,88.0,39.9],[194,0,91,142,88.0,39.9],[289,0,93,141,88.5,39.9],[386,0,91,143,88.0,40.3],[481,0,87,144,86.7,39.5],[572,0,83,127,81.1,31.2],[659,0,80,137,66.8,38.2],[743,0,107,142,84.1,39.9]] },
+  owl: { src: 'chars/owl.webp', NX: 10.2, NY: -27.4, m: { idle: 0, run: [1, 2, 3, 4], jump: 5, fall: 6, hurt: 7, shoot: 8, fly: 5 },
+    f: [[0,0,91,126,89.2,43.7],[95,0,116,123,98.7,44.1],[215,0,88,126,86.0,43.7],[307,0,95,124,93.2,44.1],[406,0,83,124,81.0,44.1],[493,0,96,131,94.6,43.2],[593,0,98,133,96.0,27.3],[695,0,92,122,87.8,54.1],[791,0,122,126,91.9,44.6]] },
+  tota: { src: 'chars/tota.webp', NX: 14.5, NY: -30.1, m: { idle: 0, run: [1, 2, 6, 7], jump: 3, fall: 4, hurt: 9, shoot: 10, fly: 8 }, notint: 1,
+    f: [[0,0,129,138,127.6,47.7],[133,0,170,138,146.6,49.5],[307,0,175,138,173.0,48.6],[486,0,124,147,122.6,47.2],[614,0,143,142,141.2,53.1],[761,0,144,138,142.1,49.0],[909,0,142,135,140.3,46.8],[1055,0,141,138,138.9,45.8],[1200,0,148,139,146.2,50.4],[1352,0,133,164,131.2,46.3],[1489,0,177,137,138.0,46.3]] },
+  turtle: { src: 'chars/turtle.webp', NX: 11.2, NY: -34.5, m: { idle: 0, run: [1, 2, 3, 4], jump: 5, fall: 6, hurt: 7, shoot: 8 }, notint: 1,
+    f: [[0,0,91,138,88.9,34.4],[95,0,102,134,90.7,34.8],[201,0,91,137,89.3,34.4],[296,0,95,136,86.6,34.4],[395,0,95,137,88.9,34.4],[494,0,93,137,91.6,34.4],[591,0,107,120,74.1,41.5],[702,0,100,138,98.7,38.4],[806,0,98,137,86.6,34.4]] },
+  robot: { src: 'chars/robot.webp', NX: 8.0, NY: -35.6, m: { idle: 0, run: [1, 2, 3, 4], jump: 5, fall: 6, hurt: 7, shoot: 8 },
+    f: [[0,0,56,156,54.5,49.3],[60,0,88,120,74.3,17.9],[152,0,73,126,62.3,21.3],[229,0,80,125,67.2,20.5],[313,0,75,127,63.4,22.0],[392,0,61,155,57.1,50.8],[457,0,70,150,68.7,38.1],[531,0,79,151,63.1,49.6],[614,0,81,129,54.9,21.6]] },
 };
 for (const k in SPR) { const d = SPR[k]; d.tint = new Map(); d.img = new Image(); d.img.onload = () => { d.ok = true; }; d.img.src = d.src; }
 function _sprTint(d, col) { // hara scarf -> doosra rang (aag wali power, P2 ...)
-  if (!col || col === '#2e9d5b' || col[0] !== '#') return d.img;
+  if (!col || col === '#2e9d5b' || col[0] !== '#' || d.notint) return d.img;
   if (d.tint.has(col)) return d.tint.get(col);
   let out = d.img;
   try {
@@ -1052,14 +1065,16 @@ function _sprTint(d, col) { // hara scarf -> doosra rang (aag wali power, P2 ...
   } catch (e) { /* file:// par rang nahi badlega */ }
   d.tint.set(col, out); return out;
 }
-function _sprFrame(o, anim) {
-  if (o.dead) return 5;
-  if (o.air) return (o.vy || 0) < 0 ? 3 : 4;
-  if (o.running) { const ph = ((anim % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return ph < Math.PI ? 1 : 2; }
-  return 0;
+function _sprFrame(o, anim, m) {
+  if (o.dead) return m.hurt;
+  if (m.fly != null && (o.flap || o.glide)) return m.fly;
+  if (o.air) return (o.vy || 0) < 0 ? m.jump : m.fall;
+  if (o.shoot && m.shoot != null) return m.shoot;
+  if (o.running) { const ph = ((anim % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return m.run[Math.floor(ph / (Math.PI * 2) * m.run.length) % m.run.length]; }
+  return m.idle;
 }
 function heroSpr(cx, by, facing, anim, o, d) {
-  const t = frame, i = _sprFrame(o, anim), [fx, fy, fw, fh, nose] = d.f[i], S = 50 / 138;
+  const t = frame, [fx, fy, fw, fh, nx, ny] = d.f[_sprFrame(o, anim, d.m)];
   const bob = o.running ? -Math.abs(Math.sin(anim)) * 2 : Math.sin(t * 0.06) * 0.5;
   ctx.save(); ctx.translate(cx, by); ctx.rotate((o.running ? 0.05 : 0) * facing); ctx.scale(facing * (o.sx || 1), o.sy || 1);
   if (o.rot) ctx.rotate(o.rot);
@@ -1067,7 +1082,9 @@ function heroSpr(cx, by, facing, anim, o, d) {
   if (o.star) { ctx.fillStyle = `hsla(${(t * 8) % 360},100%,60%,0.45)`; ctx.beginPath(); ctx.arc(0, -20, 26, 0, Math.PI * 2); ctx.fill(); }
   if (o.wing) { const fl = o.glide ? Math.sin(t * 0.6) * 0.5 : Math.sin(t * 0.08) * 0.15; drawWing(-4, -22, 12, -2.3 - fl); }
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(_sprTint(d, o.fire ? '#ff5722' : o.scarf), fx, fy, fw, fh, 15 - nose * S, -50 + bob, fw * S, fh * S);
+  if (o.kind === 'robot' && o.flap) { const g = ctx.createLinearGradient(0, -4, 0, 16); g.addColorStop(0, '#fff59d'); g.addColorStop(0.4, '#ff9800'); g.addColorStop(1, 'rgba(255,87,34,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-6, -6); ctx.quadraticCurveTo(0, 18 + Math.sin(t) * 3, 6, -6); ctx.fill(); }
+  ctx.drawImage(_sprTint(d, o.fire ? '#ff5722' : o.scarf), fx, fy, fw, fh, d.NX - nx / 3, d.NY - ny / 3 + bob, fw / 3, fh / 3);
   if (o.leaf) drawLeafShape(2, -52 + bob, 6, -0.3 + Math.sin(t * 0.1) * 0.2);
   if (typeof P === 'function' && (o.kind || 'fox') === save.char) { const sk = P().skin; if (sk) { ctx.save(); ctx.translate(1, bob - 9); ctx.scale(1.3, 1.3); drawSkinOverlay(sk); ctx.restore(); } }
   if (o.shield) {
