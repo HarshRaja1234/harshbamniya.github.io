@@ -4,9 +4,9 @@
 // Peeche ka aasmaan: suraj ki chamak, roshni ki kirnein, door ki dhundh, aur halka rang-sudhaar (color grade).
 // Game ka khel (physics, level) bilkul nahi badalta - sirf dikhawa.
 // index.html?gfx=0 = purani graphics (tulna ke liye). Dheema phone ho to apne aap halki ho jaati hai.
-const GFX = { on: !/[?&]gfx=0/.test(location.search), lite: false, cost: 0, n: 0, tot: 0, fr: 0 };
+const GFX = { anime: !/[?&]anime=0/.test(location.search), on: !/[?&]gfx=0/.test(location.search), lite: false, cost: 0, n: 0, tot: 0, fr: 0 };
 const _gfxCanvas = () => { const c = document.createElement('canvas'); c.width = c.height = 2; return [c, c.getContext('2d')]; };
-const [gBgC, gBgX] = _gfxCanvas(), [gSpC, gSpX] = _gfxCanvas(), [gMkC, gMkX] = _gfxCanvas(), [gEdC, gEdX] = _gfxCanvas();
+const [gOlC, gOlX] = _gfxCanvas(), [gBgC, gBgX] = _gfxCanvas(), [gSpC, gSpX] = _gfxCanvas(), [gMkC, gMkX] = _gfxCanvas(), [gEdC, gEdX] = _gfxCanvas();
 const GFX_BLUR = 'filter' in gSpX;
 
 // bal / khaal ki banawat: chhote tirchhe resho wala 64x64 tukda (ek baar banta hai)
@@ -53,6 +53,17 @@ function _gfxShade(w, h, d, k, ay) {
     gSpX.drawImage(gEdC, 0, 0); gSpX.restore();
   };
   // 2. upar-baayen kinaare par chamak (rim light), neeche-daayen gehri parchhai (gol/bhara hua lagta hai)
+  if (GFX.anime) { // 3D anime: gol aakaar ki mulayam parchhai + saaf cel lakeer + chamakdaar highlight
+    edge(-d * 3.6, -d * 4.4, d * 2.4, L.dark, L.darkA * 0.95, 'source-atop'); // badi gol parchhai (andar tak mulayam)
+    edge(-d * 2.2, -d * 2.8, 0, L.dark, L.darkA * 0.32, 'source-atop');       // anime ki saaf parchhai-lakeer
+    edge(d * 2.6, d * 3.2, d * 2, 'rgba(255,255,245,1)', 0.3, 'source-atop'); // upar-baayen gol chamak (sheen)
+    edge(d * 0.8, d, 0, L.rim, L.rimA, 'source-atop');                        // patli tez chamak (specular rim)
+    gSpX.save(); gSpX.globalCompositeOperation = 'source-atop';               // neeche ki taraf andhera (ambient occlusion)
+    const ga = gSpX.createLinearGradient(0, ay - h * 0.05, 0, ay + h * 0.6);
+    ga.addColorStop(0, 'rgba(255,245,225,0.10)'); ga.addColorStop(0.5, 'rgba(0,0,0,0)'); ga.addColorStop(1, 'rgba(20,10,40,0.28)');
+    gSpX.fillStyle = ga; gSpX.fillRect(0, 0, w, h); gSpX.restore();
+    return;
+  }
   edge(d, d * 1.3, d * 0.5, L.rim, L.rimA, 'source-atop');
   edge(-d * 2, -d * 2.6, d * 1.4, L.dark, L.darkA, 'source-atop');
   // 3. upar se roshni: oopar halka garam, neeche thanda-gehra
@@ -89,7 +100,14 @@ function gfxLit(fn, x0, y0, w, h, d = 1.6) {
     gSpX.globalCompositeOperation = 'source-over';
     _gfxShade(sw, sh, d * Math.max(1, Math.abs(m.a)), Math.max(1, Math.abs(m.a)), (m.b * x0 + m.d * (y0 + h * 0.35) + m.f) - cy0);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(cx0, cy0, sw, sh);
-    ctx.drawImage(gBgC, cx0, cy0); ctx.drawImage(gSpC, cx0, cy0); ctx.restore();
+    ctx.drawImage(gBgC, cx0, cy0);
+    if (GFX.anime) { // anime ki saaf gehri outline: silhouette 8 disha mein thoda khiska kar peeche
+      _gfxSize(gOlC, sw, sh); gOlX.globalCompositeOperation = 'copy'; gOlX.drawImage(gMkC, 0, 0);
+      gOlX.globalCompositeOperation = 'source-in'; gOlX.fillStyle = 'rgba(38,22,44,0.92)'; gOlX.fillRect(0, 0, sw, sh); gOlX.globalCompositeOperation = 'source-over';
+      const o = Math.max(1, Math.abs(m.a) * 0.85);
+      for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o * 0.7, o * 0.7], [-o * 0.7, o * 0.7], [o * 0.7, -o * 0.7], [-o * 0.7, -o * 0.7]]) ctx.drawImage(gOlC, cx0 + dx, cy0 + dy);
+    }
+    ctx.drawImage(gSpC, cx0, cy0); ctx.restore();
     GFX.cost += performance.now() - t0; GFX.tot += performance.now() - t0;
   }
 }
@@ -98,7 +116,27 @@ function gfxLit(fn, x0, y0, w, h, d = 1.6) {
 { const base = drawHero; drawHero = function (cx, by, facing, anim, opts = {}) {
   const k = Math.max(1, Math.abs(opts.sx || 1), Math.abs(opts.sy || 1));
   gfxLit(() => base(cx, by, facing, anim, opts), cx - 34 * k, by - 50 * k, 68 * k, 56 * k, 1.4);
+  if (GFX.on && GFX.anime) gfxAnimeEye(cx, by, facing, anim, opts);
 }; }
+// anime aankh: badi chamakdaar putli, upar palkon ki lakeer, do safed chamak
+const G_EYE = { fox: [6.5, -27, '#9a5a12'], bunny: [7, -25.5, '#c2305e'], panda: [7.8, -26.4, '#3a2a20'], owl: [8.3, -26.5, '#e09a00', 1.35], tota: [7, -27, '#5a3a12'], turtle: [9, -25, '#2f6d1f'] };
+function gfxAnimeEye(cx, by, facing, anim, opts) {
+  const E = G_EYE[opts.kind || 'fox'];
+  if (!E || opts.dead || opts.ghost || (frame % 200) < 6) return;
+  if (opts.kind === save.char && typeof P === 'function' && P().skin === 'ninja') return;
+  const s = E[3] || 1, [ex, ey] = E;
+  ctx.save(); ctx.translate(cx, by); ctx.scale(facing * (opts.sx || 1), opts.sy || 1);
+  if (opts.rot) ctx.rotate(opts.rot);
+  ctx.translate(0, opts.running ? -Math.abs(Math.sin(anim)) * 2 : Math.sin(frame * 0.06) * 0.6);
+  ctx.translate(ex, ey); ctx.scale(s, s);
+  const g = ctx.createLinearGradient(0, -2.8, 0, 2.8); g.addColorStop(0, '#120806'); g.addColorStop(0.55, E[2]); g.addColorStop(1, '#ffd9a0');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0.1, 2.1, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0a0404'; ctx.beginPath(); ctx.ellipse(0.25, 0.15, 1.05, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#1a0c10'; ctx.lineWidth = 0.95; ctx.beginPath(); ctx.ellipse(0, 0.1, 2.35, 3.0, 0, Math.PI * 1.08, Math.PI * 1.95); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0.75, -1.25, 0.85, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-0.75, 1.35, 0.42, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
 
 // ---- dushman: har ek alag se (taaki har ek ki apni roshni ho) ----
 { const base = drawEnemies; drawEnemies = function () {
@@ -148,6 +186,14 @@ function gfxLit(fn, x0, y0, w, h, d = 1.6) {
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx, sy);
         ctx.lineTo(sx + Math.cos(a - 0.05) * len, sy + Math.sin(a - 0.05) * len);
         ctx.lineTo(sx + Math.cos(a + 0.05) * len, sy + Math.sin(a + 0.05) * len); ctx.fill();
+      }
+      if (GFX.anime) { // lens flare: suraj se screen ke beech ki taraf chamakte gole
+        const vx = W / 2 - sx, vy = H / 2 - sy;
+        for (const [t, r, col] of [[0.45, 16, 'rgba(255,220,150,0.16)'], [0.75, 7, 'rgba(180,255,210,0.22)'], [1.15, 30, 'rgba(150,200,255,0.10)'], [1.45, 11, 'rgba(255,170,220,0.18)'], [1.8, 20, 'rgba(255,240,180,0.08)']]) {
+          ctx.fillStyle = col; ctx.beginPath();
+          for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.3; ctx.lineTo(sx + vx * t + Math.cos(a) * r, sy + vy * t + Math.sin(a) * r); }
+          ctx.fill();
+        }
       }
       ctx.globalCompositeOperation = 'source-over';
     }
@@ -296,7 +342,15 @@ const gSpr = {
     f.fillStyle = _lg(f, 0, 9, 0, 24, [[0, 'rgba(20,10,0,0.35)'], [1, 'rgba(20,10,0,0)']]); f.fillRect(0, 9, 32, 15); }),
   edgeL: _gfxSpr(12, 32, (f) => { f.fillStyle = _lg(f, 0, 0, 12, 0, [[0, 'rgba(10,5,15,0.4)'], [1, 'rgba(10,5,15,0)']]); f.fillRect(0, 0, 12, 32); }),
   edgeR: _gfxSpr(12, 32, (f) => { f.fillStyle = _lg(f, 12, 0, 0, 0, [[0, 'rgba(10,5,15,0.45)'], [1, 'rgba(10,5,15,0)']]); f.fillRect(0, 0, 12, 32); }),
-  bevel: _gfxSpr(32, 32, (f) => { // patthar / crate: gol kinaare
+  bevel: _gfxSpr(32, 32, (f) => { // patthar / crate: 3D dhalaan wale kinaare (upar ujla, baayen beech, neeche-daayen gehra)
+    const b = 4, face = (pts, c) => { f.fillStyle = c; f.beginPath(); pts.forEach(([x, y], i) => i ? f.lineTo(x, y) : f.moveTo(x, y)); f.closePath(); f.fill(); };
+    face([[0, 0], [32, 0], [32 - b, b], [b, b]], 'rgba(255,255,240,0.38)');
+    face([[0, 0], [b, b], [b, 32 - b], [0, 32]], 'rgba(255,255,240,0.16)');
+    face([[32, 0], [32, 32], [32 - b, 32 - b], [32 - b, b]], 'rgba(10,5,20,0.32)');
+    face([[0, 32], [b, 32 - b], [32 - b, 32 - b], [32, 32]], 'rgba(10,5,20,0.45)');
+    f.fillStyle = _lg(f, b, b, 32 - b, 32 - b, [[0, 'rgba(255,255,255,0.12)'], [1, 'rgba(0,0,0,0.16)']]); f.fillRect(b, b, 32 - 2 * b, 32 - 2 * b);
+  }),
+  bevelOld: _gfxSpr(32, 32, (f) => {
     f.fillStyle = _lg(f, 0, 0, 32, 32, [[0, 'rgba(255,255,255,0.22)'], [0.45, 'rgba(255,255,255,0)'], [0.6, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.35)']]); f.fillRect(0, 0, 32, 32);
     f.fillStyle = 'rgba(255,255,255,0.35)'; f.fillRect(1, 1, 30, 1); f.fillRect(1, 1, 1, 30);
     f.fillStyle = 'rgba(0,0,0,0.35)'; f.fillRect(1, 30, 30, 1); f.fillRect(30, 1, 1, 30); }),
@@ -431,7 +485,21 @@ function _gfxCloud(top, mid, bot) {
     f.fillStyle = g; f.beginPath(); f.ellipse(ox + 28, oy + 18, 50, 8, 0, 0, Math.PI * 2); f.fill();
   });
 }
+// anime baadal: safed upar, neeche saaf kinaare wali neeli chhaya (2-3 rang, kurkure kinaare)
+function _gfxCloudAnime() {
+  return _gfxSpr(150, 100, (f) => {
+    const ox = 40, oy = 52;
+    const puffs = [[-18, 10, 15], [74, 8, 16], [14, 9, 24], [42, 9, 24], [-4, 1, 28], [54, 0, 28], [24, -12, 34]];
+    const blob = (dx, dy, k = 1) => { f.beginPath(); for (const [px, py, r] of puffs) { f.moveTo(ox + px + dx + r * k, oy + py + dy); f.arc(ox + px + dx, oy + py + dy, r * k, 0, Math.PI * 2); } f.ellipse(ox + 28 + dx, oy + 18 + dy, 50 * k, 8, 0, 0, Math.PI * 2); };
+    f.fillStyle = '#a9c3ea'; blob(0, 0); f.fill();                   // chhaya ka rang (poora)
+    f.globalCompositeOperation = 'source-atop';
+    f.fillStyle = '#d9e7fb'; blob(-3, -6, 0.97); f.fill();            // beech ka rang
+    f.fillStyle = '#ffffff'; blob(-6, -12, 0.93); f.fill();           // dhoop wala safed
+    f.fillStyle = 'rgba(255,248,225,0.9)'; blob(-9, -17, 0.8); f.fill(); // sabse upar garam chamak
+  });
+}
 const gCloud = {
+  anime: _gfxCloudAnime(),
   day: _gfxCloud('rgba(255,255,255,1)', 'rgba(247,250,255,1)', 'rgba(218,228,243,1)'),
   storm: _gfxCloud('rgba(120,130,150,1)', 'rgba(84,94,114,1)', 'rgba(46,52,66,1)'),
 };
@@ -451,8 +519,19 @@ let gCloudTodo = null;
   const c = gCloudTodo; gCloudTodo = null;
   if (c && GFX.on && !c.th.stars && !c.th.embers) {
     const th = c.th, n = th.cave || th.water || th.temple || th.moon ? 0 : th.sky ? 12 : th.storm ? 11 : 7;
-    const spr = th.storm ? gCloud.storm : gCloud.day;
-    ctx.save(); ctx.globalAlpha = 0.96;
+    const day = !th.storm && !th.cave && !th.water && !th.moon && !th.rain;
+    if (GFX.anime && day) { // anime aasmaan: upar gehra neela, kshitij par garam ujala; phir bada chamakta suraj
+      const mix = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); return `rgb(${[16, 8, 0].map(sh => Math.round((A >> sh & 255) * (1 - t) + (B >> sh & 255) * t)).join(',')})`; };
+      const g = ctx.createLinearGradient(0, 0, 0, H * 0.75);
+      g.addColorStop(0, mix(th.top, '#1d4fc4', 0.45)); g.addColorStop(0.5, th.top); g.addColorStop(1, mix(th.bot, '#fff1d6', 0.35));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (th.sun) { const sx = W - 160 - c.cx * 0.02, sy = 100;
+        const sg = ctx.createRadialGradient(sx, sy, 20, sx, sy, 140); sg.addColorStop(0, 'rgba(255,255,240,0.9)'); sg.addColorStop(0.3, _gfxRgb(th.sun, 0.35)); sg.addColorStop(1, _gfxRgb(th.sun, 0));
+        ctx.fillStyle = sg; ctx.fillRect(sx - 140, sy - 140, 280, 280);
+        ctx.fillStyle = '#fffdf2'; ctx.beginPath(); ctx.arc(sx, sy, 34, 0, Math.PI * 2); ctx.fill(); }
+    }
+    const spr = th.storm ? gCloud.storm : GFX.anime && day ? gCloud.anime : gCloud.day;
+    ctx.save(); ctx.globalAlpha = GFX.anime && day ? 1 : 0.96;
     for (let i = 0; i < n; i++) {
       const x = ((i * 310 - c.cx * 0.2 + frame * 0.15) % 1500 + 1500) % 1500 - 200, y = 50 + (i * 53) % 140;
       ctx.drawImage(spr, x - 40, y - 52);
