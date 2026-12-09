@@ -213,3 +213,43 @@ if (/[?&]gfxlv=\w+/.test(location.search)) setTimeout(() => {
   p.invuln = 0; update = function () {};
   if (q.get('perf')) setTimeout(() => { const d = document.createElement('pre'); d.id = 'dump'; d.textContent = `GFXMS ${(GFX.tot / Math.max(1, GFX.fr)).toFixed(2)} lite=${GFX.lite} frames=${GFX.fr}`; document.body.appendChild(d); }, 2500); // drishya ruka rahe, PAUSED parda na aaye
 }, 80);
+
+// ---- hathiyar aur savaari par bhi wahi roshni: gaadiyan, drone, guns, bomb, space suit ----
+{ const base = drawVeh; drawVeh = function (v, cx, by, f, s = 1, p = null) {
+  gfxLit(() => base(v, cx, by, f, s, p), cx - 34 * s, by - 56 * s, 68 * s, 68 * s, 1.4);
+}; }
+{ const base = drawDroneShape; drawDroneShape = function () { gfxLit(base, -15, -9, 30, 18, 0.9); }; }
+{ const base = drawGunIcon; drawGunIcon = function (g, x, y, s = 1) { gfxLit(() => base(g, x, y, s), x - 13 * s, y - 15 * s, 36 * s, 28 * s, 1); }; }
+{ const base = drawBombIcon; drawBombIcon = function (k, x, y, s = 1, rot = 0) { gfxLit(() => base(k, x, y, s, rot), x - 16 * s, y - 20 * s, 32 * s, 36 * s, 1); }; }
+{ const base = drawSuitIcon; drawSuitIcon = function (cx, cy, s = 1) { gfxLit(() => base(cx, cy, s), cx - 20 * s, cy - 30 * s, 40 * s, 58 * s, 1); }; }
+
+// ---- (dev) saare kirdaar + armoury: index.html?gfxarmory=1 (gfx=0 ke saath purana) ----
+if (/[?&]gfxarmory=1/.test(location.search)) setTimeout(() => {
+  persist = function () {};
+  resetRun(99); levelIndex = 0; gameMode = 'adv'; loadLevel(0); state = 'playing'; update = function () {};
+  const th = level.theme, lbl = (s, x, y) => text(s, x, y, 13, '#fff');
+  render = function () {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawBackground(th, 0);
+    ctx.fillStyle = 'rgba(10,15,30,0.35)'; ctx.fillRect(0, 0, W, H);
+    const hero = (kind, x, y, sc, o = {}) => { ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); drawHero(0, 0, 1, frame * 0.2, Object.assign({ kind, scarf: '#2e9d5b' }, o)); ctx.restore(); };
+    // 1. saare kirdaar
+    [['fox', 'Tikku'], ['bunny', 'Bunty'], ['panda', 'Bholu'], ['owl', 'Chiku'], ['tota', 'Mithu'], ['turtle', 'Kachhua'], ['robot', 'Bolt-u'], ['gubbu', 'Gubbu']]
+      .forEach(([k, n], i) => { const x = 60 + i * 120; drawShadow(x, 120, 20); hero(k, x, 120, 2); lbl(n, x, 140); });
+    // 2. skins + drone + suit
+    const was = P().skin;
+    [['ninja', 'Ninja'], ['astro', 'Astronaut'], ['raja', 'Raja']].forEach(([s, n], i) => {
+      P().skin = s; const x = 70 + i * 120; drawShadow(x, 262, 20); hero('fox', x, 262, 2); lbl(n, x, 282); });
+    P().skin = was;
+    ctx.save(); ctx.translate(470, 225); ctx.scale(4, 4); drawDroneShape(); ctx.restore(); lbl('Drone', 470, 282);
+    drawSuitIcon(600, 228, 1.6); lbl('Space Suit', 600, 282);
+    ['grenade', 'freeze', 'chipku', 'blackhole'].forEach((k, i) => { drawBombIcon(k, 700 + (i % 2) * 70, 200 + (i > 1 ? 50 : 0), 1.5); });
+    lbl('Bomb', 735, 282);
+    // 3. guns
+    ['laser', 'paani', 'bijli', 'barf'].forEach((g, i) => { drawGunIcon(g, 70 + i * 120, 345, 2.4); lbl(GUNS[g].name.hi, 80 + i * 120, 380); });
+    // 4. savaari (skate, bike, glider, rocket + skins)
+    [['skate', null, 'Skateboard'], ['skate', 'neon', 'Neon Board'], ['bike', null, 'Bike'], ['bike', 'race', 'Racing Bike'], ['glider', null, 'Glider'], ['rocket', null, 'Rocket']]
+      .forEach(([v, sk, n], i) => { vskinForce = sk; const x = 80 + i * 150; try { drawVeh(v, x, 500, 1, 1.9); } finally { vskinForce = null; } lbl(n, x, 530); });
+    drawLighting(th);
+  };
+}, 80);
