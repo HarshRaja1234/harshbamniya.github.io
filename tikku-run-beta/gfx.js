@@ -115,17 +115,52 @@ function gfxLit(fn, x0, y0, w, h, d = 1.6) {
 // ---- kirdaar (Tikku, Bunty, Bholu, Chiku, Mithu, Kachhua, Robot, Gubbu...) ----
 { const base = drawHero; drawHero = function (cx, by, facing, anim, opts = {}) {
   const k = Math.max(1, Math.abs(opts.sx || 1), Math.abs(opts.sy || 1));
-  gfxLit(() => base(cx, by, facing, anim, opts), cx - 34 * k, by - 50 * k, 68 * k, 56 * k, 1.4);
-  if (GFX.on && GFX.anime) gfxAnimeEye(cx, by, facing, anim, opts);
+  const pose = GFX.on ? gfxPose(opts, anim) : null;
+  gfxLit(() => pose ? gfxPosedHero(base, cx, by, facing, anim, opts, pose) : base(cx, by, facing, anim, opts), cx - 34 * k, by - 50 * k, 68 * k, 56 * k, 1.4);
+  if (GFX.on && GFX.anime) gfxAnimeEye(cx, by, facing, anim, opts, pose);
 }; }
+
+// ===== ASLI CHAAL: jode wale pair (kulha -> ghutna -> panja), aage jhukna, hawa mein pair modna =====
+// (uchhalne/girne par chapta-lamba hona game pehle se karta hai: p.sx / p.sy)
+function gfxPose(o, anim) {
+  if (!CHAR_LOOK[o.kind || 'fox'] || o.dead || o.ghost) return null;
+  if (o.air) { const up = (o.vy || 0) < 0;
+    return up ? { l1: [-0.25, 0.25], l2: [0.55, 1.2], lean: -0.04 } : { l1: [0.85, 1.55], l2: [-0.35, 0.8], lean: 0.08 }; }
+  if (o.running) { const p = anim;
+    return { l1: [Math.sin(p) * 0.85, 0.15 + Math.max(0, Math.sin(p + 1.4)) * 1.25], l2: [Math.sin(p + Math.PI) * 0.85, 0.15 + Math.max(0, Math.sin(p + Math.PI + 1.4)) * 1.25], lean: 0.11 }; }
+  const b = Math.sin(frame * 0.06) * 0.03; // khade: halka vazan badalna
+  return { l1: [0.1 + b, 0.12], l2: [-0.1 + b, 0.12], lean: 0 };
+}
+function _gfxShadeCol(c, amt) { if (c[0] !== '#') return c; const n = parseInt(c.slice(1), 16), f = s => Math.max(0, Math.min(255, (n >> s & 255) + amt)); return `rgb(${f(16)},${f(8)},${f(0)})`; }
+function gfxLeg(hx, hy, a1, a2, col) {
+  const L = 4.7, kx = hx + Math.sin(a1) * L, ky = hy + Math.cos(a1) * L, fx = kx + Math.sin(a1 - a2) * L, fy = ky + Math.cos(a1 - a2) * L;
+  ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(fx + 1.5, fy - 0.3, 3.1, 1.9, 0, 0, Math.PI * 2); ctx.fill(); // panja
+}
+function gfxPosedHero(base, cx, by, facing, anim, opts, ps) {
+  const LK = CHAR_LOOK[opts.kind || 'fox'], legCol = LK.leg, rot = ps.lean * facing;
+  const legs = (back) => {
+    ctx.save(); ctx.translate(cx, by); ctx.rotate(rot); ctx.scale(facing * (opts.sx || 1), opts.sy || 1);
+    if (opts.rot) ctx.rotate(opts.rot);
+    if (back) gfxLeg(-3, -9.5, ps.l2[0], ps.l2[1], _gfxShadeCol(legCol, -30)); else gfxLeg(3, -9.5, ps.l1[0], ps.l1[1], legCol);
+    ctx.restore();
+  };
+  legs(true);
+  ctx.save(); ctx.translate(cx, by); ctx.rotate(rot); ctx.translate(-cx, -by);
+  LK.leg = 'rgba(0,0,0,0)'; // purane dabbe wale pair chhupao
+  try { base(cx, by, facing, anim, opts); } finally { LK.leg = legCol; }
+  ctx.restore();
+  legs(false);
+}
 // anime aankh: badi chamakdaar putli, upar palkon ki lakeer, do safed chamak
 const G_EYE = { fox: [6.5, -27, '#9a5a12'], bunny: [7, -25.5, '#c2305e'], panda: [7.8, -26.4, '#3a2a20'], owl: [8.3, -26.5, '#e09a00', 1.35], tota: [7, -27, '#5a3a12'], turtle: [9, -25, '#2f6d1f'] };
-function gfxAnimeEye(cx, by, facing, anim, opts) {
+function gfxAnimeEye(cx, by, facing, anim, opts, ps) {
   const E = G_EYE[opts.kind || 'fox'];
   if (!E || opts.dead || opts.ghost || (frame % 200) < 6) return;
   if (opts.kind === save.char && typeof P === 'function' && P().skin === 'ninja') return;
   const s = E[3] || 1, [ex, ey] = E;
-  ctx.save(); ctx.translate(cx, by); ctx.scale(facing * (opts.sx || 1), opts.sy || 1);
+  ctx.save(); ctx.translate(cx, by); if (ps) ctx.rotate(ps.lean * facing); ctx.scale(facing * (opts.sx || 1), opts.sy || 1);
   if (opts.rot) ctx.rotate(opts.rot);
   ctx.translate(0, opts.running ? -Math.abs(Math.sin(anim)) * 2 : Math.sin(frame * 0.06) * 0.6);
   ctx.translate(ex, ey); ctx.scale(s, s);
@@ -619,4 +654,98 @@ const gCaus = (() => { const c = document.createElement('canvas'); c.width = c.h
     ctx.fillStyle = g; ctx.fillRect(x0, y - 3, x1 - x0, 13);
   }
   ctx.restore();
+}; }
+
+// (dev) agle kaam ke concept chitra: index.html?concept=anim / ?concept=bg (alag file, game mein nahi aati)
+if (/[?&]concept=/.test(location.search)) { const s = document.createElement('script'); s.src = 'concept.js'; document.body.appendChild(s); }
+
+// ================= GEHRAI WALA BACKGROUND (6 parat) =================
+// 1 aasmaan (0%) · 2 door ke pahaad/jwalamukhi/shehar (5%) · 3 purane pahaad (25%/50%) · 4 ped-pankti (40%)
+// 5 paas ke ped (60%, purane) · khel (100%) · 6 sabse aage dhundhle patte (130%)
+// Parat 2 aur 4 ek baar 1920px chaudi tasveer mein bante hain (har world ke liye), phir sirf khiskaye jaate hain = sasta.
+const _gStrip = new Map();
+const _mixHex = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map(s => Math.round((A >> s & 255) * (1 - t) + (B >> s & 255) * t).toString(16).padStart(2, '0')).join(''); };
+const _per = (x, k, ph) => Math.sin(x * Math.PI * 2 * k / 1920 + ph);
+function gfxFarKind(th) {
+  if (th.cave || th.water || th.moon || th === THEMES.space) return null;
+  return th.embers ? 'volcano' : th.city ? 'city' : th.desert || th.dunes ? 'mesa' : th.candy || th.clouds ? 'soft' : 'mount';
+}
+function gfxFarStrip(th) {
+  const key = 'far' + th.top + th.bot; if (_gStrip.has(key)) return _gStrip.get(key);
+  const kind = gfxFarKind(th); if (!kind) { _gStrip.set(key, null); return null; }
+  const c = _gfxSpr(1920, 340, (f) => {
+    const base = _mixHex(_mixHex(th.far, '#6577a8', 0.42), th.top, 0.22), dark = _mixHex(base, '#1a1a3a', 0.25);
+    const hAt = x => kind === 'city' ? 0 : 0.55 * Math.abs(_per(x, 3, 0.7)) + 0.3 * Math.abs(_per(x, 7, 1.9)) + 0.15 * _per(x, 13, 0.3);
+    if (kind === 'city') { // door ki imaaratein + jalti khidkiyan
+      let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let x = 0; x < 1920;) { const w = 30 + r() * 50, h = 60 + r() * 150; f.fillStyle = r() < 0.5 ? base : dark; f.fillRect(x, 340 - h, w, h);
+        f.fillStyle = 'rgba(255,220,140,0.55)'; for (let wy = 340 - h + 8; wy < 330; wy += 12) for (let wx = x + 5; wx < x + w - 6; wx += 9) if (r() < 0.3) f.fillRect(wx, wy, 3, 5);
+        x += w + 2; }
+    } else {
+      const top = x => { const h = hAt(x); return kind === 'mesa' ? 300 - Math.min(h, 0.62) * 190 : 320 - h * (kind === 'soft' ? 120 : 175); };
+      f.fillStyle = base; f.beginPath(); f.moveTo(0, 340); for (let x = 0; x <= 1920; x += 4) f.lineTo(x, top(x)); f.lineTo(1920, 340); f.fill();
+      // dhalaan: roshni baayen se, daayen dhalaan gehri
+      for (let x = 0; x < 1920; x += 2) { const y = top(x); if (top(x + 3) > y + 0.4) { f.fillStyle = dark; f.fillRect(x, y, 2, 340 - y); } }
+      if (kind === 'mount') { // barf ki chotiyaan
+        for (let x = 0; x < 1920; x += 2) { const y = top(x), line = 205 + 12 * _per(x, 23, 1); if (y < line) { const g = f.createLinearGradient(0, y, 0, line); g.addColorStop(0, top(x + 3) > y + 0.4 ? '#dfe6f5' : '#ffffff'); g.addColorStop(1, 'rgba(255,255,255,0)'); f.fillStyle = g; f.fillRect(x, y, 2, line - y); } }
+      }
+      if (kind === 'volcano') { // jwalamukhi ke munh par laal chamak
+        for (const k of [0.13, 0.46, 0.79]) { const x = k * 1920; f.save(); f.globalCompositeOperation = 'lighter';
+          const g = f.createRadialGradient(x, top(x), 2, x, top(x), 70); g.addColorStop(0, 'rgba(255,120,40,0.7)'); g.addColorStop(1, 'rgba(255,60,20,0)'); f.fillStyle = g; f.fillRect(x - 70, top(x) - 70, 140, 140); f.restore(); }
+      }
+    }
+    const g = f.createLinearGradient(0, 200, 0, 340); g.addColorStop(0, _gfxRgb(th.bot, 0)); g.addColorStop(1, _gfxRgb(th.bot, 0.45)); // neeche dhundh
+    f.fillStyle = g; f.fillRect(0, 200, 1920, 140);
+  });
+  _gStrip.set(key, c); return c;
+}
+function gfxTreeStrip(th) {
+  const key = 'tree' + th.top + th.near; if (_gStrip.has(key)) return _gStrip.get(key);
+  const kind = gfxFarKind(th); if (!kind) { _gStrip.set(key, null); return null; }
+  const c = _gfxSpr(1920, 160, (f) => {
+    const col = _mixHex(_mixHex(th.near, th.far, 0.35), th.bot, 0.18), hi = _mixHex(col, '#ffffff', 0.12);
+    let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    f.fillStyle = col;
+    if (kind === 'city') { for (let x = 0; x < 1920;) { const w = 40 + r() * 60, h = 40 + r() * 90; f.fillRect(x, 160 - h, w, h); x += w + 6; } }
+    else if (kind === 'volcano') { for (let x = 0; x < 1920; x += 26 + r() * 40) { const h = 30 + r() * 70; f.beginPath(); f.moveTo(x - 14, 160); f.lineTo(x - 3, 160 - h); f.lineTo(x + 5, 160 - h * 0.8); f.lineTo(x + 16, 160); f.fill(); } }
+    else if (kind === 'mesa') { for (let x = 0; x < 1920; x += 60 + r() * 90) { f.beginPath(); f.ellipse(x, 160, 90 + r() * 60, 26 + r() * 20, 0, Math.PI, 0); f.fill(); } }
+    else if (th.snow) { const pc = _mixHex(th.near, '#3d5a6c', 0.55); for (let x = 0; x < 1920; x += 14 + r() * 18) { const h = 50 + r() * 60; f.fillStyle = pc; f.beginPath(); f.moveTo(x - h * 0.28, 160); f.lineTo(x, 160 - h); f.lineTo(x + h * 0.28, 160); f.fill();
+        f.fillStyle = 'rgba(255,255,255,0.7)'; f.beginPath(); f.moveTo(x - h * 0.08, 160 - h * 0.8); f.lineTo(x, 160 - h); f.lineTo(x + h * 0.1, 160 - h * 0.65); f.fill(); } }
+    else { for (let x = 0; x < 1920; x += 16 + r() * 22) { const h = 45 + r() * 50, rr2 = 16 + r() * 14; f.fillStyle = col; f.fillRect(x - 2, 160 - h, 4, h); f.beginPath(); f.arc(x, 160 - h, rr2, 0, Math.PI * 2); f.arc(x - rr2 * 0.7, 160 - h + rr2 * 0.5, rr2 * 0.7, 0, Math.PI * 2); f.arc(x + rr2 * 0.7, 160 - h + rr2 * 0.5, rr2 * 0.7, 0, Math.PI * 2); f.fill();
+        f.fillStyle = hi; f.beginPath(); f.arc(x - rr2 * 0.3, 160 - h - rr2 * 0.35, rr2 * 0.45, 0, Math.PI * 2); f.fill(); } }
+    f.fillStyle = col; f.fillRect(0, 150, 1920, 10);
+    const g = f.createLinearGradient(0, 40, 0, 160); g.addColorStop(0, _gfxRgb(th.bot, 0.25)); g.addColorStop(1, _gfxRgb(th.bot, 0.05)); // halki dhundh = door lagta hai
+    f.globalCompositeOperation = 'source-atop'; f.fillStyle = g; f.fillRect(0, 0, 1920, 160);
+  });
+  _gStrip.set(key, c); return c;
+}
+const _drawStrip = (img, par, y, cx) => { const o = ((cx * par) % 1920 + 1920) % 1920; ctx.drawImage(img, -o, y); if (1920 - o < W) ctx.drawImage(img, 1920 - o, y); };
+// parat 2: baadal ke baad, purane pahaadon se pehle (hills ki pehli call par)
+let gFarTodo = null;
+{ const base = drawBackground; drawBackground = function (th, cx) { gFarTodo = { th, cx }; try { base(th, cx); } finally { gFarTodo = null; } }; }
+{ const base = hills; hills = function (...a) {
+  const c = gFarTodo; gFarTodo = null;
+  if (c && GFX.on) { const img = gfxFarStrip(c.th); if (img) _drawStrip(img, 0.05, 0, c.cx); }
+  base(...a);
+}; }
+// parat 4: ped-pankti, paas ke pedon (drawScenery) se theek pehle
+{ const base = drawScenery; drawScenery = function (th, cx) {
+  if (GFX.on) { const img = gfxTreeStrip(th); if (img) _drawStrip(img, 0.4, 262, cx); }
+  base(th, cx);
+}; }
+// parat 6: sabse aage dhundhle patte (sirf kono mein, neeche; khel ko dhakte nahi)
+const gFront = _gfxSpr(260, 140, (f) => {
+  if ('filter' in f) f.filter = 'blur(4px)';
+  f.fillStyle = 'rgba(18,60,30,0.95)';
+  for (let k = 0; k < 9; k++) { const a = -2.6 + k * 0.32, x0 = 130, len = 90 + (k % 3) * 25;
+    f.beginPath(); f.moveTo(x0, 150); f.quadraticCurveTo(x0 + Math.cos(a) * len * 0.5 - 8, 150 - len * 0.6, x0 + Math.cos(a) * len, 150 - Math.abs(Math.sin(a)) * len);
+    f.quadraticCurveTo(x0 + Math.cos(a) * len * 0.5 + 10, 150 - len * 0.5, x0 + 6, 150); f.fill(); }
+});
+{ const base = drawLighting; drawLighting = function (th) {
+  if (GFX.on && state !== 'title' && !th.cave && !th.water && !th.moon && !th.embers && !th.city && !th.desert && !th.dunes && !th.snow && !th.candy) {
+    ctx.save(); ctx.globalAlpha = 0.7;
+    for (let i = 0; i < 3; i++) { const x = ((i * 1150 - cam.x * 1.3) % 3450 + 3450) % 3450 - 260; if (x > -260 && x < W) ctx.drawImage(gFront, x, H - 92 + (i % 2) * 10); }
+    ctx.restore();
+  }
+  base(th);
 }; }
