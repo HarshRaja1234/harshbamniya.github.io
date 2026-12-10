@@ -1717,9 +1717,9 @@ function playerCore(p) {
   p.wasGround = p.onGround;
   // FIRE: ek baar mein max 2 gole har khiladi ke (paani mein aag nahi chalti)
   if (p.fireCd > 0) p.fireCd--;
-  if (p.fire && !wet && hit(...C.fire) && p.fireCd === 0 && fireballs.filter(f => f.owner === p.idx).length < 1) { // ek chakri, wapas aaye tab agli
-    fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 12, y: p.y + 8, w: 12, h: 12,
-                     vx: 10 * p.facing, vy: 0, dir: p.facing, life: 140, spin: 0, owner: p.idx });
+  if (p.fire && !wet && hit(...C.fire) && p.fireCd === 0 && fireballs.filter(f => f.owner === p.idx).length < 2) { // ek saath 2 chakri
+    fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 22, y: p.y + p.h - 22, w: 22, h: 22,
+                     vx: 8.5 * p.facing, vy: 0, dir: p.facing, life: 110, spin: 0, owner: p.idx }); // ~29 khaane tak (ya screen ke bahar)
     p.fireCd = 16; p.shootT = 10;
     beep(500, 1600, 0.14, 'sawtooth', 0.03); // chakri chhooti "phhssss"
   }
@@ -3438,24 +3438,20 @@ function fizzle(f, color = '#ffab40') {
 
 function updateFireballs() {
   for (const f of fireballs) {
-    // AGNI CHAKRI: ghoomti phuljhadi-chakri, aage jaake boomerang ki tarah wapas Tikku ke paas aati hai.
-    // Jaate aur aate dono waqt dushman jalati hai (ek baar mein 3 tak). Deewar se takraaye to jaldi lautti hai.
-    f.life--; f.t = (f.t || 0) + 1; f.spin += 0.55;
-    const own = players[f.owner] || player;
-    if (!f.back) { f.vx -= f.dir * 0.26; if (Math.sign(f.vx) !== f.dir || f.t > 45) f.back = true; } // ~6 khaane door tak
-    else if (own && !own.dying) { // maalik ki taraf mud ke aao
-      const tx = own.x + own.w / 2 - 6, ty = own.y + 8, dx = tx - f.x, dy = ty - f.y, dd = Math.hypot(dx, dy) || 1;
-      f.vx += (dx / dd * 9 - f.vx) * 0.14; f.vy = (f.vy || 0) + (dy / dd * 9 - (f.vy || 0)) * 0.14;
-      if (dd < 18) { f.dead = true; beep(900, 1300, 0.06, 'triangle', 0.035); continue; } // haath mein wapas
-    }
-    f.x += f.vx; f.y += f.vy || 0;
-    if (!f.back && isSolid(Math.floor((f.x + 6 + f.dir * 6) / TILE), Math.floor((f.y + 6) / TILE))) { f.back = true; f.vx = -f.vx * 0.4; }
-    if (inWater(f.x + 6, f.y + 6)) { f.dead = true; fizzle(f, '#e1f5fe'); continue; } // paani mein bujh gaya
-    if (frame % 2 === 0) { const a = f.spin * 2; particles.push({ x: f.x + 6 + Math.cos(a) * 9, y: f.y + 6 + Math.sin(a) * 9, vx: Math.cos(a + 1.57) * 2.2, vy: Math.sin(a + 1.57) * 2.2, g: 0.08, life: 14, color: ['#ffeb3b', '#ff4081', '#69f0ae', '#ffab40'][frame % 4] }); }
+    // AGNI CHAKRI: jalti chakri zameen par pahiye ki tarah ludhakti hui door tak jaati hai (tappa nahi, wapas nahi).
+    // Hawa se phenko to neeche girke ludhakne lagti hai. Raaste ke 3 dushman tak jalati hai; deewar se takraake phatti hai.
+    f.life--; f.t = (f.t || 0) + 1; f.spin += 0.32 * f.dir;
+    f.vx = f.dir * 8.5;
+    f.x += f.vx; collideX(f);
+    if (f.hitWall) { f.dead = true; fizzle(f); continue; }
+    f.vy = Math.min((f.vy || 0) + 0.55, 10);
+    f.prevBottom = f.y + f.h; f.y += f.vy; collideY(f, false); // zameen mili to wahin ludhakti hai
+    if (inWater(f.x + f.w / 2, f.y + f.h / 2)) { f.dead = true; fizzle(f, '#e1f5fe'); continue; } // paani mein bujh gaya
+    if (frame % 2 === 0) { const a = f.spin * 2; particles.push({ x: f.x + f.w / 2 + Math.cos(a) * 10, y: f.y + f.h / 2 + Math.sin(a) * 10, vx: -f.dir * (1 + Math.random() * 2), vy: -1 - Math.random() * 2, g: 0.12, life: 16, color: ['#ffeb3b', '#ff4081', '#69f0ae', '#ffab40'][frame % 4] }); }
     if (f.t % 10 === 1) beep(2400 + (f.t % 3) * 200, 2000, 0.05, 'sawtooth', 0.012); // chakri ki "ssss"
-    if (f.life <= 0 || f.x < cam.x - 120 || f.x > cam.x + W + 120) { f.dead = true; fizzle(f); continue; }
+    if (f.life <= 0 || f.y > ROWS * TILE || f.x < cam.x - 80 || f.x > cam.x + W + 80) { f.dead = true; if (f.life <= 0) fizzle(f); continue; }
     for (const e of enemies) {
-      if (e.active && !e.dead && overlap({ x: f.x - 6, y: f.y - 6, w: 24, h: 24 }, e)) {
+      if (e.active && !e.dead && overlap({ x: f.x - 2, y: f.y - 4, w: f.w + 4, h: f.h + 4 }, e)) {
         killEnemy(e, true); f.kills = (f.kills || 0) + 1; fizzle(f);
         save.stats.fireKills++; if (save.stats.fireKills >= 25) unlock('fire25');
         if (f.kills >= 3) { f.dead = true; break; }
@@ -3489,7 +3485,7 @@ function drawFlame(cx, cy, r) {
 function drawFireballs() {
   for (const f of fireballs) {
     // agni chakri: ghoomta ghera (spiral), beech mein kendra, kinaare se nikalti chingaariyan
-    const cx = f.x + 6, cy = f.y + 6;
+    const cx = f.x + f.w / 2, cy = f.y + f.h / 2;
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(f.spin * 2);
     const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 20); g.addColorStop(0, 'rgba(255,235,59,0.55)'); g.addColorStop(1, 'rgba(255,64,129,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
