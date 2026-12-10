@@ -75,3 +75,48 @@ function gfxThorn(tn) {
   for (const e of enemies) if (e.active && !enemySpr(e, d)) rest.push(e);
   if (rest.length) { const all = enemies; enemies = rest; try { base(); } finally { enemies = all; } }
 }; }
+
+// ---- BOSS tasveer wale: 7 frame = khada, chalna, hamla, chot, gussa (aakhri jaan), haar, goli ----
+const BSPR = {
+  magmo: { f: [[0,0,263,300,127.1,300.0],[266,0,307,296,140.5,296.3],[576,0,346,295,213.3,295.2],[925,0,273,285,129.9,285.2],[1201,0,301,307,159.7,307.4],[1505,0,300,214,147.9,214.1],[1808,0,120,66,60.2,33.1]] },
+  frosto: { f: [[0,0,288,300,138.6,300.0],[291,0,335,305,136.1,305.8],[629,0,404,247,197.2,247.3],[1036,0,298,293,143.3,293.6],[1337,0,344,329,173.5,329.5],[1684,0,358,234,173.7,234.6],[2045,0,149,67,74.7,33.6]] },
+  bijli: { f: [[0,0,244,252,119.5,252.0],[247,0,274,216,156.3,216.5],[524,0,323,248,122.7,248.9],[850,0,241,205,113.8,205.4],[1094,0,300,268,158.2,268.9],[1397,0,243,134,121.3,134.9],[1643,0,112,63,56.1,31.9]] },
+  baadal: { f: [[0,0,273,300,148.5,300.0],[276,0,329,295,221.3,295.6],[608,0,350,327,203.6,327.3],[961,0,281,289,130.1,289.6],[1245,0,323,313,161.7,313.6],[1571,0,306,193,126.5,193.6],[1880,0,130,69,65.5,34.6]] },
+  octo: { f: [[0,0,308,300,150.8,300.0],[311,0,317,279,147.1,279.3],[631,0,351,309,216.8,309.8],[985,0,291,293,159.0,293.1],[1279,0,340,328,169.0,328.7],[1622,0,343,181,169.0,181.0],[1968,0,116,67,58.3,33.9]] },
+  robo: { f: [[0,0,299,330,138.7,330.0],[302,0,350,333,141.9,333.6],[655,0,423,322,267.4,322.7],[1081,0,311,318,148.1,318.5],[1395,0,362,336,181.3,336.7],[1760,0,343,182,191.0,182.9],[2106,0,155,84,77.5,42.4]] },
+  dragon: { f: [[0,0,323,330,177.6,330.0],[326,0,419,313,241.6,313.9],[748,0,432,305,265.9,305.5],[1183,0,314,304,185.8,304.3],[1500,0,389,347,191.8,347.3],[1892,0,361,171,163.9,171.9],[2256,0,147,75,73.7,37.9]] },
+  ufo: { f: [[0,0,280,252,140.9,252.0],[283,0,278,238,149.5,238.3],[564,0,376,308,249.4,308.5],[943,0,279,256,122.0,256.8],[1225,0,332,275,165.6,275.2],[1560,0,271,237,101.7,237.2],[1834,0,120,61,60.2,30.9]] },
+  ghadi: { f: [[0,0,280,360,182.0,360.0],[283,0,350,350,220.8,350.1],[636,0,409,350,313.6,350.7],[1048,0,308,347,156.5,347.0],[1359,0,309,380,150.6,380.4],[1671,0,334,235,169.7,235.1],[2008,0,140,72,70.2,36.2]] },
+  saya: { f: [[0,0,254,360,134.8,360.0],[257,0,342,331,214.7,331.5],[602,0,412,344,309.4,344.2],[1017,0,290,335,175.9,335.3],[1310,0,363,365,206.6,365.1],[1676,0,346,192,158.9,193.0],[2025,0,153,73,76.6,36.7]] },
+};
+const BOSS_ATTACK = new Set(['slide', 'dive', 'aim', 'rain', 'wind']);
+const BOSS_DEAD = { magmo: [0.4, 0.85], frosto: [0.4, 0.85], bijli: [0.4, 0.85], baadal: [0.6, 0.5] }; // haar ka pichkana (wapas seedha karne ke liye)
+function bossSprReady(b) {
+  if (typeof GFX === 'undefined' || !GFX.on || !GFX.spr || !b) return null;
+  const d = BSPR[b.kind]; if (!d) return null;
+  if (!d.img) { d.img = new Image(); d.img.onload = () => { d.ok = true; }; d.img.src = 'bosses/' + b.kind + '.webp'; }
+  return d.ok ? d : null;
+}
+function bossSpr(b, d) {
+  const rage = b.hp <= Math.max(1, Math.ceil(b.maxHp / 3));
+  let fi;
+  if (b.dead) fi = 5;
+  else if (b.invuln > 0 || b.flash > 0 || b.mode === 'stun') fi = 3;
+  else if (BOSS_ATTACK.has(b.mode)) fi = 2;
+  else if (rage) fi = 4;
+  else fi = (Math.abs(b.vx) > 0.3 || b.mode === 'hover' || b.mode === 'rise' || b.mode === 'sink') ? (Math.floor(frame / 14) % 2) : (Math.floor(frame / 40) % 2);
+  const [fx, fy, fw, fh, ax, ay] = d.f[fi];
+  ctx.save();
+  if (b.dead) { // haar wala pose khud hi gira hua hai: pichkana wapas
+    const [a, c] = BOSS_DEAD[b.kind] || [0.5, 0.5], k = Math.min(1, b.dead / 100);
+    ctx.scale(1 / (1 + k * a), 1 / Math.max(0.15, 1 - k * c));
+  }
+  if (b.face > 0) ctx.scale(-1, 1);
+  if (fi === 3 && frame % 8 < 3) ctx.globalAlpha *= 0.55; // chot lagne par timtimana
+  ctx.drawImage(d.img, fx, fy, fw, fh, -ax / 3, -ay / 3, fw / 3, fh / 3);
+  ctx.restore();
+}
+for (const name of ['drawMagmoBody', 'drawFrostoBody', 'drawBijliBody', 'drawBaadalBody', 'drawGBBody']) {
+  const base = window[name]; if (typeof base !== 'function') continue;
+  window[name] = function (b, hurt) { const d = bossSprReady(b); if (d) return bossSpr(b, d); return base(b, hurt); };
+}
