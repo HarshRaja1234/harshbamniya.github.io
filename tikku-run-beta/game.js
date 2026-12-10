@@ -4069,7 +4069,6 @@ function menuItems() {
     { label: t('modeTrial'), act: () => { gameMode = 'trial'; openMap(); }, d: () => t('dTrial') },
     { label: t('modeRush'), act: () => { if (save.unlocked > RUSH[0]) startRush(); else toast(t('rushLocked'), '#ffcc80'); }, d: () => t('dRush') },
     { label: t('modeDaily'), act: startDaily, d: () => t('dDaily', save.daily.streak, save.daily.date === String(todayKey()) ? save.daily.best : 0) },
-    { label: t('modeDuo'), act: () => { if (touchMode) toast(t('duoTouch'), '#ffcc80'); gameMode = 'duo'; openMap(); }, d: () => t('dDuo') },
     { label: t('modeEditor'), act: openEditor, d: () => t('dEditor') },
     { label: t('back'), act: menuBack },
   ];
@@ -4926,7 +4925,6 @@ ACH.push(
   { id: 'endless500', name: { hi: 'Lambi Daud', en: 'Marathon' }, desc: { hi: 'Endless mein 500 m', en: '500 m in Endless Run' } },
   { id: 'daily', name: { hi: 'Roz ka Khiladi', en: 'Daily Player' }, desc: { hi: 'Aaj ka challenge paar karo', en: 'Clear a daily challenge' } },
   { id: 'rush', name: { hi: 'Boss ka Baap', en: 'Boss Slayer' }, desc: { hi: 'Boss Rush paar karo', en: 'Clear Boss Rush' } },
-  { id: 'duo', name: { hi: 'Dosti Zindabad', en: 'Better Together' }, desc: { hi: '2 Player mein level paar karo', en: 'Clear a level in 2 Player' } },
   { id: 'creator', name: { hi: 'Level Designer', en: 'Level Designer' }, desc: { hi: 'Apna banaya level paar karo', en: 'Clear a level you built' } },
   { id: 'friend', name: { hi: 'Naya Dost', en: 'New Friend' }, desc: { hi: 'Naya kirdaar kholo', en: 'Unlock a new character' } },
 );
