@@ -3821,7 +3821,8 @@ SFX.tick = () => beep(660, 660, 0.04, 'square', 0.03);
 Object.assign(STR.hi, {
   ctrl1: 'Arrow / A D : chalo    Space / W : jump    Shift / X : daudo    F : fire    P : pause',
   mPlay: 'KHELO', mShop: 'DUKAAN (SHOP)', mAch: 'ACHIEVEMENTS', mScores: 'TOP SCORES', mSettings: 'SETTINGS',
-  mHelp: 'KAISE KHELEIN', mInstall: 'APP INSTALL KARO',
+  mHelp: 'KAISE KHELEIN', mInstall: 'APP INSTALL KARO', mApk: 'ANDROID APK DOWNLOAD',
+  apkToast: 'APK download ho raha hai... phir use kholke Install dabao',
   back: '◀  WAPAS', play: 'KHELO  ▶', resume: 'JAARI RAKHO', toMap: 'WORLD MAP', retry: 'PHIR SE KHELO',
   share: 'SCORE SHARE KARO', menu: 'MAIN MENU',
   map: 'WORLD MAP', locked: 'Pehle pichhla world paar karo!', mapHint: '◀ ▶ chuno    ENTER khelo    ESC wapas',
@@ -3891,7 +3892,8 @@ Object.assign(STR.hi, {
 Object.assign(STR.en, {
   ctrl1: 'Arrows / A D : move    Space / W : jump    Shift / X : run    F : fire    P : pause',
   mPlay: 'PLAY', mShop: 'SHOP', mAch: 'ACHIEVEMENTS', mScores: 'TOP SCORES', mSettings: 'SETTINGS',
-  mHelp: 'HOW TO PLAY', mInstall: 'INSTALL APP',
+  mHelp: 'HOW TO PLAY', mInstall: 'INSTALL APP', mApk: 'ANDROID APK DOWNLOAD',
+  apkToast: 'Downloading the APK... open it and tap Install',
   back: '◀  BACK', play: 'PLAY  ▶', resume: 'RESUME', toMap: 'WORLD MAP', retry: 'TRY AGAIN',
   share: 'SHARE SCORE', menu: 'MAIN MENU',
   map: 'WORLD MAP', locked: 'Clear the previous world first!', mapHint: '◀ ▶ choose    ENTER play    ESC back',
@@ -4040,6 +4042,7 @@ function menuItems() {
       { label: t('mHelp'), act: () => goState('help') },
       { label: t('mAbout'), act: () => { track('about', 'About khola'); goState('about'); } },
     ];
+    if (canApk()) it.push({ label: t('mApk'), act: getApk });
     if (canInstall()) it.push({ label: t('mInstall'), act: doInstall });
     it.cols = 2;
     return it;
@@ -4546,6 +4549,12 @@ function doInstall() {
   if (installEvt) { installEvt.prompt(); installEvt.userChoice.then(() => { installEvt = null; }).catch(() => {}); }
   else if (isIOS) toast(t('installIOS'), '#b3e5fc');
 }
+// Android phone ke browser mein: asli Android app (APK) seedha download. App ke andar (APK/installed) ye nahi dikhta.
+const APK_URL = 'https://harshraja1234.github.io/harshbamniya.github.io/tikku-run/TikkuRun.apk';
+const isAndroid = /android/i.test(navigator.userAgent);
+const inApkApp = () => document.referrer.startsWith('android-app://') || isStandalone();
+function canApk() { return isAndroid && !inApkApp() && window.top === window.self; }
+function getApk() { track('apk', 'APK download dabaya'); toast(t('apkToast'), '#a5d6a7'); location.href = APK_URL; }
 
 // ---------- Game controller (Xbox / PlayStation / Bluetooth gamepad) - 2 controller = 2 player ----------
 const PAD_KEYS = ['G0L', 'G0R', 'G0J', 'G0Run', 'G0F', 'G1L', 'G1R', 'G1J', 'G1Run', 'G1F'];
