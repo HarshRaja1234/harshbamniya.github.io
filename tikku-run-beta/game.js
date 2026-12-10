@@ -931,6 +931,7 @@ function buildGrid(def) {
   for (let r = 0; r < ROWS; r++) g.push(new Array(def.w).fill('.'));
   const L = {
     set(x, y, c) { if (x >= 0 && x < def.w && y >= 0 && y < ROWS) g[y][x] = c; },
+    get(x, y) { return x >= 0 && x < def.w && y >= 0 && y < ROWS ? g[y][x] : '#'; },
     fill(x1, y1, x2, y2, c) { for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) this.set(x, y, c); },
     ground(x1, x2, top = 15) { this.fill(x1, top, x2, ROWS - 1, '#'); },
     row(x, y, s) { for (let i = 0; i < s.length; i++) if (s[i] !== ' ') this.set(x + i, y, s[i]); },
@@ -1012,8 +1013,8 @@ function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 // Easy / Normal / Hard
 const DIFFS = [
   { lives: 5, time: 400, spd: 0.75, boss: 4 },
-  { lives: 3, time: 300, spd: 1, boss: 5 },
-  { lives: 2, time: 220, spd: 1.3, boss: 7 },
+  { lives: 3, time: 300, spd: 1.15, boss: 5 },  // Normal: dushman thode tez
+  { lives: 2, time: 220, spd: 1.45, boss: 7 },
 ];
 const diff = () => DIFFS[save.set.diff] || DIFFS[1];
 
@@ -1175,7 +1176,7 @@ function makeRng(seed) { // chhota sa seeded random (har baar same seed = same l
 }
 const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1));
 const pickR = (r, arr) => arr[Math.floor(r() * arr.length)];
-function foe(L, x, y, r, d) { if (r() < 0.35 + d * 0.4) L.set(x, y, r() < 0.25 + d * 0.35 ? 'H' : 'S'); }
+function foe(L, x, y, r, d) { if (r() < 0.5 + d * 0.45) L.set(x, y, r() < 0.3 + d * 0.4 ? 'H' : 'S'); }
 // har chunk: kahan se shuru (x), kitna mushkil (d: 0..1); chaudai (width) wapas deta hai
 const CHUNKS = [
   { min: 0, f(L, x, r, d) { L.ground(x, x + 13); foe(L, x + 5 + ri(r, 0, 5), 14, r, d); if (r() < 0.6) L.row(x + 3, 11, 'GGGG'); return 14; } },
@@ -1201,6 +1202,12 @@ const CHUNKS = [
   { min: 0.75, f(L, x, r, d) { L.ground(x, x + 3); L.set(x + 5, 13, 'd'); L.set(x + 9, 12, 'd'); L.set(x + 13, 13, 'd'); L.row(x + 9, 10, 'GG'); L.ground(x + 17, x + 20); return 21; } },
   // seedhi par cactus, neeche saahi
   { min: 0.6, f(L, x, r, d) { L.ground(x, x + 18); L.fill(x + 4, 14, x + 5, 14, 'B'); L.fill(x + 6, 13, x + 7, 14, 'B'); L.fill(x + 8, 12, x + 11, 14, 'B'); L.set(x + 10, 11, 'Y'); L.set(x + 15, 14, 'H'); L.row(x + 6, 10, 'GG'); return 19; } },
+  // gaddhe ke upar jhoolti gada: sahi waqt par koodo
+  { min: 0.5, f(L, x, r, d) { L.ground(x, x + 5); L.ground(x + 10, x + 16); L.set(x + 7, 9, 'O'); L.row(x + 7, 7, 'GG'); foe(L, x + 13, 14, r, d); return 17; } },
+  // kaanton ka lamba farsh, upar hilta platform
+  { min: 0.55, f(L, x, r, d) { L.ground(x, x + 19); L.row(x + 4, 14, '^^^^^^^^^^'); L.set(x + 6, 11, 'h'); L.row(x + 8, 9, 'GGG'); return 20; } },
+  // do chamgadad + neeche cactus
+  { min: 0.65, f(L, x, r, d) { L.ground(x, x + 17); L.set(x + 5, 10, 'V'); L.set(x + 11, 9, 'V'); L.set(x + 14, 14, 'Y'); L.row(x + 7, 12, 'BCB'); return 18; } },
   // ghoomta danda + do dushman
   { min: 0.7, f(L, x, r, d) { L.ground(x, x + 18); L.set(x + 6, 11, 'O'); L.set(x + 11, 14, 'H'); L.set(x + 15, 14, 'S'); return 19; } },
 ];

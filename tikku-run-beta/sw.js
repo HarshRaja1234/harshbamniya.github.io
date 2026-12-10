@@ -2,7 +2,7 @@
 // Pehle internet se nayi file laata hai (taaki update turant mile), net na ho to saved copy chalata hai.
 // Asli game aur BETA copy ka cache alag naam se: ek doosre ka cache kabhi nahi mitate.
 const PREFIX = self.location.pathname.includes('-beta/') ? 'tikku-run-beta-v' : 'tikku-run-v';
-const CACHE = PREFIX + '43';
+const CACHE = PREFIX + '44';
 const FILES = ['./', './index.html', './game.js', './plus.js', './gfx.js', './dushman.js', './bosses/magmo.webp', './bosses/frosto.webp', './bosses/bijli.webp', './bosses/baadal.webp', './bosses/octo.webp', './bosses/robo.webp', './bosses/dragon.webp', './bosses/ufo.webp', './bosses/ghadi.webp', './bosses/saya.webp', './enemies/meadow.webp', './enemies/autumn.webp', './enemies/night.webp', './enemies/space.webp', './enemies/candy.webp', './enemies/sky.webp', './enemies/city.webp', './enemies/ocean.webp', './enemies/lava.webp', './enemies/cave.webp', './enemies/snow.webp', './enemies/desert.webp', './enemies/jungle.webp', './chars/fox.webp', './chars/bunny.webp', './chars/panda.webp', './chars/owl.webp', './chars/tota.webp', './chars/turtle.webp', './chars/robot.webp', './chars/gubbu.webp', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

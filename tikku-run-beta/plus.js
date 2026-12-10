@@ -820,13 +820,25 @@ function longDef(i) {
     const P2 = Object.create(L); // purane level ka portal mat rakho
     P2.set = (x, y, c) => { if (c !== 'F') L.set(x, y, c); };
     def.build(P2);
-    const r = makeRng(9001 + i * 131), d0 = Math.min(0.85, 0.22 + i * 0.035), x0 = def.w;
+    // purane hisse mein bhi zyada dushman: samtal zameen par har ~11-16 khaane par ek (shuru, diye aur kamron se door)
+    if (L.get) {
+      const r2 = makeRng(4242 + i * 77), solid = c => SOLID.has(c);
+      const near = (x, y) => { for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 1; dy++) if ('@KFSHVYQ'.includes(L.get(x + dx, y + dy))) return true; return false; };
+      for (let x = 14; x < def.w - 8; x += 11 + Math.floor(r2() * 6)) {
+        let y = 1; while (y < ROWS && !solid(L.get(x, y))) y++;
+        if (y >= ROWS || y < 3) continue;
+        const flat = [-1, 1].every(dx => solid(L.get(x + dx, y)) && L.get(x + dx, y - 1) === '.');
+        if (!flat || L.get(x, y - 1) !== '.' || L.get(x, y - 2) !== '.' || near(x, y - 1)) continue;
+        if (r2() < 0.25 + i * 0.03) L.set(x, y - 1, r2() < 0.2 + i * 0.03 ? 'H' : 'S');
+      }
+    }
+    const r = makeRng(9001 + i * 131), d0 = Math.min(0.9, 0.35 + i * 0.04), x0 = def.w;
     L.ground(x0 - 2, x0 + 9); L.set(x0 + 3, 14, 'K'); L.row(x0 + 5, 11, pickR(r, ['CPC', 'CRC', 'CWC', 'CTC']));
     let x = x0 + 10, nextK = x0 + 90;
     const end = def.w + ext - 16;
     while (x < end) {
       if (x >= nextK && x < end - 40) { L.ground(x, x + 6); L.set(x + 3, 14, 'K'); x += 7; nextK = x + 90; continue; } // har ~90 khaane par diya
-      x += addChunk(L, x, r, Math.min(0.95, d0 + ((x - x0) / ext) * 0.3));
+      x += addChunk(L, x, r, Math.min(0.95, d0 + ((x - x0) / ext) * 0.4));
     }
     L.ground(x, def.w + ext - 1); L.row(x + 3, 11, 'GGGG'); L.set(def.w + ext - 4, 13, 'F');
   } });
@@ -836,8 +848,8 @@ const longOn = () => gameMode === 'adv' || gameMode === 'duo';
   if (def === undefined && longOn() && typeof i === 'number' && i >= 0) {
     const d = longDef(i);
     base(i, keep || {}, d);
-    if (d.origW) timeLeft = Math.round(timeLeft * d.w / d.origW * 0.9); // lamba level = zyada time (aaram se)
-    else if (d.world && !d.boss) timeLeft = Math.round(timeLeft * 1.9); // World 4+ bhi ab ~2x lambe
+    if (d.origW) timeLeft = Math.round(timeLeft * d.w / d.origW * 0.75); // lamba level = zyada time (par ghoomne ka waqt nahi)
+    else if (d.world && !d.boss) timeLeft = Math.round(timeLeft * 1.6); // World 4+ bhi ab ~2x lambe
     return;
   }
   return base(i, keep, def);
@@ -1432,7 +1444,7 @@ function worldDef(w, k) {
   def.build = function (L) {
     const r = makeRng(5000 + w * 101 + k * 13), len = this.w;
     const X = this.X = { vents: [], tanks: [], geysers: [], zones: [], switches: [], lasers: [], orbs: [], parts: [] };
-    const d0 = Math.min(0.9, 0.3 + (w - 4) * 0.08 + k * 0.03);
+    const d0 = Math.min(0.92, 0.42 + (w - 4) * 0.08 + k * 0.04);
     L.ground(0, 17); L.set(3, 14, '@'); L.row(7, 11, pickR(r, ['CPC', 'CUC', 'CRC', 'CWC']));
     if (w === 7) X.tanks.push([12, 12]);
     let x = 18, cpi = 0, sec = false;
