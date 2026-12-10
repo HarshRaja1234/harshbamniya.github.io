@@ -55,7 +55,7 @@ function flatRun(x0, x1, n, h) {
 // ---------- level banne ke baad: mizaaj → mini-boss → chhupa dwar → diye ----------
 { const base = loadLevel; loadLevel = function () {
   const r = base.apply(this, arguments);
-  diye = []; vines = []; door = null; room = null; inRoom = false; mini = null; windOn = false; windT = 0; flashT = 0; mshots = []; miniIntro = 0;
+  diye = []; vines = []; door = null; room = null; inRoom = false; mini = null; windOn = false; windT = 0; flashT = 0; mshots = []; miniIntro = 0; crk.clear();
   lastFK = save.stats.fireKills || 0;
   if (!storyLevel() || state === 'title') return r; // title ke peeche wala level saada rahe
   try { setupDuniya(); } catch (e) { console.warn('duniya setup', e); }
@@ -789,4 +789,67 @@ for (const w in WINFO) {
     ctx.fillStyle = k === story.i ? '#ffcc4d' : 'rgba(255,255,255,0.4)';
     ctx.beginPath(); ctx.arc(W - 40 - (story.pages.length - 1 - k) * 18, 24, 5, 0, Math.PI * 2); ctx.fill();
   }
+}; }
+
+
+// ================= CRYSTAL KA PATTHAR (? wale dabbe ki jagah) =================
+// pehli takkar: darar padti hai, doosri: patthar toot ke cheez nikalti hai. Rang har world ka apna.
+const crk = new Map();
+const CRY_COL = { lava: ['#ff7043', '#ffccbc'], volcano: ['#ff7043', '#ffccbc'], snow: ['#b3e5fc', '#ffffff'], icecave: ['#b3e5fc', '#ffffff'],
+  jungle: ['#66bb6a', '#dcedc8'], temple: ['#66bb6a', '#dcedc8'], day: ['#4dd0e1', '#e0f7fa'], sunset: ['#ffb74d', '#fff3e0'], autumn: ['#ffb74d', '#fff3e0'],
+  desert: ['#ffd54f', '#fffde7'], dunes: ['#ffd54f', '#fffde7'], candy: ['#f48fb1', '#fce4ec'], night: ['#9575cd', '#ede7f6'], moon: ['#9575cd', '#ede7f6'],
+  space: ['#7c4dff', '#ede7f6'], city: ['#e040fb', '#f3e5f5'], neon: ['#e040fb', '#f3e5f5'], storm: ['#90caf9', '#e3f2fd'], cave: ['#26c6da', '#e0f7fa'],
+  crystal: ['#ea80fc', '#fce4ec'], sky: ['#81d4fa', '#ffffff'], clouds: ['#81d4fa', '#ffffff'], water: ['#4fc3f7', '#e1f5fe'], deepsea: ['#4fc3f7', '#e1f5fe'], ulta: ['#ba68c8', '#f3e5f5'] };
+const cryCol = () => CRY_COL[level && level.themeName] || ['#4dd0e1', '#e0f7fa'];
+function drawCrystalRock(x, y, h, used, cracked) {
+  const [c, hi] = cryCol();
+  // patthar ka khurdura sharir
+  const j = k => ((h >> (k * 3)) % 5) - 2;
+  ctx.fillStyle = used ? '#4e4a52' : '#6d6672';
+  ctx.beginPath(); ctx.moveTo(x + 3 + j(0), y + 6); ctx.lineTo(x + 10, y + 1 + j(1) / 2); ctx.lineTo(x + 22, y + 2); ctx.lineTo(x + 30, y + 7 + j(2) / 2);
+  ctx.lineTo(x + 31, y + 24); ctx.lineTo(x + 25, y + 31); ctx.lineTo(x + 7, y + 31); ctx.lineTo(x + 1, y + 24); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.moveTo(x + 4, y + 7); ctx.lineTo(x + 11, y + 3); ctx.lineTo(x + 21, y + 4); ctx.lineTo(x + 14, y + 10); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.moveTo(x + 31, y + 24); ctx.lineTo(x + 25, y + 31); ctx.lineTo(x + 7, y + 31); ctx.lineTo(x + 12, y + 26); ctx.closePath(); ctx.fill();
+  if (used) { // khaali: dhundhle tukde
+    ctx.fillStyle = 'rgba(160,160,170,0.35)'; ctx.fillRect(x + 12, y + 12, 3, 6); ctx.fillRect(x + 18, y + 14, 3, 5); return;
+  }
+  // andar se jhaankte crystal
+  const pulse = 0.65 + 0.35 * Math.sin(frame * 0.08 + h);
+  const g = ctx.createRadialGradient(x + 16, y + 16, 1, x + 16, y + 16, 15); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.45 * pulse; ctx.fillStyle = g; ctx.fillRect(x - 2, y - 2, 36, 36); ctx.globalAlpha = 1;
+  const shard = (bx, by, w, ht, lean) => {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.lineTo(bx - w * 0.7 + lean, by - ht + 3); ctx.lineTo(bx + lean, by - ht); ctx.lineTo(bx + w * 0.7 + lean, by - ht + 3); ctx.lineTo(bx + w, by); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = hi; ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.moveTo(bx - w * 0.5, by); ctx.lineTo(bx - w * 0.4 + lean, by - ht + 4); ctx.lineTo(bx + lean * 0.5, by - ht + 2); ctx.lineTo(bx - 1, by); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  };
+  shard(x + 16, y + 24, 5, 17, 0); shard(x + 9, y + 24, 3.5, 11, -2); shard(x + 23, y + 24, 3.5, 12, 2);
+  ctx.fillStyle = 'rgba(255,255,255,' + (0.6 * pulse) + ')'; ctx.beginPath(); ctx.arc(x + 14 + Math.sin(frame * 0.05) * 2, y + 11, 1.5, 0, Math.PI * 2); ctx.fill();
+  if (cracked) { // darar
+    ctx.strokeStyle = '#1b1720'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + 4, y + 9); ctx.lineTo(x + 10, y + 14); ctx.lineTo(x + 8, y + 20); ctx.lineTo(x + 15, y + 26);
+    ctx.moveTo(x + 10, y + 14); ctx.lineTo(x + 18, y + 12); ctx.lineTo(x + 26, y + 17); ctx.lineTo(x + 29, y + 13); ctx.moveTo(x + 18, y + 12); ctx.lineTo(x + 20, y + 4); ctx.stroke();
+    ctx.strokeStyle = hi; ctx.globalAlpha = 0.6 * pulse; ctx.lineWidth = 0.8; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+}
+{ const base = drawTiles; drawTiles = function (th) {
+  if (!level) return base(th);
+  const x0 = Math.max(0, Math.floor(cam.x / TILE)), x1 = Math.min(level.w - 1, x0 + Math.ceil(W / viewScale / TILE) + 1), hid = [];
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = x0; tx <= x1; tx++) { const t = level.grid[ty][tx]; if (CRATES[t] || t === 'X') { hid.push(tx, ty, t); level.grid[ty][tx] = '.'; } }
+  try { base(th); } finally { for (let i = 0; i < hid.length; i += 3) level.grid[hid[i + 1]][hid[i]] = hid[i + 2]; }
+  for (let i = 0; i < hid.length; i += 3) { const tx = hid[i], ty = hid[i + 1];
+    drawCrystalRock(tx * TILE, ty * TILE + bumpOffset(tx, ty), hash2(tx, ty), hid[i + 2] === 'X', crk.has(tx + ',' + ty)); }
+}; }
+{ const base = bumpTile; bumpTile = function (tx, ty) {
+  const t = tileAt(tx, ty), key = tx + ',' + ty;
+  if (CRATES[t] && !crk.has(key)) { // pehli takkar: sirf darar
+    crk.set(key, 1); bumps.push({ tx, ty, t: 10 });
+    const [c] = cryCol();
+    for (let i = 0; i < 5; i++) particles.push({ x: tx * TILE + 6 + Math.random() * 20, y: ty * TILE + 30, vx: (Math.random() - 0.5) * 3, vy: Math.random() * 2, life: 22, size: 3, color: c });
+    beep(1300, 900, 0.08, 'triangle', 0.05); beep(220, 120, 0.08, 'square', 0.04); buzz(15); shake = Math.max(shake, 2);
+    return;
+  }
+  if (CRATES[t]) { // doosri: toot ke chamakte tukde udte hain
+    crk.delete(key); const [c, hi] = cryCol();
+    for (let i = 0; i < 10; i++) particles.push({ x: tx * TILE + 16, y: ty * TILE + 14, vx: (Math.random() - 0.5) * 7, vy: -2 - Math.random() * 5, life: 30, size: 4, color: i % 2 ? c : hi });
+    beep(1800, 2400, 0.15, 'sine', 0.05);
+  }
+  return base(tx, ty);
 }; }
