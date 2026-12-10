@@ -115,7 +115,7 @@ function setupDuniya() {
     if (f) {
       const x0 = f.tx * TILE, x1 = (f.tx + 12) * TILE, w = worldOf(levelIndex);
       enemies = enemies.filter(e => e.x + e.w < x0 - 32 || e.x > x1 + 32);
-      mini = { x: (x0 + x1) / 2 - 25, y: f.sy * TILE - 46, w: 50, h: 46, gy: f.sy * TILE, x0, x1, hp: 3, inv: 0, t: 0, vx: 0, vy: 0,
+      mini = { x: (x0 + x1) / 2 - 29, y: f.sy * TILE - 62, w: 58, h: 62, gy: f.sy * TILE, x0, x1, hp: 3, inv: 0, t: 0, vx: 0, vy: 0,
                mode: 'walk', mt: 0, cdir: 1, face: -1, active: false, dead: 0, w8: w, col: MINI_COL[(w - 1) % MINI_COL.length] };
       used.push(f.tx + 6);
     }
@@ -223,8 +223,30 @@ function updateMini() {
   for (const f of fireballs) if (!f.dead && overlap(f, m)) { f.dead = true; fizzle(f); hitMini(m); }
   if (typeof drops !== 'undefined') for (const d of drops) if (!d.dead && d.w && overlap(d, m)) { d.dead = true; hitMini(m); }
 }
+// har world ke mini-boss ki tasveer (miniboss/mini1..9.png) - na mile to purana bana-banaya daanav
+const MINI_IMG = [];
+for (let n = 1; n <= 9; n++) { const im = new Image(); im.src = 'miniboss/mini' + n + '.png'; MINI_IMG.push(im); }
+function drawMiniImg(m, im) {
+  const k = m.dead ? Math.max(0, 1 - m.dead / 40) : 1;
+  const sh = m.mode === 'wind' ? Math.sin(frame * 1.7) * 2.5 : 0;
+  const cx = m.x + m.w / 2 + sh, by = m.y + m.h;
+  const walk = Math.abs(m.vx) > 0.2 && m.vy === 0 ? Math.abs(Math.sin(m.t * 0.25)) * 0.05 : 0;
+  const sx = m.mode === 'wind' ? 1.08 : m.vy < 0 ? 0.9 : 1, sy = (m.mode === 'wind' ? 0.9 : m.vy < 0 ? 1.1 : 1) - walk;
+  const dh = 86, dw = dh * im.width / im.height;
+  ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(cx, m.gy, 30 * k, 6 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.globalAlpha = k; ctx.translate(cx, by);
+  if (m.mode === 'charge') ctx.rotate(m.face * 0.12); // daudte waqt aage jhukta hai
+  ctx.scale(-m.face * k * sx, k * sy); // tasveer ka munh baayein hai
+  const flash = m.inv > 0 && Math.floor(m.inv / 4) % 2 === 0;
+  if (flash) ctx.filter = 'brightness(2.2)';
+  ctx.drawImage(im, -dw / 2, -dh + 4, dw, dh);
+  ctx.filter = 'none'; ctx.restore();
+  if (m.mode === 'wind' && !m.dead && Math.floor(frame / 5) % 2 === 0) text('!', cx, m.y - 40, 28, '#ff5252');
+}
 function drawMini() {
   const m = mini; if (!m || m.x > cam.x + W + 80 || m.x + m.w < cam.x - 80) return;
+  const im = MINI_IMG[(m.w8 - 1) % 9];
+  if (im && im.complete && im.naturalWidth) return drawMiniImg(m, im);
   const k = m.dead ? Math.max(0, 1 - m.dead / 40) : 1;
   const sh = m.mode === 'wind' ? Math.sin(frame * 1.7) * 2 : 0;
   const cx = m.x + m.w / 2 + sh, by = m.y + m.h, sq = m.mode === 'wind' ? 0.9 : 1;
