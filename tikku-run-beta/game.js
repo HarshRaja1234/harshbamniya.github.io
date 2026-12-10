@@ -2966,7 +2966,8 @@ function playerOpts(p) {
     wing: p.wing, glide: p.gliding, star: p.star > 0 && (p.star > 90 || frame % 10 < 6),
     shield: p.shield, shell: p.shell > 0, flap: p.flapT > 0,
     scarf: p.idx ? '#1e88e5' : scarfCol(), sx: p.sx, sy: p.sy, shoot: p.shootT > 0, vy: p.vy,
-    dead: p.dying, rot: p.dying ? Math.PI * Math.min(1, (gameMode === 'duo' && state === 'playing' ? p.deathT : stateTimer) / 25) : 0 };
+    // haarne par: upar uchhal ke dedh chakkar ghoomta hai, phir ulta hoke girta hai
+    dead: p.dying, rot: p.dying ? (T => T < 30 ? T * Math.PI / 10 : Math.PI)((gameMode === 'duo' && state === 'playing' ? p.deathT : stateTimer)) : 0 };
 }
 function drawPlayer() {
   // time trial: pichhle best run ki parchhai

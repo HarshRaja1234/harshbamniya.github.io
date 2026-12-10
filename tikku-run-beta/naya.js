@@ -140,6 +140,8 @@ function drawGaon() {
   text(L2('🏡 TIKKU KA GAON', "🏡 TIKKU'S VILLAGE"), W / 2, 33, 28, '#ffcc4d');
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(W - 150, 14, 130, 36, 12); ctx.fill(); text('🪙 ' + P().sikke, W - 85, 32, 20, '#ffe082');
   text(L2(`Andhere ne gaon ujaad diya. Sikke laga ke dobara basao! (${n}/${GAON.length})`, `The Darkness ruined the village. Rebuild it with coins! (${n}/${GAON.length})`), W / 2, 72, 15, '#3e2723');
-  drawMenuGrid(menuItems(), W / 2 - 330, 384, 320, 32, 20, 8, 2, 15);
+  const mi = menuItems(), c3 = (mi.cols || 2) === 3;
+  if (c3) drawMenuGrid(mi, W / 2 - 465, 392, 300, 32, 15, 8, 3, 15);
+  else drawMenuGrid(mi, W / 2 - 330, 384, 320, 32, 20, 8, 2, 15);
 }
 SUB_SCREENS.gaon = drawGaon;
