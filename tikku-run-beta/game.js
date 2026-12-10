@@ -1066,7 +1066,10 @@ function spawnRange(x0, x1) {
     else if (c === 'F') portal = { x: px, y: py, w: 32, h: 64 };
     else if (c === 'K') flags.push({ x: px + 4, y: py - 52, w: 24, h: 84, tx, active: false, wave: 0 });
     else if (c === 'O') {
-      hazards.push({ type: 'bar', cx: px + 16, cy: py + 16, a: tx * 0.7, n: 5, spd: 0.03 * spd * (tx % 2 ? 1 : -1) });
+      // jhoolti gada: chhat ke kunde se latki, pendulum ki tarah idhar-udhar (zameen tak pahunchti hai)
+      let gy = ty + 1; while (gy < ROWS && !SOLID.has(level.grid[gy][tx])) gy++;
+      const len = Math.max(40, Math.min(96, gy * TILE - (py + 16) - 18));
+      hazards.push({ type: 'gada', cx: px + 16, cy: py + 16, len, t: tx * 0.9, a: 0, spd: 0.034 * spd, htx: tx, hty: ty });
       level.grid[ty][tx] = 'B'; continue;
     }
     else if (c === 'r') hazards.push({ type: 'rock', x: px + 4, y: py, w: 24, h: 30, st: 'hang', t: 0, vy: 0 });
@@ -1187,6 +1190,19 @@ const CHUNKS = [
   { min: 0.15, f(L, x, r, d) { L.ground(x, x + 13); L.set(x + 9, 14, 'Y'); L.row(x + 3, 11, 'BCB'); return 14; } },
   { min: 0.3, f(L, x, r, d) { L.ground(x, x + 3); L.set(x + 5, 12, 'd'); L.set(x + 8, 11, 'd'); L.row(x + 8, 9, 'GG'); L.ground(x + 12, x + 15); return 16; } },
   { min: 0.45, f(L, x, r, d) { L.ground(x, x + 14); L.set(x + 7, 11, 'O'); foe(L, x + 12, 14, r, d); return 15; } },
+  // --- mushkil tukde (lambe levels ke liye; sab paar ho sakte hain) ---
+  // do dushman + aage cactus
+  { min: 0.35, f(L, x, r, d) { L.ground(x, x + 19); L.set(x + 5, 14, 'S'); L.set(x + 10, 14, d > 0.6 ? 'H' : 'S'); L.set(x + 16, 14, 'Y'); L.row(x + 7, 11, 'GGG'); return 20; } },
+  // kaanton ke upar patthar ke kadam
+  { min: 0.4, f(L, x, r, d) { L.ground(x, x + 17); L.row(x + 4, 14, '^^^^^^^^^'); L.set(x + 5, 12, 'B'); L.set(x + 8, 11, 'B'); L.set(x + 11, 12, 'B'); L.row(x + 8, 9, 'G'); return 18; } },
+  // gadda, upar chamgadad
+  { min: 0.45, f(L, x, r, d) { L.ground(x, x + 5); L.ground(x + 9, x + 14); L.set(x + 7, 11, 'V'); L.row(x + 6, 9, 'GGG'); foe(L, x + 12, 14, r, d); return 15; } },
+  // teen girte platform wala lamba gadda
+  { min: 0.75, f(L, x, r, d) { L.ground(x, x + 3); L.set(x + 5, 13, 'd'); L.set(x + 9, 12, 'd'); L.set(x + 13, 13, 'd'); L.row(x + 9, 10, 'GG'); L.ground(x + 17, x + 20); return 21; } },
+  // seedhi par cactus, neeche saahi
+  { min: 0.6, f(L, x, r, d) { L.ground(x, x + 18); L.fill(x + 4, 14, x + 5, 14, 'B'); L.fill(x + 6, 13, x + 7, 14, 'B'); L.fill(x + 8, 12, x + 11, 14, 'B'); L.set(x + 10, 11, 'Y'); L.set(x + 15, 14, 'H'); L.row(x + 6, 10, 'GG'); return 19; } },
+  // ghoomta danda + do dushman
+  { min: 0.7, f(L, x, r, d) { L.ground(x, x + 18); L.set(x + 6, 11, 'O'); L.set(x + 11, 14, 'H'); L.set(x + 15, 14, 'S'); return 19; } },
 ];
 function addChunk(L, x, r, d) {
   const ok = CHUNKS.filter(c => c.min <= d);
@@ -1279,6 +1295,17 @@ function bumpTile(tx, ty) {
     level.grid[ty][tx] = 'X';
     items.push({ x: tx * TILE + 4, y: ty * TILE, w: 24, h: 24, targetY: ty * TILE - 28, phase: 0, kind });
     SFX.appear();
+  } else if ((t === 'B' || t === 'X') && !hazards.some(h => h.htx === tx && h.hty === ty)) {
+    // neeche se sar maara: eent / khaali dabba poora toot jaata hai, kuch nahi bachta
+    level.grid[ty][tx] = '.';
+    const col = t === 'X' ? '#8d6e63' : '#9e9e9e';
+    for (let i = 0; i < 4; i++) particles.push({ x: tx * TILE + 8 + (i % 2) * 16, y: ty * TILE + 8 + (i >> 1) * 16,
+      vx: (i % 2 ? 1 : -1) * (1.5 + Math.random() * 1.5), vy: -5 - Math.random() * 3 + (i >> 1) * 2, life: 40, size: 7, color: col });
+    for (let i = 0; i < 6; i++) particles.push({ x: tx * TILE + 16, y: ty * TILE + 16, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 5, life: 25, color: '#d7ccc8' });
+    SFX.bump(); beep(140, 60, 0.12, 'square', 0.05); buzz(20); score += 20;
+    if (typeof puff === 'function') puff(tx * TILE + 16, ty * TILE + 16, 3, 'rgba(200,190,180,0.8)');
+    enemies.forEach(e => { if (!e.dead && Math.abs(e.y + e.h - ty * TILE) < 4 && e.x + e.w > tx * TILE && e.x < (tx + 1) * TILE) killEnemy(e, true); });
+    return;
   } else SFX.bump();
   bumps.push({ tx, ty, t: 10 });
   // jo dushman us block ke upar khade hain, wo uchhal ke gir jaate hain
@@ -1908,15 +1935,14 @@ function updatePlats() {
 // aag ke chakkar aur girte patthar / barf ke kaante
 function updateHazards() {
   for (const hz of hazards) {
-    if (hz.type === 'bar') {
-      hz.a += hz.spd;
+    if (hz.type === 'gada') {
+      hz.t += hz.spd; hz.a = Math.sin(hz.t) * 1.15; // jhoola: -66° se +66°
+      const bx = hz.cx + Math.sin(hz.a) * hz.len, by = hz.cy + Math.cos(hz.a) * hz.len;
+      if (Math.abs(Math.cos(hz.t)) > 0.97 && Math.abs(hz.cx - (player ? player.x : 0)) < 600 && frame % 2 === 0) beep(260, 200, 0.05, 'triangle', 0.015); // beech se guzarte waqt "whoosh"
       for (const p of alivePlayers()) {
         if (p.star > 0) continue;
-        for (let i = 1; i <= hz.n; i++) {
-          const bx = hz.cx + Math.cos(hz.a) * i * 15, by = hz.cy + Math.sin(hz.a) * i * 15;
-          const nx = Math.max(p.x + 3, Math.min(bx, p.x + p.w - 3)), ny = Math.max(p.y + 3, Math.min(by, p.y + p.h - 2));
-          if ((bx - nx) ** 2 + (by - ny) ** 2 < 36) { hurtPlayer(p); break; }
-        }
+        const nx = Math.max(p.x + 3, Math.min(bx, p.x + p.w - 3)), ny = Math.max(p.y + 3, Math.min(by, p.y + p.h - 2));
+        if ((bx - nx) ** 2 + (by - ny) ** 2 < 13 * 13) hurtPlayer(p);
       }
     } else if (hz.type === 'rock') {
       if (hz.st === 'hang') {
@@ -2874,6 +2900,7 @@ function drawParticles() {
     const a = Math.min(1, pt.life / 20);
     if (pt.text) { ctx.globalAlpha = Math.min(1, pt.life / 15); text(pt.text, pt.x, pt.y, pt.size || 16, pt.color); }
     else if (pt.r) { ctx.globalAlpha = a * 0.8; ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); }
+    else if (pt.size) { ctx.globalAlpha = a; ctx.fillStyle = pt.color; const s = pt.size; ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.life * 0.25 * Math.sign(pt.vx)); ctx.fillRect(-s / 2, -s / 2, s, s); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(-s / 2, s / 2 - 2, s, 2); ctx.restore(); } // eent ke tukde
     else { ctx.globalAlpha = a; ctx.fillStyle = pt.color; ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4); }
   }
   ctx.globalAlpha = 1;
@@ -3370,6 +3397,7 @@ function drawFireballs() {
 
 function drawBoss() {
   for (const w of waves) { // aag ki lehar
+    if (typeof gfxBossShot === 'function' && gfxBossShot(w.x + 12, 468, 40, w.dir < 0 ? Math.PI : 0)) continue;
     const fl = Math.sin(frame * 0.5 + w.x) * 3;
     ctx.fillStyle = '#ff7043';
     ctx.beginPath(); ctx.moveTo(w.x, 480); ctx.quadraticCurveTo(w.x + 4, 466 + fl, w.x + 12, 458 + fl);
@@ -4560,21 +4588,52 @@ function drawPlats() {
   }
 }
 
+// jhoolti gada: lohe ka kunda, zanjeer, aur sunehri kaanton wali gada (peeche halki parchhaiyan = raftaar)
+function drawGada(hz) {
+  const { cx, cy, len, a } = hz;
+  // kunda (patthar par lohe ki patti)
+  ctx.fillStyle = '#37474f'; ctx.fillRect(cx - 12, cy - 4, 24, 8);
+  ctx.fillStyle = '#90a4ae'; ctx.beginPath(); ctx.arc(cx, cy + 4, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#263238'; ctx.beginPath(); ctx.arc(cx, cy + 4, 2.2, 0, Math.PI * 2); ctx.fill();
+  // raftaar ki parchhaiyan
+  const va = Math.cos(hz.t) * 1.15 * hz.spd;
+  for (let k = 3; k >= 1; k--) {
+    const pa = a - va * k * 4, px = cx + Math.sin(pa) * len, py = cy + Math.cos(pa) * len;
+    ctx.fillStyle = `rgba(255,213,79,${0.09 * (4 - k)})`; ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2); ctx.fill();
+  }
+  // zanjeer
+  const links = Math.max(4, Math.round(len / 9));
+  for (let i = 1; i < links; i++) {
+    const d = (len - 12) * i / links, lx = cx + Math.sin(a) * d, ly = cy + 4 + Math.cos(a) * d;
+    ctx.strokeStyle = i % 2 ? '#78909c' : '#546e7a'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(lx, ly, i % 2 ? 2.4 : 1.4, 4.2, -a, 0, Math.PI * 2); ctx.stroke();
+  }
+  // gada
+  ctx.save(); ctx.translate(cx + Math.sin(a) * len, cy + Math.cos(a) * len); ctx.rotate(-a);
+  ctx.fillStyle = '#5d4037'; ctx.fillRect(-2.5, -18, 5, 9); // dasta
+  ctx.fillStyle = '#ffb300'; ctx.fillRect(-4.5, -11, 9, 3);
+  for (let i = 0; i < 8; i++) { // kaante
+    const k = i / 8 * Math.PI * 2;
+    ctx.fillStyle = '#eceff1'; ctx.beginPath();
+    ctx.moveTo(Math.cos(k - 0.22) * 11, Math.sin(k - 0.22) * 11); ctx.lineTo(Math.cos(k) * 18, Math.sin(k) * 18); ctx.lineTo(Math.cos(k + 0.22) * 11, Math.sin(k + 0.22) * 11); ctx.fill();
+  }
+  const g = ctx.createRadialGradient(-4, -4, 2, 0, 0, 13); g.addColorStop(0, '#fff59d'); g.addColorStop(0.45, '#ffb300'); g.addColorStop(1, '#bf6c00');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,60,0,0.55)'; ctx.lineWidth = 1.5;
+  for (const r of [-5, 0, 5]) { ctx.beginPath(); ctx.moveTo(-Math.sqrt(156 - r * r), r); ctx.lineTo(Math.sqrt(156 - r * r), r); ctx.stroke(); } // gada ki dhaariyan
+  ctx.fillStyle = '#ffb300'; ctx.beginPath(); ctx.arc(0, 14, 3, 0, Math.PI * 2); ctx.fill(); // neeche ki ghundi
+  ctx.restore();
+}
 function drawHazards() {
   for (const hz of hazards) {
-    if (hz.type === 'bar') {
-      for (let i = 1; i <= hz.n; i++) {
-        const bx = hz.cx + Math.cos(hz.a) * i * 15, by = hz.cy + Math.sin(hz.a) * i * 15;
-        ctx.fillStyle = 'rgba(255,152,0,0.3)'; ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ff5722'; ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.arc(bx, by, 3.5, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (hz.type === 'rock') {
+    if (hz.type === 'gada') drawGada(hz);
+    else if (hz.type === 'rock') {
       if (hz.ice && hz.st !== 'fall') { // neeche parchhai: yahan girega!
         const gy = groundBelow({ x: hz.x, y: hz.y, w: hz.w, h: hz.h }, 16);
         if (gy !== null) { ctx.fillStyle = `rgba(30,60,120,${0.2 + 0.2 * Math.sin(frame * 0.3)})`; ctx.beginPath(); ctx.ellipse(hz.x + hz.w / 2, gy, 14, 4, 0, 0, Math.PI * 2); ctx.fill(); }
       }
       const sx = hz.st === 'shake' ? Math.sin(hz.t * 1.8) * 2 : 0, x = hz.x + sx;
+      if (hz.ice && typeof gfxBossShot === 'function' && gfxBossShot(x + hz.w / 2, hz.y + hz.h - 12, 52, Math.PI / 2)) continue;
       ctx.fillStyle = hz.ice ? '#b3e5fc' : '#6d5f74';
       ctx.beginPath(); ctx.moveTo(x, hz.y); ctx.lineTo(x + hz.w, hz.y); ctx.lineTo(x + hz.w / 2, hz.y + hz.h); ctx.closePath(); ctx.fill();
       ctx.fillStyle = hz.ice ? '#e1f5fe' : '#8a7b92';

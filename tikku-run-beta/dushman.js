@@ -116,6 +116,15 @@ function bossSpr(b, d) {
   ctx.drawImage(d.img, fx, fy, fw, fh, -ax / 3, -ay / 3, fw / 3, fh / 3);
   ctx.restore();
 }
+// boss ki goli: sheet ka aakhri (7th) tukda. (x,y) beech, w = chaudai, rot = disha. false = purani drawing chalao
+function gfxBossShot(x, y, w, rot) {
+  const d = typeof boss !== 'undefined' && boss && bossSprReady(boss); if (!d) return false;
+  const [fx, fy, fw, fh] = d.f[6], h = w * fh / fw;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); if (Math.cos(rot || 0) < -0.01) ctx.scale(1, -1); // ulta na dikhe
+  const p = 1 + Math.sin(frame * 0.4 + x * 0.05) * 0.06; ctx.scale(p, p);
+  ctx.drawImage(d.img, fx, fy, fw, fh, -w + h / 2, -h / 2, w, h); // gola (daayi taraf) theek (x,y) par, poonch peeche
+  ctx.restore(); return true;
+}
 for (const name of ['drawMagmoBody', 'drawFrostoBody', 'drawBijliBody', 'drawBaadalBody', 'drawGBBody']) {
   const base = window[name]; if (typeof base !== 'function') continue;
   window[name] = function (b, hurt) { const d = bossSprReady(b); if (d) return bossSpr(b, d); return base(b, hurt); };
