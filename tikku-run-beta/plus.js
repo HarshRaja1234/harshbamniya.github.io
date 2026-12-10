@@ -834,22 +834,32 @@ function longDef(i) {
     }
     const r = makeRng(9001 + i * 131), d0 = Math.min(0.9, 0.35 + i * 0.04), x0 = def.w;
     L.ground(x0 - 2, x0 + 9); L.set(x0 + 3, 14, 'K'); L.row(x0 + 5, 11, pickR(r, ['CPC', 'CRC', 'CWC', 'CTC']));
-    let x = x0 + 10, nextK = x0 + 90;
+    let x = x0 + 10, nextK = x0 + 125;
     const end = def.w + ext - 16;
     while (x < end) {
-      if (x >= nextK && x < end - 40) { L.ground(x, x + 6); L.set(x + 3, 14, 'K'); x += 7; nextK = x + 90; continue; } // har ~90 khaane par diya
+      if (x >= nextK && x < end - 40) { L.ground(x, x + 6); L.set(x + 3, 14, 'K'); x += 7; nextK = x + 125; continue; } // har ~125 khaane par diya
       x += addChunk(L, x, r, Math.min(0.95, d0 + ((x - x0) / ext) * 0.4));
     }
     L.ground(x, def.w + ext - 1); L.row(x + 3, 11, 'GGGG'); L.set(def.w + ext - 4, 13, 'F');
   } });
 }
 const longOn = () => gameMode === 'adv' || gameMode === 'duo';
+// kam power-up: Level 3 se aage har ~10 mein se 4 power dabbe (patta/aag/star/pankh/magnet/shield/turbo) gem wale dabbe ban jaate hain
+function thinPowers(i) {
+  if (!level || i < 2 || !longOn() || (LEVELS[i] && LEVELS[i].boss)) return;
+  const cut = Math.min(5, 3 + Math.floor(i / 20)); // aage ke worlds mein aur kam
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = 0; tx < level.w; tx++) {
+    const c = level.grid[ty][tx];
+    if (c !== 'C' && CRATES[c] && ((tx * 31 + ty * 17 + i * 7) % 10) < cut) { level.grid[ty][tx] = 'C'; levelTotalGems++; }
+  }
+}
 { const base = loadLevel; loadLevel = function (i, keep, def) {
   if (def === undefined && longOn() && typeof i === 'number' && i >= 0) {
     const d = longDef(i);
     base(i, keep || {}, d);
-    if (d.origW) timeLeft = Math.round(timeLeft * d.w / d.origW * 0.75); // lamba level = zyada time (par ghoomne ka waqt nahi)
-    else if (d.world && !d.boss) timeLeft = Math.round(timeLeft * 1.6); // World 4+ bhi ab ~2x lambe
+    thinPowers(i);
+    if (d.origW) timeLeft = Math.round(timeLeft * d.w / d.origW * 0.5); // time kam: ⏰ ghadiyan uthao (har diye ke paas +20s)
+    else if (d.world && !d.boss) timeLeft = Math.round(timeLeft * 1.15); // World 4+ bhi ab ~2x lambe
     return;
   }
   return base(i, keep, def);
@@ -894,7 +904,11 @@ const chal = () => (curDef && curDef.chal) || null;
   base(...a);
   const c = chal();
   chalClocks = []; chaseX = -1e9;
-  if (!c) return;
+  if (!c) { // kahani ke lambe level: har diye ke thoda aage ek ⏰ ghadi (+20 sec). Time kam hai, ghadi uthate chalo
+    if (longOn() && curDef && !curDef.boss && levelIndex >= 0)
+      chalClocks = flags.map(f => ({ x: f.x + 60, y: 12 * TILE, w: 24, h: 24, got: false, ph: f.x, bonus: 1200 }));
+    return;
+  }
   chalClocks = (curDef.clocks || []).map(([x, y]) => ({ x: x * TILE + 4, y: y * TILE, w: 24, h: 24, got: false, ph: x }));
   if (c.kind === 'rush') timeLeft = Math.round(c.time * (diff().spd < 1 ? 1.3 : 1)) * 60;
   if (c.kind === 'chase') { chaseX = player.x - 12 * TILE; chaseWait = 100;
@@ -904,10 +918,12 @@ const chal = () => (curDef && curDef.chal) || null;
 { const base = updatePlaying; updatePlaying = function () {
   base();
   const c = chal();
-  if (state !== 'playing' || !c) return;
+  if (state !== 'playing') return;
   for (const k of chalClocks) if (!k.got && players.some(p => !p.dying && overlap(p, k))) {
-    k.got = true; timeLeft += 600; SFX.power(); floatText(k.x + 12, k.y - 6, '+10s', '#ffe082', 20);
+    const b = k.bonus || 600;
+    k.got = true; timeLeft += b; SFX.power(); floatText(k.x + 12, k.y - 6, '+' + b / 60 + 's', '#ffe082', 20);
   }
+  if (!c) return;
   if (c.kind === 'rush' && timeLeft > 0 && timeLeft <= 1200 && timeLeft % 60 === 0) beep(1300, 1300, 0.05, 'square', 0.035);
   if (c.kind === 'chase') {
     if (chaseWait > 0) chaseWait--; else chaseX += c.spd * (diff().spd < 1 ? 0.88 : 1);
@@ -1010,7 +1026,9 @@ const fmtS = f => { const s = Math.floor(f / 60); return `${Math.floor(s / 60)}:
   const i = levelIndex, prev = save.stars[i] || 0, adv = gameMode === 'adv' || gameMode === 'duo';
   base();
   if (!adv) return;
-  clearStars[2] = lvFrames <= parSec() * 60;
+  // mushkil 3 star: 2ra = 90% gems, 3ra = bina mare AUR samay (par) ke andar
+  clearStars[1] = levelTotalGems === 0 || levelGemsGot >= Math.ceil(levelTotalGems * 0.9);
+  clearStars[2] = levelDeaths === 0 && lvFrames <= parSec() * 60;
   save.stars[i] = Math.max(prev, clearStars.filter(Boolean).length);
   // poori world 3 sitare: 🪙 5 (ek baar)
   const worlds = [[0, W1_END], [W2_START, W2_END], [W3_START, LEVELS.length - 1]];
@@ -1022,7 +1040,7 @@ const fmtS = f => { const s = Math.floor(f / 60); return `${Math.floor(s / 60)}:
   persist();
 }; }
 { const base = t; t = function (k, ...a) {
-  if (k === 'starNoDeath' && (gameMode === 'adv' || gameMode === 'duo')) return `⏱ ${fmtS(lvFrames)} / ${fmtS(parSec() * 60)}`;
+  if (k === 'starNoDeath' && (gameMode === 'adv' || gameMode === 'duo')) return `⏱ ${fmtS(lvFrames)} / ${fmtS(parSec() * 60)}  ·  💀 ${levelDeaths}`;
   return base(k, ...a);
 }; }
 
@@ -1448,7 +1466,7 @@ function worldDef(w, k) {
     L.ground(0, 17); L.set(3, 14, '@'); L.row(7, 11, pickR(r, ['CPC', 'CUC', 'CRC', 'CWC']));
     if (w === 7) X.tanks.push([12, 12]);
     let x = 18, cpi = 0, sec = false;
-    const cps = [1, 2, 3, 4, 5].map(n => Math.floor(len * n / 6)); // lamba level: 5 diye
+    const cps = [1, 2, 3].map(n => Math.floor(len * n / 4)); // lamba level: 3 diye (pehle 5)
     const pool = CHUNKS.filter((_, n) => !(this.tide && (n === 3 || n === 10)));
     while (x < len - 24) {
       if (cpi < cps.length && x >= cps[cpi]) {

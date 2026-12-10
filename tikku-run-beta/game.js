@@ -1055,7 +1055,8 @@ function spawnRange(x0, x1) {
       if (curDef && !['water', 'deepsea'].includes(curDef.theme) && ++swarmN % 2 === 0)
         for (let k = 0; k < 3; k++) enemies.push({ type: 'swarm', x: px + 2 + k * 9, y: py + 22, w: 12, h: 10,
                                                    vx: -(1.1 + k * 0.12) * spd, speed: (1.1 + k * 0.12) * spd, vy: 0 });
-      else enemies.push({ type: 'slime', x: px + 2, y: py + 10, w: 28, h: 22, vx: -0.8 * spd, speed: 0.8 * spd, vy: 0 });
+      else enemies.push({ type: 'slime', x: px + 2, y: py + 10, w: 28, h: 22, vx: -0.8 * spd, speed: 0.8 * spd, vy: 0,
+                          angry: curDef && !curDef.boss && tx % 3 !== 0 }); // gussa: Tikku ko dekhte hi uski taraf daudta hai
     }
     else if (c === 'H') enemies.push({ type: 'hedge', x: px + 2, y: py + 10, w: 28, h: 22, vx: -1.1 * spd, speed: 1.1 * spd, vy: 0 });
     else if (c === 'V') enemies.push({ type: 'bat', x: px + 3, y: py + 7, w: 26, h: 18, ox: px + 3, oy: py + 7, range: 80,
@@ -1202,6 +1203,8 @@ const CHUNKS = [
   { min: 0.75, f(L, x, r, d) { L.ground(x, x + 3); L.set(x + 5, 13, 'd'); L.set(x + 9, 12, 'd'); L.set(x + 13, 13, 'd'); L.row(x + 9, 10, 'GG'); L.ground(x + 17, x + 20); return 21; } },
   // seedhi par cactus, neeche saahi
   { min: 0.6, f(L, x, r, d) { L.ground(x, x + 18); L.fill(x + 4, 14, x + 5, 14, 'B'); L.fill(x + 6, 13, x + 7, 14, 'B'); L.fill(x + 8, 12, x + 11, 14, 'B'); L.set(x + 10, 11, 'Y'); L.set(x + 15, 14, 'H'); L.row(x + 6, 10, 'GG'); return 19; } },
+  // girti chhat: neeche se guzro to patthar hilte hain aur girte hain (zameen par parchhai = chetavani)
+  { min: 0.4, f(L, x, r, d) { L.ground(x, x + 17); L.fill(x + 3, 8, x + 14, 8, 'B'); L.set(x + 5, 9, 'r'); L.set(x + 9, 9, 'r'); L.set(x + 13, 9, 'r'); L.row(x + 6, 13, 'GG'); L.row(x + 10, 13, 'GG'); return 18; } },
   // gaddhe ke upar jhoolti gada: sahi waqt par koodo
   { min: 0.5, f(L, x, r, d) { L.ground(x, x + 5); L.ground(x + 10, x + 16); L.set(x + 7, 9, 'O'); L.row(x + 7, 7, 'GG'); foe(L, x + 13, 14, r, d); return 17; } },
   // kaanton ka lamba farsh, upar hilta platform
@@ -1879,6 +1882,14 @@ function updateEnemies() {
       }
       if (e.shootT > 0) e.shootT--;
     } else {
+      if (e.angry && e.onGround && players.length) { // gussa dushman: paas aao to peecha karta hai (khaai mein nahi girta)
+        const tp = nearestPlayer(e.x), dx = tp.x - e.x;
+        if (Math.abs(dx) < 230 && Math.abs(tp.y - e.y) < 70 && !tp.dying) {
+          if (!e.chase) { e.chase = 1; e.alertT = 30; beep(500, 700, 0.06, 'square', 0.03); }
+          e.vx = (Math.sign(dx) || -1) * e.speed * 1.7;
+        } else if (e.chase) { e.chase = 0; e.vx = Math.sign(e.vx || -1) * e.speed; }
+      }
+      if (e.alertT > 0) e.alertT--;
       e.vy = Math.min(e.vy + GRAV, MAX_FALL);
       const dir = Math.sign(e.vx) || -1;
       e.x += e.vx; collideX(e);
@@ -4635,7 +4646,7 @@ function drawHazards() {
   for (const hz of hazards) {
     if (hz.type === 'gada') drawGada(hz);
     else if (hz.type === 'rock') {
-      if (hz.ice && hz.st !== 'fall') { // neeche parchhai: yahan girega!
+      if ((hz.ice && hz.st !== 'fall') || hz.st === 'shake') { // neeche parchhai: yahan girega!
         const gy = groundBelow({ x: hz.x, y: hz.y, w: hz.w, h: hz.h }, 16);
         if (gy !== null) { ctx.fillStyle = `rgba(30,60,120,${0.2 + 0.2 * Math.sin(frame * 0.3)})`; ctx.beginPath(); ctx.ellipse(hz.x + hz.w / 2, gy, 14, 4, 0, 0, Math.PI * 2); ctx.fill(); }
       }

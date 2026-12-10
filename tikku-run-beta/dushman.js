@@ -129,3 +129,14 @@ for (const name of ['drawMagmoBody', 'drawFrostoBody', 'drawBijliBody', 'drawBaa
   const base = window[name]; if (typeof base !== 'function') continue;
   window[name] = function (b, hurt) { const d = bossSprReady(b); if (d) return bossSpr(b, d); return base(b, hurt); };
 }
+
+// gussa dushman: peecha karte waqt sar par laal "!" (pehli baar dekhte hi uchhalta hai)
+{ const base = drawEnemies; drawEnemies = function () {
+  base();
+  for (const e of enemies) if (e.chase && !e.dead && e.active) {
+    const jump = e.alertT > 0 ? Math.sin((30 - e.alertT) / 30 * Math.PI) * 8 : 0, x = e.x + e.w / 2, y = e.y - 12 - jump;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(x + 1, y + 1, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(x - 1.5, y - 5, 3, 6); ctx.fillRect(x - 1.5, y + 3, 3, 2.5);
+  }
+}; }
