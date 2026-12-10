@@ -1717,11 +1717,11 @@ function playerCore(p) {
   p.wasGround = p.onGround;
   // FIRE: ek baar mein max 2 gole har khiladi ke (paani mein aag nahi chalti)
   if (p.fireCd > 0) p.fireCd--;
-  if (p.fire && !wet && hit(...C.fire) && p.fireCd === 0 && fireballs.filter(f => f.owner === p.idx).length < 2) {
-    fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 12, y: p.y + 9, w: 12, h: 12,
-                     vx: 10 * p.facing, vy: 0, life: 55, spin: 0, owner: p.idx });
+  if (p.fire && !wet && hit(...C.fire) && p.fireCd === 0 && fireballs.filter(f => f.owner === p.idx).length < 1) { // ek chakri, wapas aaye tab agli
+    fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 12, y: p.y + 8, w: 12, h: 12,
+                     vx: 10 * p.facing, vy: 0, dir: p.facing, life: 140, spin: 0, owner: p.idx });
     p.fireCd = 16; p.shootT = 10;
-    beep(1200, 500, 0.1, 'triangle', 0.05); beep(300, 120, 0.08, 'sawtooth', 0.03); // teer chhoota "swoosh"
+    beep(500, 1600, 0.14, 'sawtooth', 0.03); // chakri chhooti "phhssss"
   }
   // spring pe gire to upar uchhal jaao
   if (p.onGround && footTiles(p).includes('J')) {
@@ -3438,18 +3438,27 @@ function fizzle(f, color = '#ffab40') {
 
 function updateFireballs() {
   for (const f of fireballs) {
-    // AGNI BAAN (aag ka teer): seedha udta hai, tappa nahi khaata, 2 dushman tak cheer ke nikalta hai
-    f.life--; f.spin += 0.4;
-    f.x += f.vx; collideX(f);
-    if (f.hitWall) { f.dead = true; fizzle(f); continue; }
+    // AGNI CHAKRI: ghoomti phuljhadi-chakri, aage jaake boomerang ki tarah wapas Tikku ke paas aati hai.
+    // Jaate aur aate dono waqt dushman jalati hai (ek baar mein 3 tak). Deewar se takraaye to jaldi lautti hai.
+    f.life--; f.t = (f.t || 0) + 1; f.spin += 0.55;
+    const own = players[f.owner] || player;
+    if (!f.back) { f.vx -= f.dir * 0.26; if (Math.sign(f.vx) !== f.dir || f.t > 45) f.back = true; } // ~6 khaane door tak
+    else if (own && !own.dying) { // maalik ki taraf mud ke aao
+      const tx = own.x + own.w / 2 - 6, ty = own.y + 8, dx = tx - f.x, dy = ty - f.y, dd = Math.hypot(dx, dy) || 1;
+      f.vx += (dx / dd * 9 - f.vx) * 0.14; f.vy = (f.vy || 0) + (dy / dd * 9 - (f.vy || 0)) * 0.14;
+      if (dd < 18) { f.dead = true; beep(900, 1300, 0.06, 'triangle', 0.035); continue; } // haath mein wapas
+    }
+    f.x += f.vx; f.y += f.vy || 0;
+    if (!f.back && isSolid(Math.floor((f.x + 6 + f.dir * 6) / TILE), Math.floor((f.y + 6) / TILE))) { f.back = true; f.vx = -f.vx * 0.4; }
     if (inWater(f.x + 6, f.y + 6)) { f.dead = true; fizzle(f, '#e1f5fe'); continue; } // paani mein bujh gaya
-    if (frame % 2 === 0) particles.push({ x: f.x + 6 - Math.sign(f.vx) * 10, y: f.y + 6 + (Math.random() - 0.5) * 4, vx: -f.vx * 0.08, vy: -0.4, life: 12, color: frame % 4 ? '#ffca28' : '#ff7043' });
-    if (f.life <= 0 || f.x < cam.x - 60 || f.x > cam.x + W + 60) { f.dead = true; fizzle(f); continue; }
+    if (frame % 2 === 0) { const a = f.spin * 2; particles.push({ x: f.x + 6 + Math.cos(a) * 9, y: f.y + 6 + Math.sin(a) * 9, vx: Math.cos(a + 1.57) * 2.2, vy: Math.sin(a + 1.57) * 2.2, g: 0.08, life: 14, color: ['#ffeb3b', '#ff4081', '#69f0ae', '#ffab40'][frame % 4] }); }
+    if (f.t % 10 === 1) beep(2400 + (f.t % 3) * 200, 2000, 0.05, 'sawtooth', 0.012); // chakri ki "ssss"
+    if (f.life <= 0 || f.x < cam.x - 120 || f.x > cam.x + W + 120) { f.dead = true; fizzle(f); continue; }
     for (const e of enemies) {
-      if (e.active && !e.dead && overlap(f, e) && !(f.hitList || []).includes(e)) {
-        killEnemy(e, true); (f.hitList = f.hitList || []).push(e); fizzle(f);
+      if (e.active && !e.dead && overlap({ x: f.x - 6, y: f.y - 6, w: 24, h: 24 }, e)) {
+        killEnemy(e, true); f.kills = (f.kills || 0) + 1; fizzle(f);
         save.stats.fireKills++; if (save.stats.fireKills >= 25) unlock('fire25');
-        if (f.hitList.length >= 2) { f.dead = true; break; }
+        if (f.kills >= 3) { f.dead = true; break; }
       }
     }
     // boss pe aag ka kam asar: Magmo ko 4 gole = 1 HP, Frosto (barf) ko sirf 2 gole = 1 HP
@@ -3479,15 +3488,20 @@ function drawFlame(cx, cy, r) {
 
 function drawFireballs() {
   for (const f of fireballs) {
-    // agni baan: lakdi ka teer, peeche pankh, aage jalti nok aur lapat
-    const cx = f.x + 6, cy = f.y + 6, d = Math.sign(f.vx) || 1;
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(d * 1.35, 1.35);
-    const fl = Math.sin(frame * 0.6) * 2;
-    ctx.fillStyle = 'rgba(255,112,67,0.45)'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.quadraticCurveTo(0, -9 - fl, -22, 0); ctx.quadraticCurveTo(0, 9 + fl, 14, 0); ctx.fill(); // lapat
-    ctx.fillStyle = '#6d4c41'; ctx.fillRect(-20, -1.5, 28, 3); // dandi
-    ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-26, -5); ctx.lineTo(-17, -1); ctx.lineTo(-26, 5); ctx.closePath(); ctx.fill(); // pankh
-    ctx.fillStyle = '#ff5722'; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(7, -5); ctx.lineTo(9, 0); ctx.lineTo(7, 5); ctx.closePath(); ctx.fill(); // nok
-    ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.ellipse(11, 0, 4 + fl * 0.4, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+    // agni chakri: ghoomta ghera (spiral), beech mein kendra, kinaare se nikalti chingaariyan
+    const cx = f.x + 6, cy = f.y + 6;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(f.spin * 2);
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 20); g.addColorStop(0, 'rgba(255,235,59,0.55)'); g.addColorStop(1, 'rgba(255,64,129,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++) { // spiral ki teen baahein
+      ctx.strokeStyle = ['#ff4081', '#ffeb3b', '#69f0ae'][k]; ctx.beginPath();
+      for (let s = 0; s <= 10; s++) { const a = k * 2.094 + s * 0.28, r = 2 + s * 0.95; s ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.stroke();
+      const a = k * 2.094 + 2.8; ctx.fillStyle = '#fff9c4'; ctx.beginPath(); ctx.arc(Math.cos(a) * 11.5, Math.sin(a) * 11.5, 2.6, 0, Math.PI * 2); ctx.fill(); // jalti nok
+    }
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#6d4c41'; ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 }
