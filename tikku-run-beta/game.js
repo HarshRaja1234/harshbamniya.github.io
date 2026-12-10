@@ -3004,8 +3004,7 @@ function text(str, x, y, size, color = '#fff', align = 'center') {
   if (lang === 'en' && typeof str === 'string') str = enName(str);
   ctx.font = `bold ${size}px "Trebuchet MS", system-ui, sans-serif`;
   ctx.textAlign = align; ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillText(str, x + 2, y + 3);
-  ctx.fillStyle = color; ctx.fillText(str, x, y);
+  ctx.fillStyle = color; ctx.fillText(str, x, y); // parchhai hata di: likha hua saaf dikhe
 }
 
 function drawHUD() {
