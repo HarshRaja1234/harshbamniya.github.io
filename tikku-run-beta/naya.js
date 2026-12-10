@@ -81,6 +81,9 @@ const GAON = [
   { id: 'mela', cost: 25, hi: 'Mela', en: 'Fair' },
 ];
 const gaonHas = id => (P().gaon || []).includes(id);
+const GAON_H = { ghar: 120, kuan: 90, ped: 170, chaupal: 110, diye: 95, mela: 150 }; // tasveer ki oonchai (px)
+const GAON_IMG = {};
+for (const b of GAON) { const im = new Image(); im.onerror = () => { GAON_IMG[b.id] = null; }; im.src = 'gaon/' + b.id + '.png'; GAON_IMG[b.id] = im; }
 function gaonBuild(b) {
   if (gaonHas(b.id)) { SFX.tick(); return; }
   if (P().sikke < b.cost) { toast(L2(`🪙 ${b.cost - P().sikke} sikke kam hain`, `Need 🪙 ${b.cost - P().sikke} more`), '#ff8a80'); SFX.bump(); return; }
@@ -122,6 +125,10 @@ function drawGaon() {
   for (const b of GAON) {
     const x = xs[b.id];
     if (!gaonHas(b.id)) { gRuin(x, gy, b); continue; }
+    const gi = GAON_IMG[b.id]; // tasveer mili (gaon/<id>.png) to wahi, warna bana-banaya
+    if (gi && gi.complete && gi.naturalWidth) { const s = Math.min(GAON_H[b.id] / gi.height, 150 / gi.width), w = gi.width * s, h = gi.height * s;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, gy + 2, w * 0.45, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(gi, x - w / 2, gy + 6 - h, w, h); continue; }
     if (b.id === 'ghar') gHouse(x, gy, 1.1, '#ffcc80', '#bf360c');
     if (b.id === 'kuan') { ctx.fillStyle = '#9e9e9e'; ctx.fillRect(x - 26, gy - 24, 52, 24); ctx.fillStyle = '#424242'; ctx.fillRect(x - 20, gy - 26, 40, 5); ctx.fillStyle = '#6d4c41'; ctx.fillRect(x - 24, gy - 64, 5, 40); ctx.fillRect(x + 19, gy - 64, 5, 40); ctx.fillRect(x - 28, gy - 68, 56, 6); ctx.strokeStyle = '#5d4037'; ctx.beginPath(); ctx.moveTo(x, gy - 62); ctx.lineTo(x, gy - 40 + Math.sin(frame * 0.05) * 4); ctx.stroke(); ctx.fillStyle = '#8d6e63'; ctx.fillRect(x - 5, gy - 42 + Math.sin(frame * 0.05) * 4, 10, 8); }
     if (b.id === 'ped') { ctx.fillStyle = '#5d4037'; ctx.fillRect(x - 10, gy - 90, 20, 90); ctx.fillStyle = '#388e3c'; for (const [dx, dy, r] of [[-40, -100, 40], [30, -110, 44], [0, -135, 42], [-10, -95, 36]]) { ctx.beginPath(); ctx.arc(x + dx, gy + dy, r, 0, Math.PI * 2); ctx.fill(); }

@@ -55,7 +55,7 @@ function flatRun(x0, x1, n, h) {
 // ---------- level banne ke baad: mizaaj → mini-boss → chhupa dwar → diye ----------
 { const base = loadLevel; loadLevel = function () {
   const r = base.apply(this, arguments);
-  diye = []; vines = []; door = null; room = null; inRoom = false; mini = null; windOn = false; windT = 0; flashT = 0;
+  diye = []; vines = []; door = null; room = null; inRoom = false; mini = null; windOn = false; windT = 0; flashT = 0; mshots = []; miniIntro = 0;
   lastFK = save.stats.fireKills || 0;
   if (!storyLevel() || state === 'title') return r; // title ke peeche wala level saada rahe
   try { setupDuniya(); } catch (e) { console.warn('duniya setup', e); }
@@ -187,13 +187,117 @@ function hitMini(m) {
   if (!P().mini[DK()]) { P().mini[DK()] = 1; addSikke(1, L2('mini-boss haraaya!', 'mini-boss beaten!')); }
   kaamEv('mini');
 }
+// ---------- har mini-boss ka apna khaas waar ----------
+let mshots = [], miniIntro = 0;
+const MINI_TAUNT = [['Mujhse bach ke dikha, chhotu lomdi!', 'Try getting past me, little fox!'], ['Bijli girega, toofan uthega!', 'Lightning falls, the storm rises!'],
+  ['Ret mein dafna dunga!', "I'll bury you in sand!"], ['Bulbulon mein phans jaoge!', "You'll be trapped in bubbles!"], ['Laser se bachna mushkil hai!', 'My laser never misses!'],
+  ['Zameen jala dunga!', "I'll set the ground on fire!"], ['Meri gravity se koi nahi bachta!', 'No one escapes my gravity!'], ['Main yahan... ya wahan?', 'Am I here... or there?'],
+  ['Andhere mein kaun dikhega?', 'Who can see in the dark?']];
+function miniSpecial(m, tg, dir) {
+  const k = m.mt++, cx = m.x + m.w / 2, w = m.w8, end = n => { if (k >= n) m.mode = 'walk'; };
+  if (w === 1) { m.vy = -14; m.vx = dir * 3; m.mode = 'jump'; beep(200, 600, 0.25, 'triangle', 0.06); return; }
+  if (w === 2) { if (k % 25 === 0 && k <= 50) { mshots.push({ kind: 'bolt', x: tg.x + tg.w / 2, y: m.gy, warn: 45, life: 62, r: 14 }); beep(900, 1200, 0.1, 'square', 0.03); } return end(75); }
+  if (w === 3 || w === 6) {
+    if (k % 12 === 6 && k <= 42) { mshots.push({ kind: 'ball', x: cx, y: m.y + 20, vx: dir * (2.5 + Math.random() * 3), vy: -6 - Math.random() * 4, g: 0.3, r: 9, life: 160,
+      col: w === 3 ? '#d7a35b' : '#ff5722', lava: w === 6 }); beep(300, 200, 0.08, 'square', 0.04); }
+    return end(55);
+  }
+  if (w === 4) { if (k % 15 === 5 && k <= 35) mshots.push({ kind: 'bubble', x: cx + dir * 30, y: m.y + 20, vx: dir * 1.7, vy: 0, r: 13, life: 240 }); return end(50); }
+  if (w === 5) { if (k === 0) { mshots.push({ kind: 'laser', y: m.y + 26, x0: m.x0 - 96, x1: m.x1 + 96, warn: 50, life: 75 }); beep(1500, 1500, 0.5, 'sine', 0.03); } return end(80); }
+  if (w === 7) { m.pullT = 1; if (k % 20 === 0) beep(80, 60, 0.3, 'sine', 0.06);
+    for (const p of alivePlayers()) if (Math.abs(p.x - cx) < 420 && !p.cling) p.vx += (Math.sign(cx - p.x - p.w / 2) || 1) * 0.3;
+    if (k >= 100) { m.pullT = 0; m.mode = 'walk'; } return; }
+  if (w === 8) {
+    if (k < 20) m.ghost = 1 - k / 20;
+    if (k === 20) { puff(cx, m.gy, 10, 'rgba(206,147,216,0.9)'); const nx = tg.x + tg.w / 2 + (tg.facing > 0 ? -110 : 110) - m.w / 2;
+      m.x = Math.max(m.x0, Math.min(m.x1 - m.w, nx)); puff(m.x + m.w / 2, m.gy, 10, 'rgba(206,147,216,0.9)'); beep(1200, 400, 0.2, 'sine', 0.05); }
+    if (k > 20) m.ghost = Math.min(1, (k - 20) / 15);
+    if (k >= 36) { m.ghost = 1; m.mode = 'walk'; } return;
+  }
+  if (w === 9) {
+    m.ghost = k < 15 ? 1 - k / 15 * 0.85 : k > 60 ? Math.min(1, 0.15 + (k - 60) / 12) : 0.15;
+    if (k === 20 || k === 35 || k === 50) mshots.push({ kind: 'shadow', x: cx, y: m.y + 20, vx: 0, vy: 0, r: 11, life: 200 });
+    if (k >= 72) { m.ghost = 1; m.mode = 'walk'; } return;
+  }
+  end(30);
+}
+function updateMshots() {
+  const m = mini, tg = nearestPlayer(m ? m.x : player.x);
+  for (const s of mshots) {
+    s.life--;
+    if (s.warn > 0) { s.warn--; continue; }
+    if (s.kind === 'ball') {
+      s.vy += s.g; s.x += s.vx; s.y += s.vy;
+      if (isSolid(Math.floor(s.x / TILE), Math.floor((s.y + s.r) / TILE)) || (m && s.y + s.r > m.gy)) {
+        s.life = 0; puff(s.x, s.y + s.r, 4, s.lava ? 'rgba(255,120,40,0.9)' : 'rgba(215,163,91,0.9)');
+        if (s.lava) mshots.push({ kind: 'fire', x: s.x, y: (m ? m.gy : s.y) - 8, vx: 0, vy: 0, r: 10, life: 140 });
+      }
+    } else if (s.kind === 'bubble') { s.x += s.vx; s.vy += (Math.sign(tg.y + 10 - s.y) * 0.04); s.vy *= 0.97; s.y += s.vy + Math.sin(s.life * 0.1) * 0.4; }
+    else if (s.kind === 'shadow') { const dx = tg.x + tg.w / 2 - s.x, dy = tg.y + 10 - s.y, d = Math.hypot(dx, dy) || 1; s.vx += (dx / d * 2.4 - s.vx) * 0.05; s.vy += (dy / d * 2.4 - s.vy) * 0.05; s.x += s.vx; s.y += s.vy; }
+    else if (s.kind === 'wave') { s.x += s.vx; if (isSolid(Math.floor(s.x / TILE), Math.floor(s.y / TILE))) s.life = 0; if (frame % 3 === 0) puff(s.x, s.y + 10, 1); }
+    // khiladi ko lagna
+    for (const p of alivePlayers()) {
+      if (p.star > 0 || p.invuln > 0) continue;
+      let hitP = false;
+      if (s.kind === 'bolt') hitP = s.warn <= 0 && s.life > 0 && p.x + p.w > s.x - 14 && p.x < s.x + 14;
+      else if (s.kind === 'laser') hitP = s.life > 0 && p.y < s.y + 8 && p.y + p.h > s.y - 8 && p.x + p.w > s.x0 && p.x < s.x1;
+      else { const nx = Math.max(p.x, Math.min(s.x, p.x + p.w)), ny = Math.max(p.y, Math.min(s.y, p.y + p.h)); hitP = (s.x - nx) ** 2 + (s.y - ny) ** 2 < s.r * s.r; }
+      if (hitP) { hurtPlayer(p); if (s.kind === 'ball' || s.kind === 'bubble' || s.kind === 'shadow') s.life = 0; }
+    }
+    if (s.kind === 'bolt' && s.warn === 0 && s.life === 61) { shake = 5; beep(120, 40, 0.3, 'sawtooth', 0.07); }
+  }
+  mshots = mshots.filter(s => s.life > 0);
+}
+function drawMshots() {
+  for (const s of mshots) {
+    if (s.kind === 'bolt') {
+      if (s.warn > 0) { ctx.strokeStyle = `rgba(255,82,82,${0.4 + 0.4 * Math.sin(frame * 0.5)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(s.x, s.y - 2, 18, 5, 0, 0, Math.PI * 2); ctx.stroke(); text('⚡', s.x, s.y - 24, 16, '#ffeb3b'); continue; }
+      ctx.strokeStyle = '#fff59d'; ctx.lineWidth = 5; ctx.beginPath(); let x = s.x; ctx.moveTo(x, 0);
+      for (let y = 0; y < s.y; y += 28) { x = s.x + (Math.random() - 0.5) * 22; ctx.lineTo(x, y); } ctx.lineTo(s.x, s.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2; ctx.stroke(); continue;
+    }
+    if (s.kind === 'laser') {
+      if (s.warn > 0) { if (frame % 6 < 3) { ctx.fillStyle = 'rgba(255,23,68,0.5)'; ctx.fillRect(s.x0, s.y - 1, s.x1 - s.x0, 2); } continue; }
+      ctx.fillStyle = 'rgba(255,64,129,0.45)'; ctx.fillRect(s.x0, s.y - 10, s.x1 - s.x0, 20);
+      ctx.fillStyle = '#e1f5fe'; ctx.fillRect(s.x0, s.y - 3, s.x1 - s.x0, 6); continue;
+    }
+    if (s.kind === 'fire') { ctx.globalAlpha = Math.min(1, s.life / 30); drawFlame(s.x, s.y, 7 + Math.sin(frame * 0.3 + s.x) * 1.5); ctx.globalAlpha = 1; continue; }
+    if (s.kind === 'bubble') { ctx.fillStyle = 'rgba(178,235,242,0.25)'; ctx.strokeStyle = 'rgba(224,247,250,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x - 4, s.y - 4, 3, 0, Math.PI * 2); ctx.fill(); continue; }
+    if (s.kind === 'shadow') { const g = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, s.r + 6); g.addColorStop(0, '#7b1fa2'); g.addColorStop(0.6, 'rgba(33,33,33,0.9)'); g.addColorStop(1, 'rgba(33,33,33,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x, s.y, s.r + 6, 0, Math.PI * 2); ctx.fill(); continue; }
+    if (s.kind === 'wave') { ctx.fillStyle = 'rgba(141,110,99,0.8)'; ctx.beginPath(); ctx.moveTo(s.x - 14, s.y + 10); ctx.quadraticCurveTo(s.x, s.y - 14, s.x + 14, s.y + 10); ctx.fill(); continue; }
+    ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(s.x - 3, s.y - 3, 3, 0, Math.PI * 2); ctx.fill();
+  }
+  const m = mini;
+  if (m && m.pullT && !m.dead) for (let k = 0; k < 3; k++) { const r = 40 + ((frame * 2 + k * 40) % 120); ctx.strokeStyle = `rgba(128,216,255,${0.6 - r / 260})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(m.x + m.w / 2, m.y + m.h / 2, r, r * 0.4, 0, 0, Math.PI * 2); ctx.stroke(); }
+}
+// mini-boss ka parichay card (screen par)
+function drawMiniIntro() {
+  if (miniIntro <= 0 || !mini) return;
+  const T = 100 - miniIntro, m = mini, a = Math.min(1, T / 12, miniIntro / 12);
+  ctx.save(); ctx.globalAlpha = a;
+  const g = ctx.createLinearGradient(0, 160, 0, 380); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.2, 'rgba(20,6,30,0.88)'); g.addColorStop(0.8, 'rgba(20,6,30,0.88)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 160, W, 220);
+  ctx.fillStyle = m.col; ctx.fillRect(0, 196, W, 4); ctx.fillRect(0, 344, W, 4);
+  const im = MINI_IMG[(m.w8 - 1) % 9], slide = Math.max(0, 1 - T / 18);
+  if (im && im.complete && im.naturalWidth) { const h = 210, w = h * im.width / im.height; ctx.drawImage(im, W - 290 + slide * 400 - w / 2 + 60, 372 - h, w, h); }
+  const tx = 90 - slide * 300;
+  text(L2('⚔️ MINI-BOSS', '⚔️ MINI-BOSS'), tx, 232, 20, '#ff8a80', 'left');
+  text(miniName(m), tx, 278, 44, '#fff', 'left');
+  const tn = MINI_TAUNT[(m.w8 - 1) % 9]; text('"' + L2(tn[0], tn[1]) + '"', tx, 322, 18, '#ffe082', 'left');
+  ctx.restore();
+  miniIntro--;
+}
 function updateMini() {
   const m = mini; if (!m) return;
   if (m.dead) { m.dead++; if (m.dead > 50) mini = null; return; }
   if (!m.active) {
     if (!alivePlayers().some(p => Math.abs(p.x - m.x) < 420)) return;
     m.active = true; beep(110, 70, 0.6, 'sawtooth', 0.08); shake = 6;
-    floatText(m.x + m.w / 2, m.y - 40, '⚔️ ' + miniName(m), '#ff8a80', 22);
+    miniIntro = 100; if (typeof hitStop !== 'undefined') hitStop = 95; // parichay card ke waqt game ruka rahe
   }
   const spd = diff().spd;
   m.t++; if (m.inv > 0) m.inv--;
@@ -202,18 +306,26 @@ function updateMini() {
   if (m.mode === 'walk') {
     m.vx = dir * 1.3 * spd; m.face = dir;
     if (m.t % 130 === 0 && onG) {
-      if (Math.abs(dx) > 110 && Math.random() < 0.6) { m.mode = 'wind'; m.mt = 0; m.cdir = dir; }
+      const r = Math.random();
+      if (r < 0.45) { m.mode = 'spec'; m.mt = 0; m.cdir = dir; } // apna khaas waar
+      else if (Math.abs(dx) > 110 && r < 0.75) { m.mode = 'wind'; m.mt = 0; m.cdir = dir; }
       else { m.vy = -11; m.vx = dir * 2.6; m.mode = 'jump'; beep(300, 500, 0.15, 'triangle', 0.05); }
     }
-  } else if (m.mode === 'wind') { m.vx = 0; if (++m.mt > 32) { m.mode = 'charge'; m.mt = 0; beep(160, 320, 0.3, 'sawtooth', 0.06); } }
+  } else if (m.mode === 'spec') { m.vx = 0; m.face = dir; miniSpecial(m, tg, dir); }
+  else if (m.mode === 'wind') { m.vx = 0; if (++m.mt > 32) { m.mode = 'charge'; m.mt = 0; beep(160, 320, 0.3, 'sawtooth', 0.06); } }
   else if (m.mode === 'charge') { m.vx = m.cdir * 5.5 * Math.min(1.2, spd); m.face = m.cdir; if (++m.mt > 50) m.mode = 'walk'; if (frame % 3 === 0) puff(m.x + m.w / 2 - m.cdir * 20, m.gy, 2); }
   m.x += m.vx;
   if (m.x < m.x0) { m.x = m.x0; if (m.mode === 'charge') { m.mode = 'walk'; shake = 5; } }
   if (m.x + m.w > m.x1) { m.x = m.x1 - m.w; if (m.mode === 'charge') { m.mode = 'walk'; shake = 5; } }
   if (m.vy !== 0 || m.y + m.h < m.gy) {
     m.vy += 0.6; m.y += m.vy;
-    if (m.y + m.h >= m.gy) { if (m.vy > 4) { shake = 5; puff(m.x + m.w / 2, m.gy, 8); } m.y = m.gy - m.h; m.vy = 0; if (m.mode === 'jump') m.mode = 'walk'; }
+    if (m.y + m.h >= m.gy) {
+      if (m.vy > 4) { shake = 5; puff(m.x + m.w / 2, m.gy, 8);
+        if (m.w8 === 1) for (const s of [-1, 1]) mshots.push({ kind: 'wave', x: m.x + m.w / 2, y: m.gy - 10, vx: s * 4.5, vy: 0, r: 12, life: 70 }); } // Motu: zameen par dhamaka
+      m.y = m.gy - m.h; m.vy = 0; if (m.mode === 'jump') m.mode = 'walk';
+    }
   }
+  if (m.mode === 'charge' && m.w8 === 6 && frame % 6 === 0) mshots.push({ kind: 'fire', x: m.x + m.w / 2, y: m.gy - 8, vx: 0, vy: 0, r: 10, life: 140 }); // Lava: peeche aag chhodta hai
   for (const p of alivePlayers()) {
     if (!overlap(p, m)) continue;
     if (p.star > 0) { hitMini(m); continue; }
@@ -234,7 +346,7 @@ function drawMiniImg(m, im) {
   const sx = m.mode === 'wind' ? 1.08 : m.vy < 0 ? 0.9 : 1, sy = (m.mode === 'wind' ? 0.9 : m.vy < 0 ? 1.1 : 1) - walk;
   const dh = 86, dw = dh * im.width / im.height;
   ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(cx, m.gy, 30 * k, 6 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.save(); ctx.globalAlpha = k; ctx.translate(cx, by);
+  ctx.save(); ctx.globalAlpha = k * (m.ghost === undefined ? 1 : m.ghost); ctx.translate(cx, by);
   if (m.mode === 'charge') ctx.rotate(m.face * 0.12); // daudte waqt aage jhukta hai
   ctx.scale(-m.face * k * sx, k * sy); // tasveer ka munh baayein hai
   const flash = m.inv > 0 && Math.floor(m.inv / 4) % 2 === 0;
@@ -318,6 +430,7 @@ let lastFK = 0;
     }
   }
   updateMini();
+  if (mshots.length) updateMshots();
 }; }
 
 // ---------- 🌿 bel: pakdo, JUMP dabaye rakho = upar, chhodo = neeche phislo ----------
@@ -397,7 +510,7 @@ function drawRoomBits() {
 { const base = drawItems; drawItems = function () {
   base();
   if (!level) return;
-  vines.forEach(drawVine); drawDoor(); drawRoomBits(); diye.forEach(drawDiya); drawMini();
+  vines.forEach(drawVine); drawDoor(); drawRoomBits(); diye.forEach(drawDiya); drawMini(); drawMshots();
 }; }
 // 🛺 auto-rickshaw (chalti platform ki jagah)
 function drawAuto(pl) {
@@ -473,6 +586,7 @@ function starAt(x, y, r) {
     ctx.fillStyle = 'rgba(10,14,30,0.6)'; rr(W / 2 - 130, 82, 260, 30, 10); ctx.fill();
     text('⚔️ ' + miniName(mini) + '  ' + '❤'.repeat(mini.hp) + '♡'.repeat(3 - mini.hp), W / 2, 97, 16, '#ff8a80');
   }
+  drawMiniIntro();
 }; }
 { const base = render; render = function () {
   base();
@@ -600,9 +714,14 @@ function drawDost() {
     const id = ids[sel], own = dostOwned(id);
     ctx.fillStyle = 'rgba(255,248,225,0.92)'; rr(80, 300, W - 160, 130, 16); ctx.fill();
     ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 2; rr(80, 300, W - 160, 130, 16); ctx.stroke();
-    text(charName(id), 110, 326, 20, '#bf360c', 'left');
+    // bolne wale dost ki badi tasveer
+    ctx.save(); ctx.translate(150, 422 + Math.sin(frame * 0.08) * 2); ctx.scale(2.6, 2.6);
+    if (!own) ctx.filter = 'brightness(0) opacity(0.55)';
+    drawHero(0, 0, 1, frame * 0.04, { kind: id, scarf: id === save.char ? scarfCol() : '#2e9d5b' });
+    ctx.restore(); ctx.filter = 'none';
+    text(charName(id), 230, 326, 20, '#bf360c', 'left');
     const s = own ? (DOST[id] || DOST.gubbu)[lang === 'hi' ? 0 : 1] : L2('🔒 Abhi ye dost tumhare saath nahi hai.\nDukaan se kholo - tab ye apni kahani sunayega.', "🔒 This friend hasn't joined you yet.\nUnlock them in the shop to hear their story.");
-    s.split('\n').forEach((ln, k) => text(ln, 110, 362 + k * 30, 17, '#3e2723', 'left'));
+    s.split('\n').forEach((ln, k) => text(ln, 230, 362 + k * 30, 16, '#3e2723', 'left'));
   }
   drawMenuGrid(menuItems(), W / 2 - 449, 452, 170, 34, 12, 8, 5, 15);
 }
