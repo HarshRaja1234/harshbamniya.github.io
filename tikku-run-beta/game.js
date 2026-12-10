@@ -2880,6 +2880,7 @@ function drawParticles() {
 }
 
 function text(str, x, y, size, color = '#fff', align = 'center') {
+  if (lang === 'en' && typeof str === 'string') str = enName(str);
   ctx.font = `bold ${size}px "Trebuchet MS", system-ui, sans-serif`;
   ctx.textAlign = align; ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillText(str, x + 2, y + 3);
@@ -3009,6 +3010,28 @@ setTimeout(() => setLang(lang), 0);
 function setLang(l) {
   lang = l; try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
   const r = document.getElementById('rotate'); if (r) r.textContent = '↻  ' + t('rotate');
+}
+// English chuna ho to Hinglish level/boss naam bhi English mein (har jagah jahan text() likhta hai)
+const NAME_EN = {
+  'Patjhad Van': 'Autumn Woods', 'Mithai Nagar': 'Candy Town', 'Chanda Mama': 'Moonland', 'Toofani Qila': 'Storm Fort',
+  'Bijli ka Garh': 'Thunder Keep', 'Ret ka Samundar': 'Sea of Sand', 'Barf ki Gufa': 'Ice Cave', 'Jungle Mandir': 'Jungle Shrine',
+  'Baadal Mahal': 'Cloud Palace', 'Indradhanush Pul': 'Rainbow Bridge', 'Baadal Raja ka Darbar': "Cloud King's Court",
+  'Moonga Bagh': 'Coral Garden', 'Doobi Naav': 'Sunken Ship', 'Jellyfish Ghati': 'Jellyfish Valley', 'Andheri Khai': 'Dark Trench',
+  'Bhanwar': 'Whirlpool', 'Kaalu ka Adda': "Inky's Lair", 'Neon Galiyan': 'Neon Alleys', 'Chhat se Chhat': 'Rooftop Run',
+  'Switch Ghar': 'Switch House', 'Laser Galiyara': 'Laser Corridor', 'Robo-Raja ka Tower': "Robo King's Tower",
+  'Garam Ret': 'Hot Sands', 'Fuvvaron ki Ghati': 'Geyser Valley', 'Raakh ka Jungle': 'Ash Jungle', 'Pighla Pul': 'Melting Bridge',
+  'Lava ka Jwaar': 'Lava Tide', 'Agni Dragon ki Gufa': "Fire Dragon's Cave", 'Laal Grah': 'Red Planet',
+  'Black Hole ka Kinara': 'Edge of the Black Hole', 'Ufo-Raja ka Jahaz': "UFO King's Ship", 'Ulta Darwaza': 'Upside Door',
+  'Tairte Kamre': 'Floating Rooms', 'Ghadi Ghar': 'Clock House', 'Sheesh Mahal': 'Mirror Palace', 'Ulti Galiyan': 'Upside Alleys',
+  'Jaadugar Ghadi': 'Wizard Clock', 'Chamakti Gufa': 'Shining Cave', 'Tooti Seedhi': 'Broken Stairs', 'Saaye ka Raasta': 'Shadow Path',
+  'Dil ki Dhadkan': 'Heartbeat', 'Sab Milke': 'All Together', 'Andhera Saya': 'The Dark Shadow', '+saans': '+air',
+};
+const _nameKeys = Object.keys(NAME_EN).sort((a, b) => b.length - a.length), _nameCache = new Map();
+function enName(s) {
+  let r = _nameCache.get(s); if (r !== undefined) return r;
+  r = s; for (const k of _nameKeys) if (r.includes(k)) r = r.split(k).join(NAME_EN[k]);
+  if (_nameCache.size > 3000) _nameCache.clear();
+  _nameCache.set(s, r); return r;
 }
 function t(key, ...args) {
   let v = STR[lang][key];
