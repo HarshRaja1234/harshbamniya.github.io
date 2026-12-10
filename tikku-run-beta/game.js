@@ -266,6 +266,50 @@ function playNote(freq, t, dur, type, vol) {
   o.connect(g).connect(musicGain);
   o.start(t); o.stop(t + dur + 0.02);
 }
+// bansuri: sine + halki hawa (2x sur), pichhle sur se phisal ke aana (meend), lambe sur par kampan (vibrato)
+function playFlute(freq, prev, t, dur, vol) {
+  const o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain(), g2 = actx.createGain();
+  const lfo = actx.createOscillator(), lg = actx.createGain();
+  o.type = 'sine'; o2.type = 'sine';
+  const from = prev && Math.abs(prev / freq - 1) < 0.35 ? prev : freq;
+  o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.06);
+  o2.frequency.setValueAtTime(freq * 2, t);
+  lfo.frequency.value = 5.3; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(freq * 0.008, t + Math.min(0.25, dur));
+  lfo.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.035);
+  g.gain.setValueAtTime(vol * 0.85, t + Math.max(0.04, dur * 0.6)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08);
+  g2.gain.value = 0.12;
+  o.connect(g); o2.connect(g2).connect(g); g.connect(musicGain);
+  for (const x of [o, o2, lfo]) { x.start(t); x.stop(t + dur + 0.12); }
+}
+// tanpura: Sa aur Pa ka lamba, dheere aane wala sur
+function playDrone(root, t, dur) {
+  let f = root; while (f > 140) f /= 2; while (f < 70) f *= 2;
+  for (const [mul, v] of [[1, 0.035], [1.5, 0.02], [2, 0.015]]) {
+    const o = actx.createOscillator(), g = actx.createGain(), fl = actx.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.value = f * mul; fl.type = 'lowpass'; fl.frequency.value = 900;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.5); g.gain.setValueAtTime(v, t + dur * 0.8); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.3);
+    o.connect(fl).connect(g).connect(musicGain); o.start(t); o.stop(t + dur + 0.35);
+  }
+}
+// tabla: "ge" (bayan, neeche girta sur) + "na" (dayan, chhota khanakta sur). Boss par zor ka dhol.
+const TABLA = ['D', '', 'n', 'n', 'D', '', 'n', '', 'D', '', 'n', 'n', 'g', 'n', 'D', ''];
+function playTabla(s, t, dhol) {
+  const p = dhol ? (s % 2 === 0 ? (s % 4 === 0 ? 'D' : 'n') : (s % 4 === 3 ? 'n' : '')) : TABLA[s];
+  if (!p) return;
+  if (p === 'D' || p === 'g') { // bayan
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(dhol ? 95 : 130, t); o.frequency.exponentialRampToValueAtTime(dhol ? 50 : 75, t + 0.25);
+    g.gain.setValueAtTime(dhol ? 0.16 : 0.09, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (dhol ? 0.3 : 0.35));
+    o.connect(g).connect(musicGain); o.start(t); o.stop(t + 0.4);
+  }
+  if (p === 'D' || p === 'n') { // dayan
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(dhol ? 330 : 560, t); o.frequency.exponentialRampToValueAtTime(dhol ? 260 : 520, t + 0.08);
+    g.gain.setValueAtTime(dhol ? 0.06 : 0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g).connect(musicGain); o.start(t); o.stop(t + 0.15);
+  }
+}
 function musicTick() {
   if (!actx) return;
   if (!musicGain) { musicGain = actx.createGain(); musicGain.gain.value = 1; musicGain.connect(actx.destination); }
@@ -274,11 +318,17 @@ function musicTick() {
   if (silent) { music.next = actx.currentTime + 0.08; return; }
   const tr = TRACKS[music.track], dt = 60 / tr.bpm / 2;
   if (music.next < actx.currentTime) music.next = actx.currentTime + 0.03;
+  // Desi andaaz: dhun BANSURI par (meend + kampan), peeche TANPURA ka sur, aur TABLA ka theka. Boss par DHOL.
+  const boss = music.track === 'boss';
   while (music.next < actx.currentTime + 0.2) {
     const i = music.step % tr.lead.length, t = music.next;
-    playNote(tr.lead[i], t, dt * 0.9, tr.leadType, tr.leadVol);
-    playNote(tr.bass[i % tr.bass.length], t, dt * 1.6, 'triangle', tr.bassVol);
-    if (i % 2 === 0) playNote(i % 8 === 0 ? 110 : 70, t, 0.06, 'sine', 0.05); // halka beat
+    const n = tr.lead[i]; let prev = 0; for (let k = 1; k < 4 && !prev; k++) prev = tr.lead[(i - k + tr.lead.length) % tr.lead.length];
+    let len = 1; while (len < 4 && !tr.lead[(i + len) % tr.lead.length] && tr.lead[(i + len) % tr.lead.length] !== undefined) len++;
+    if (n) playFlute(n, prev, t, dt * (len - 0.1), boss ? 0.055 : 0.075);
+    const b = tr.bass[i % tr.bass.length];
+    if (b) playNote(b, t, dt * 1.6, 'triangle', tr.bassVol * 0.7);
+    if (music.step % 16 === 0) { const root = tr.bass.find(Boolean) || 131; playDrone(root, t, dt * 16); }
+    playTabla(music.step % 16, t, boss);
     music.step++; music.next += dt;
   }
 }
@@ -1668,10 +1718,10 @@ function playerCore(p) {
   // FIRE: ek baar mein max 2 gole har khiladi ke (paani mein aag nahi chalti)
   if (p.fireCd > 0) p.fireCd--;
   if (p.fire && !wet && hit(...C.fire) && p.fireCd === 0 && fireballs.filter(f => f.owner === p.idx).length < 2) {
-    fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 12, y: p.y + 8, w: 12, h: 12,
-                     vx: 7.5 * p.facing, vy: 2, life: 150, spin: 0, owner: p.idx });
+    fireballs.push({ x: p.facing > 0 ? p.x + p.w : p.x - 12, y: p.y + 9, w: 12, h: 12,
+                     vx: 10 * p.facing, vy: 0, life: 55, spin: 0, owner: p.idx });
     p.fireCd = 16; p.shootT = 10;
-    beep(760, 260, 0.14, 'square', 0.05);
+    beep(1200, 500, 0.1, 'triangle', 0.05); beep(300, 120, 0.08, 'sawtooth', 0.03); // teer chhoota "swoosh"
   }
   // spring pe gire to upar uchhal jaao
   if (p.onGround && footTiles(p).includes('J')) {
@@ -1841,8 +1891,10 @@ function collectFor(p) {
     player = p;
     state = 'clear'; stateTimer = 0; SFX.clear();
     onLevelClear();
-    for (let i = 0; i < 30; i++) particles.push({ x: portal.x + 16, y: portal.y + 32, vx: (Math.random() - 0.5) * 8,
-      vy: (Math.random() - 0.5) * 8, life: 50, color: ['#ffeb3b', '#e040fb', '#40c4ff'][i % 3] });
+    // ghanti bajti hai aur phool barste hain
+    beep(1568, 1568, 0.9, 'sine', 0.06); setTimeout(() => beep(2093, 2093, 0.8, 'sine', 0.045), 140); setTimeout(() => beep(1760, 1760, 1.1, 'sine', 0.05), 300);
+    for (let i = 0; i < 40; i++) particles.push({ x: portal.x + 16 + (Math.random() - 0.5) * 80, y: portal.y - 50 - Math.random() * 40, vx: (Math.random() - 0.5) * 3,
+      vy: -Math.random() * 2, g: 0.06, life: 80, size: 4, color: ['#ff9800', '#ffc107', '#e53935', '#fff59d'][i % 4] });
   }
 }
 
@@ -2537,24 +2589,47 @@ function drawItems() {
   }
 }
 
+// level ka ant: TORAN DWAR - nakkashi wale do khambhe, upar mehraab, gende ke phoolon ki mala aur ghantiyan
 function drawPortal() {
   if (!portal) return;
-  const cx = portal.x + 16, cy = portal.y + 34;
-  const gl = ctx.createRadialGradient(cx, cy, 5, cx, cy, 75);
-  gl.addColorStop(0, `rgba(224,64,251,${0.4 + 0.1 * Math.sin(frame * 0.08)})`); gl.addColorStop(1, 'rgba(224,64,251,0)');
-  ctx.fillStyle = gl; ctx.fillRect(cx - 75, cy - 75, 150, 150);
-  ctx.fillStyle = '#5d4037'; ctx.fillRect(portal.x - 6, portal.y + 60, 44, 4);
-  for (let i = 4; i > 0; i--) {
-    ctx.strokeStyle = ['#ffeb3b', '#e040fb', '#40c4ff', '#ffffff'][i - 1];
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 6 + i * 4 + Math.sin(frame * 0.1 + i) * 1.5, 12 + i * 6, 0, 0, Math.PI * 2);
-    ctx.stroke();
+  const cx = portal.x + 16, bot = portal.y + 64, top = bot - 112, sw = Math.sin(frame * 0.05) * 0.12;
+  // andar ki garam roshni
+  const gl = ctx.createRadialGradient(cx, bot - 40, 6, cx, bot - 40, 70);
+  gl.addColorStop(0, `rgba(255,213,79,${0.35 + 0.1 * Math.sin(frame * 0.08)})`); gl.addColorStop(1, 'rgba(255,183,77,0)');
+  ctx.fillStyle = gl; ctx.fillRect(cx - 70, bot - 110, 140, 110);
+  for (const s of [-1, 1]) { // khambhe
+    const x = cx + s * 40;
+    ctx.fillStyle = '#6d3b22'; ctx.fillRect(x - 7, top + 18, 14, bot - top - 18);
+    ctx.fillStyle = '#8d5230'; ctx.fillRect(x - 5, top + 18, 4, bot - top - 18);
+    ctx.fillStyle = '#c62828'; for (let y = top + 34; y < bot - 10; y += 22) ctx.fillRect(x - 7, y, 14, 4); // laal patti
+    ctx.fillStyle = '#ffb300'; for (let y = top + 34; y < bot - 10; y += 22) ctx.fillRect(x - 7, y + 4, 14, 2);
+    ctx.fillStyle = '#5d4037'; ctx.fillRect(x - 10, bot - 8, 20, 8); ctx.fillRect(x - 10, top + 14, 20, 6); // paaya + kalash ki jagah
+    ctx.fillStyle = '#ffb300'; ctx.beginPath(); ctx.arc(x, top + 10, 6, 0, Math.PI * 2); ctx.fill(); // kalash
+    ctx.fillStyle = '#ff8f00'; ctx.fillRect(x - 1.5, top + 1, 3, 5);
   }
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
-  for (let i = 0; i < 5; i++) {
-    const a = frame * 0.05 + i * 1.256;
-    ctx.fillRect(cx + Math.cos(a) * 18 - 1, cy + Math.sin(a) * 30 - 1, 3, 3);
+  // mehraab
+  ctx.strokeStyle = '#6d3b22'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(cx - 40, top + 20);
+  ctx.quadraticCurveTo(cx, top - 14, cx + 40, top + 20); ctx.stroke();
+  ctx.strokeStyle = '#c62828'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 40, top + 18);
+  ctx.quadraticCurveTo(cx, top - 16, cx + 40, top + 18); ctx.stroke();
+  // gende ki mala (jhoolti)
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12, x = cx - 36 + u * 72, y = top + 22 + Math.sin(u * Math.PI) * (14 + sw * 10);
+    ctx.fillStyle = i % 2 ? '#ff9800' : '#ffc107'; ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
+  }
+  // latki ladiyan aur ghantiyan
+  for (const k of [-1, 0, 1]) {
+    const x0 = cx + k * 22, y0 = top + 26 + (k === 0 ? 14 : 10), a = sw * (k === 0 ? 1.4 : 1);
+    ctx.save(); ctx.translate(x0, y0); ctx.rotate(a);
+    for (let j = 1; j <= 3; j++) { ctx.fillStyle = j % 2 ? '#ffc107' : '#ff9800'; ctx.beginPath(); ctx.arc(0, j * 7, 3.4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#f9a825'; ctx.beginPath(); ctx.moveTo(-6, 34); ctx.quadraticCurveTo(-6, 24, 0, 23); ctx.quadraticCurveTo(6, 24, 6, 34); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff59d'; ctx.fillRect(-4, 27, 2, 5); ctx.fillStyle = '#8d6e00'; ctx.beginPath(); ctx.arc(0, 35, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // udte phool ki pankhudiyan
+  for (let i = 0; i < 4; i++) {
+    const ph = (frame * 0.6 + i * 37) % 90;
+    ctx.fillStyle = `rgba(255,152,0,${1 - ph / 90})`; ctx.fillRect(cx - 30 + i * 18 + Math.sin(ph * 0.1 + i) * 6, top + 30 + ph, 3, 3);
   }
 }
 
@@ -3017,7 +3092,7 @@ const STR = {
     bossName: 'MAGMO',
     bossIntro: 'MAGMO jaag gaya!',
     bossHint: 'Uske sar pe kood ke maaro - 5 baar!',
-    bossDown: 'Magmo haar gaya! Portal khul gaya!',
+    bossDown: 'Magmo haar gaya! Toran dwar khul gaya!',
   },
   en: {
     langBtn: 'Language: ENGLISH  (L)',
@@ -3045,7 +3120,7 @@ const STR = {
     bossName: 'MAGMO',
     bossIntro: 'MAGMO has awoken!',
     bossHint: 'Jump on its head to hit it - 5 times!',
-    bossDown: 'Magmo is defeated! The portal is open!',
+    bossDown: 'Magmo is defeated! The gate is open!',
   },
 };
 const LANG_KEY = 'tikkuRunLang';
@@ -3363,20 +3438,18 @@ function fizzle(f, color = '#ffab40') {
 
 function updateFireballs() {
   for (const f of fireballs) {
+    // AGNI BAAN (aag ka teer): seedha udta hai, tappa nahi khaata, 2 dushman tak cheer ke nikalta hai
     f.life--; f.spin += 0.4;
-    f.vy = Math.min(f.vy + 0.5, 8);
     f.x += f.vx; collideX(f);
     if (f.hitWall) { f.dead = true; fizzle(f); continue; }
-    f.prevBottom = f.y + f.h; f.y += f.vy; collideY(f, false);
-    if (f.onGround) f.vy = -4; // zameen pe tappa khaata hai
     if (inWater(f.x + 6, f.y + 6)) { f.dead = true; fizzle(f, '#e1f5fe'); continue; } // paani mein bujh gaya
-    if (frame % 3 === 0) particles.push({ x: f.x + 6, y: f.y + 6, vx: -f.vx * 0.1, vy: -0.5, life: 12, color: '#ffca28' });
-    if (f.life <= 0 || f.y > ROWS * TILE || f.x < cam.x - 60 || f.x > cam.x + W + 60) { f.dead = true; continue; }
+    if (frame % 2 === 0) particles.push({ x: f.x + 6 - Math.sign(f.vx) * 10, y: f.y + 6 + (Math.random() - 0.5) * 4, vx: -f.vx * 0.08, vy: -0.4, life: 12, color: frame % 4 ? '#ffca28' : '#ff7043' });
+    if (f.life <= 0 || f.x < cam.x - 60 || f.x > cam.x + W + 60) { f.dead = true; fizzle(f); continue; }
     for (const e of enemies) {
-      if (e.active && !e.dead && overlap(f, e)) {
-        killEnemy(e, true); f.dead = true; fizzle(f);
+      if (e.active && !e.dead && overlap(f, e) && !(f.hitList || []).includes(e)) {
+        killEnemy(e, true); (f.hitList = f.hitList || []).push(e); fizzle(f);
         save.stats.fireKills++; if (save.stats.fireKills >= 25) unlock('fire25');
-        break;
+        if (f.hitList.length >= 2) { f.dead = true; break; }
       }
     }
     // boss pe aag ka kam asar: Magmo ko 4 gole = 1 HP, Frosto (barf) ko sirf 2 gole = 1 HP
@@ -3406,10 +3479,16 @@ function drawFlame(cx, cy, r) {
 
 function drawFireballs() {
   for (const f of fireballs) {
-    const cx = f.x + 6, cy = f.y + 6;
-    ctx.fillStyle = 'rgba(255,152,0,0.35)'; ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ff5722'; ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.arc(cx + Math.cos(f.spin) * 1.5, cy + Math.sin(f.spin) * 1.5, 3.2, 0, Math.PI * 2); ctx.fill();
+    // agni baan: lakdi ka teer, peeche pankh, aage jalti nok aur lapat
+    const cx = f.x + 6, cy = f.y + 6, d = Math.sign(f.vx) || 1;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(d * 1.35, 1.35);
+    const fl = Math.sin(frame * 0.6) * 2;
+    ctx.fillStyle = 'rgba(255,112,67,0.45)'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.quadraticCurveTo(0, -9 - fl, -22, 0); ctx.quadraticCurveTo(0, 9 + fl, 14, 0); ctx.fill(); // lapat
+    ctx.fillStyle = '#6d4c41'; ctx.fillRect(-20, -1.5, 28, 3); // dandi
+    ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-26, -5); ctx.lineTo(-17, -1); ctx.lineTo(-26, 5); ctx.closePath(); ctx.fill(); // pankh
+    ctx.fillStyle = '#ff5722'; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(7, -5); ctx.lineTo(9, 0); ctx.lineTo(7, 5); ctx.closePath(); ctx.fill(); // nok
+    ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.ellipse(11, 0, 4 + fl * 0.4, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
 }
 
@@ -3753,7 +3832,7 @@ Object.assign(STR.hi, {
   waterTip: 'Paani mein jump = tairo,  satah pe jump = bahar uchhlo',
   bossHint: n => `Uske sar pe kood ke maaro - ${n} baar!`,
   frostName: 'FROSTO', frostIntro: 'FROSTO aa gaya!', frostHint: n => `Sar pe kood ke maaro - ${n} baar! Fisalte waqt upar kood jao`,
-  frostDown: 'Frosto pighal gaya! Portal khul gaya!',
+  frostDown: 'Frosto pighal gaya! Toran dwar khul gaya!',
   win: 'JEETA', world: 'World',
   st1: 'Hare-bhare jungle mein ek chhota fox rehta tha - TIKKU.\nPoore jungle ki roshni ek Sooraj-Crystal se aati thi.',
   st2: 'Ek raat gussail MAGMO aaya aur crystal chura le gaya!\nUska dost FROSTO barf ke kile mein pehra de raha hai.',
@@ -3823,7 +3902,7 @@ Object.assign(STR.en, {
   waterTip: 'In water: jump = swim,  jump at the surface = leap out',
   bossHint: n => `Jump on its head to hit it - ${n} times!`,
   frostName: 'FROSTO', frostIntro: 'FROSTO is here!', frostHint: n => `Stomp its head ${n} times! Jump over it when it slides`,
-  frostDown: 'Frosto melted! The portal is open!',
+  frostDown: 'Frosto melted! The gate is open!',
   win: 'WON', world: 'World',
   st1: 'In a green jungle lived a little fox - TIKKU.\nThe whole jungle got its light from the Sun Crystal.',
   st2: 'One night, angry MAGMO came and stole the crystal!\nHis friend FROSTO guards the ice fort.',
@@ -4103,13 +4182,12 @@ function updateMap() {
 }
 function drawMap() {
   cam.x = frame * 0.6;
-  drawBackground(THEMES.day, cam.x);
-  overlay(0.2);
+  if (typeof drawYatraBg === 'function') drawYatraBg(0); else { drawBackground(THEMES.day, cam.x); overlay(0.2); }
   const title = gameMode === 'trial' ? t('modeTrial') : gameMode === 'duo' ? t('modeDuo') : t('map');
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(W / 2 - 190, 12, 380, 48, 14); ctx.fill();
   text(title, W / 2, 37, 30, '#ffcc4d');
   const maxU = Math.min(save.unlocked, LEVELS.length - 1);
-  ctx.save(); ctx.setLineDash([12, 10]); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(110,70,30,0.6)';
+  ctx.save(); ctx.setLineDash([1, 13]); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(198,40,40,0.85)'; // yatra ki laal bindiyon wali lakeer
   ctx.beginPath(); LEVELS.forEach((_, i) => { const n = mapNode(i); i ? ctx.lineTo(n.x, n.y) : ctx.moveTo(n.x, n.y); }); ctx.stroke();
   ctx.restore();
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(24, 218, 150, 36, 12); ctx.fill();
@@ -4737,7 +4815,7 @@ Object.assign(STR.hi, {
   duoTouch: '2 Player ke liye keyboard ya 2 controller chahiye', rushLocked: 'Pehle kahani mein Frost Fort tak pahuncho!',
   endlessOver: 'ENDLESS KHATAM', distance: 'Doori', newBest: 'NAYA RECORD!', time: 'Time', newRecord: 'NAYA RECORD!',
   rushWin: 'BOSS RUSH PAAR!', dailyWin: 'CHALLENGE PAAR!', streak: 'Streak (lagatar din)', dailyRetry: 'Dobara koshish karo!',
-  trialTip: 'Jitna jaldi ho sake portal tak pahuncho!', myLevel: 'MERA LEVEL', dailyName: 'AAJ KA CHALLENGE',
+  trialTip: 'Jitna jaldi ho sake toran dwar tak pahuncho!', myLevel: 'MERA LEVEL', dailyName: 'AAJ KA CHALLENGE',
   charDesc: { fox: 'Sab kuch barabar - shuruaat ke liye best', bunny: 'Sabse ooncha koodta hai',
               panda: 'Kaante wale dushmano pe bhi kood sakta hai', owl: 'Jump dabaye rakho to hamesha glide',
               tota: 'Hawa mein 2 baar aur phadphada ke upar udta hai', turtle: 'Har jaan mein ek chot khol pe jhel leta hai' },
@@ -4792,7 +4870,7 @@ Object.assign(STR.en, {
   duoTouch: '2 Player needs a keyboard or 2 controllers', rushLocked: 'Reach Frost Fort in the story first!',
   endlessOver: 'RUN OVER', distance: 'Distance', newBest: 'NEW RECORD!', time: 'Time', newRecord: 'NEW RECORD!',
   rushWin: 'BOSS RUSH CLEARED!', dailyWin: 'CHALLENGE CLEARED!', streak: 'Streak (days in a row)', dailyRetry: 'Try again!',
-  trialTip: 'Reach the portal as fast as you can!', myLevel: 'MY LEVEL', dailyName: 'DAILY CHALLENGE',
+  trialTip: 'Reach the gate as fast as you can!', myLevel: 'MY LEVEL', dailyName: 'DAILY CHALLENGE',
   charDesc: { fox: 'Well balanced - best to start with', bunny: 'Jumps the highest',
               panda: 'Can stomp even spiky enemies', owl: 'Hold jump to glide any time',
               tota: 'Flaps 2 extra times in mid-air', turtle: 'Its shell blocks one hit every life' },
@@ -5939,7 +6017,7 @@ Object.assign(STR.hi, {
   st13: 'Tikku ab sabse bada hero hai!\nTHE END - khelne ke liye dhanyavaad! 🦊',
   bijliName: 'BIJLI BAAZ', bijliIntro: 'BIJLI BAAZ aa gaya!',
   bijliHint: n => `Jab zameen se takraye, sar pe koodo - ${n} baar! Peeli lakeer = bijli girne wali hai`,
-  bijliDown: 'Bijli Baaz gir gaya! Portal khul gaya!',
+  bijliDown: 'Bijli Baaz gir gaya! Toran dwar khul gaya!',
   shellSaved: 'KHOL NE BACHAYA!',
 });
 Object.assign(STR.en, {
@@ -5954,7 +6032,7 @@ Object.assign(STR.en, {
   st13: 'Tikku is the greatest hero now!\nTHE END - thanks for playing! 🦊',
   bijliName: 'THUNDER HAWK', bijliIntro: 'THE THUNDER HAWK IS HERE!',
   bijliHint: n => `Stomp its head when it crashes into the ground - ${n} times! Yellow line = lightning coming`,
-  bijliDown: 'The Thunder Hawk fell! The portal is open!',
+  bijliDown: 'The Thunder Hawk fell! The gate is open!',
   shellSaved: 'SHELL SAVED YOU!',
 });
 

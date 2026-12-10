@@ -593,7 +593,7 @@ let gCloudTodo = null;
 }; }
 { const base = drawFlame; drawFlame = function (cx, cy, r) { if (GFX.on) gfxGlow(cx, cy - r * 0.5, r * 2.6, 'rgba(255,120,30,0.7)', 0.75 + 0.25 * Math.sin(frame * 0.3 + cx)); base(cx, cy, r); }; }
 { const base = drawFireballs; drawFireballs = function () { base(); if (GFX.on) for (const f of fireballs) gfxGlow(f.x + 6, f.y + 6, 26, 'rgba(255,110,20,0.75)'); }; }
-{ const base = drawPortal; drawPortal = function () { base(); if (GFX.on && portal) gfxGlow(portal.x + 16, portal.y + 34, 48, 'rgba(230,120,255,0.6)', 0.6 + 0.2 * Math.sin(frame * 0.08)); }; }
+{ const base = drawPortal; drawPortal = function () { base(); if (GFX.on && portal) gfxGlow(portal.x + 16, portal.y + 24, 52, 'rgba(255,190,90,0.55)', 0.6 + 0.2 * Math.sin(frame * 0.08)); }; }
 
 // 3. dhool: zameen par girne aur daudne par pairon se mitti/barf udti hai
 const gDust = [];

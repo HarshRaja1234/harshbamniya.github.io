@@ -979,7 +979,7 @@ function chalItems() {
     label: () => `${c.kind === 'rush' ? '⏰' : '🔥'} W${c.w}  ${c.name[lang]}   ${P().chal[c.id] ? '✔' : !chalOpen(c) ? '🔒' : '🪙 +1'}`,
     act: () => startChal(c),
     d: () => !chalOpen(c) ? L2(`World ${c.w} tak pahuncho to khulega`, `Opens when you reach World ${c.w}`)
-      : c.kind === 'rush' ? L2(`${c.time} sec mein portal tak! ⏰ ghadi = +10 sec`, `Reach the portal in ${c.time} sec! ⏰ clock = +10 sec`)
+      : c.kind === 'rush' ? L2(`${c.time} sec mein toran dwar tak! ⏰ ghadi = +10 sec`, `Reach the gate in ${c.time} sec! ⏰ clock = +10 sec`)
       : L2('Peeche se aafat aa rahi hai - rukna mana hai!', 'Danger from behind - keep moving!'),
   })), { label: t('back'), act: () => { SFX.tick(); menuSel = 0; goState('modes'); } }];
 }
@@ -1217,12 +1217,12 @@ if ((save.stars[20] || 0) > 0 && save.unlocked < 21) { save.unlocked = 21; persi
 Object.assign(STR.hi, {
   baadalName: 'BAADAL RAJA', baadalIntro: 'BAADAL RAJA aa gaya!',
   baadalHint: n => `Jab Raja zameen par baith ke thak jaaye, sar pe koodo - ${n} baar! Parchhai = ole girne wale hain`,
-  baadalDown: 'Baadal Raja bikhar gaya! Portal khul gaya!',
+  baadalDown: 'Baadal Raja bikhar gaya! Toran dwar khul gaya!',
 });
 Object.assign(STR.en, {
   baadalName: 'CLOUD KING', baadalIntro: 'THE CLOUD KING IS HERE!',
   baadalHint: n => `When the King sinks down tired, stomp his head - ${n} times! Shadow = hail coming`,
-  baadalDown: 'The Cloud King burst! The portal is open!',
+  baadalDown: 'The Cloud King burst! The gate is open!',
 });
 { const base = t; t = function (key, ...args) {
   if (boss && boss.kind === 'baadal' && /^boss[A-Z]/.test(key)) { const k = 'baadal' + key.slice(4); if (STR.en[k] !== undefined) return base(k, ...args); }
@@ -1776,15 +1776,15 @@ function drawSkin(e) {
 // ---------- 6 naye BOSS (Baadal Raja jaisa: upar se hamla, phir neeche baith ke thakta hai - tab sar pe koodo!) ----------
 const GB = {
   octo:   { w: 112, h: 92, name: ['KAALU OCTOPUS', 'INKY THE OCTOPUS'], intro: ['KAALU OCTOPUS jaag gaya!', 'INKY THE OCTOPUS WAKES UP!'],
-            hint: ['Syahi ke gole se bacho. Jab neeche baith ke haanpe, sar pe koodo', 'Dodge the ink blobs. When he sinks down panting, stomp his head'], down: ['Kaalu bhaag gaya! Portal khul gaya!', 'Inky swam away! The portal is open!'] },
+            hint: ['Syahi ke gole se bacho. Jab neeche baith ke haanpe, sar pe koodo', 'Dodge the ink blobs. When he sinks down panting, stomp his head'], down: ['Kaalu bhaag gaya! Toran dwar khul gaya!', 'Inky swam away! The gate is open!'] },
   robo:   { w: 96, h: 104, name: ['ROBO-RAJA', 'ROBO KING'], intro: ['ROBO-RAJA chalu ho gaya!', 'ROBO KING POWERS UP!'],
-            hint: ['Laal lakeer = laser aane wala, kood jao! Neeche aaye to sar pe koodo', 'Red line = laser coming, jump! When he lands, stomp his head'], down: ['Robo-Raja band ho gaya! Portal khul gaya!', 'Robo King shut down! The portal is open!'] },
+            hint: ['Laal lakeer = laser aane wala, kood jao! Neeche aaye to sar pe koodo', 'Red line = laser coming, jump! When he lands, stomp his head'], down: ['Robo-Raja band ho gaya! Toran dwar khul gaya!', 'Robo King shut down! The gate is open!'] },
   dragon: { w: 130, h: 86, name: ['AGNI DRAGON', 'FIRE DRAGON'], intro: ['AGNI DRAGON aa gaya!', 'THE FIRE DRAGON IS HERE!'],
-            hint: ['Aag ke gole se bacho. Zameen par thake to sar pe koodo', 'Dodge the fireballs. When he lands tired, stomp his head'], down: ['Dragon ki aag bujh gayi! Portal khul gaya!', 'The dragon\'s fire is out! The portal is open!'] },
+            hint: ['Aag ke gole se bacho. Zameen par thake to sar pe koodo', 'Dodge the fireballs. When he lands tired, stomp his head'], down: ['Dragon ki aag bujh gayi! Toran dwar khul gaya!', 'The dragon\'s fire is out! The gate is open!'] },
   ufo:    { w: 140, h: 70, name: ['UFO-RAJA', 'UFO KING'], intro: ['UFO-RAJA utar aaya!', 'THE UFO KING LANDS!'],
-            hint: ['Neeli roshni = kheenchne wali kiran, hat jao! Utre to upar koodo', 'Blue light = tractor beam, move! When it lands, stomp on top'], down: ['UFO-Raja ghar bhaag gaya! Portal khul gaya!', 'The UFO King flew home! The portal is open!'] },
+            hint: ['Neeli roshni = kheenchne wali kiran, hat jao! Utre to upar koodo', 'Blue light = tractor beam, move! When it lands, stomp on top'], down: ['UFO-Raja ghar bhaag gaya! Toran dwar khul gaya!', 'The UFO King flew home! The gate is open!'] },
   ghadi:  { w: 104, h: 104, name: ['JAADUGAR GHADI', 'WIZARD CLOCK'], intro: ['JAADUGAR GHADI ne samay roka!', 'THE WIZARD CLOCK STOPS TIME!'],
-            hint: ['Suiyon se bacho, jaadu se sab dheema hoga. Neeche aaye to sar pe koodo', 'Dodge the clock hands, magic slows you. When it lands, stomp it'], down: ['Ghadi ka jaadu toota! Portal khul gaya!', 'The clock\'s magic broke! The portal is open!'] },
+            hint: ['Suiyon se bacho, jaadu se sab dheema hoga. Neeche aaye to sar pe koodo', 'Dodge the clock hands, magic slows you. When it lands, stomp it'], down: ['Ghadi ka jaadu toota! Toran dwar khul gaya!', 'The clock\'s magic broke! The gate is open!'] },
   saya:   { w: 120, h: 110, name: ['ANDHERA SAYA', 'THE DARK SHADOW'], intro: ['ANDHERA SAYA - aakhri ladai!', 'THE DARK SHADOW - FINAL BATTLE!'],
             hint: ['3 roop: syahi, laser, aag. Har baar neeche aaye to sar pe koodo', '3 forms: ink, laser, fire. Each time it lands, stomp its head'], down: ['Andhera Saya mit gaya! Crystal bach gaya!', 'The Dark Shadow is gone! The Crystal is safe!'] },
 };
@@ -2106,14 +2106,13 @@ function drawPageArrows(pg) {
     drawPageArrows(0); return;
   }
   cam.x = frame * 0.6;
-  drawBackground(THEMES[pg === 1 ? 'deepsea' : 'space'], cam.x);
-  overlay(0.25);
+  if (typeof drawYatraBg === 'function') drawYatraBg(pg); else { drawBackground(THEMES[pg === 1 ? 'deepsea' : 'space'], cam.x); overlay(0.25); }
   const title = gameMode === 'trial' ? t('modeTrial') : gameMode === 'duo' ? t('modeDuo') : t('map');
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(W / 2 - 190, 12, 380, 48, 14); ctx.fill();
   text(title, W / 2, 37, 30, '#ffcc4d');
   drawPageArrows(pg);
   const maxU = Math.min(save.unlocked, LEVELS.length - 1), i0 = pg === 1 ? NW : wsIdx(7), i1 = i0 + 18;
-  ctx.save(); ctx.setLineDash([12, 10]); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.save(); ctx.setLineDash([1, 13]); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(198,40,40,0.85)';
   ctx.beginPath(); for (let i = i0; i < i1; i++) { const n = pageNode(i); i === i0 ? ctx.moveTo(n.x, n.y) : ctx.lineTo(n.x, n.y); } ctx.stroke(); ctx.restore();
   for (let r = 0; r < 3; r++) { // world ka naam
     const w = (pg === 1 ? 4 : 7) + r, n = pageNode(i0 + r * 6), open = maxU >= i0 + r * 6;
