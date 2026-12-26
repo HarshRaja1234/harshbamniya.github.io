@@ -588,8 +588,8 @@ function drawSikkeBox(x, y) {
   ctx.strokeStyle = '#ff8f00'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff59d'; ctx.fillRect(x + 18.5, y + 11, 3, 12);
   text(String(P().sikke), x + 38, y + 17, 20, '#ffe082', 'left');
 }
-{ const base = drawChars; drawChars = function () { base(); drawSikkeBox(W - 200, 66); }; }
-{ const base = drawShop; drawShop = function () { base(); drawSikkeBox(W - 200, 66); }; }
+{ const base = drawChars; drawChars = function () { base(); drawSikkeBox(W - 340, 24); }; }
+{ const base = drawShop; drawShop = function () { base(); drawSikkeBox(W - 340, 24); }; }
 
 // ---------- 🪙 HATHIYAR DUKAAN (Armory) ----------
 let convArm = null; // badalne se pehle "pakka?" (3 sec mein dobara dabao)
@@ -704,7 +704,7 @@ function drawArmory() {
   else if (cur === 'drone') { ctx.scale(6, 6); drawDroneShape(); }
   else if (cur.startsWith('veh:')) drawVeh(cur.slice(4), 0, 40, 1, 3.2);
   else if (cur.startsWith('skin:')) { ctx.restore(); ctx.save(); ctx.translate(195, 330); ctx.scale(4, 4);
-    const was = P().skin; P().skin = cur.slice(5); drawHero(0, 0, 1, frame * 0.2, { kind: save.char === 'robot' ? 'fox' : save.char, running: true, scarf: scarfCol() }); P().skin = was; }
+    const was = P().skin; P().skin = cur.slice(5); drawHero(0, 0, 1, frame * 0.2, { kind: save.char, running: true, scarf: scarfCol() }); P().skin = was; }
   ctx.restore();
   const dk = cur && cur.startsWith('upg:') ? 'upg' : cur;
   if (dk && ARM_DESC[dk]) {

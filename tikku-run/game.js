@@ -3010,7 +3010,7 @@ function text(str, x, y, size, color = '#fff', align = 'center') {
 function drawHUD() {
   ctx.fillStyle = 'rgba(10,14,30,0.5)'; rr(8, 5, W - 16, 38, 12); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5; rr(8.5, 5.5, W - 17, 37, 12); ctx.stroke();
-  drawHero(30, 38, 1, 0, { kind: save.char, scarf: scarfCol() });
+  ctx.save(); ctx.translate(28, 41); ctx.scale(0.68, 0.68); drawHero(0, 0, 1, 0, { kind: save.char, scarf: scarfCol() }); ctx.restore(); // poora kirdaar patti ke andar (sar na kate)
   if (gameMode !== 'trial' && gameMode !== 'endless') text('x ' + lives, 50, 24, 20, '#fff', 'left');
   drawGemShape(132, 24, 10);
   text('x ' + String(gemCount).padStart(2, '0'), 147, 24, 20, '#fff', 'left');

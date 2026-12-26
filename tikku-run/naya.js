@@ -83,7 +83,7 @@ const GAON = [
 const gaonHas = id => (P().gaon || []).includes(id);
 const GAON_H = { ghar: 120, kuan: 90, ped: 170, chaupal: 110, diye: 95, mela: 150 }; // tasveer ki oonchai (px)
 const GAON_IMG = {};
-for (const b of GAON) { const im = new Image(); im.onerror = () => { GAON_IMG[b.id] = null; }; im.src = 'gaon/' + b.id + '.png'; GAON_IMG[b.id] = im; }
+// gaon/ ki tasveerein bani nahi hain: imaratein code se banti hain (bekaar 404 na maango). Bane to yahan loadPic lagao
 function gaonBuild(b) {
   if (gaonHas(b.id)) { SFX.tick(); return; }
   if (P().sikke < b.cost) { toast(L2(`🪙 ${b.cost - P().sikke} sikke kam hain`, `Need 🪙 ${b.cost - P().sikke} more`), '#ff8a80'); SFX.bump(); return; }
