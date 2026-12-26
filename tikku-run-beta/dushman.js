@@ -186,3 +186,15 @@ if (GFX.spr) setTimeout(() => {
 
 // keyboard / headset ki key se touch button chhup gaye the? screen chhoote hi wapas (pehle app dobara kholni padti thi)
 window.addEventListener('touchstart', () => { if (!touchMode) setTouchMode(true); }, { passive: true, capture: true });
+
+// Andhera Saya kaala hai aur uska level bhi: andhere ke upar halki baingani chamak aur uski tasveer, taaki dikhe kahan hai
+{ const base = drawLighting; drawLighting = function (th) {
+  base(th);
+  const b = typeof boss !== 'undefined' && boss, d = b && b.kind === 'saya' && !b.gone && bossSprReady(b); if (!d) return;
+  const cx = b.x + b.w / 2 - Math.round(cam.x), by = b.y + b.h, cy = by - 55;
+  ctx.save();
+  if (!b.dead) { ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 105);
+    g.addColorStop(0, 'rgba(150,80,230,0.42)'); g.addColorStop(1, 'rgba(90,30,160,0)'); ctx.fillStyle = g; ctx.fillRect(cx - 105, cy - 105, 210, 210); ctx.globalCompositeOperation = 'source-over'; }
+  ctx.globalAlpha = 0.75; ctx.translate(cx, by); if (b.dead) { const k = Math.min(1, b.dead / 100); ctx.globalAlpha = 0.75 * (1 - k * 0.5); ctx.scale(1 + k * 0.4, 1 - k * 0.85); }
+  bossSpr(b, d); ctx.restore();
+}; }
