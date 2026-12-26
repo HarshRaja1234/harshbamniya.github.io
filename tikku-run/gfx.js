@@ -16,11 +16,26 @@ function loadPic(d, src) {
 }
 window.addEventListener('online', () => { for (const go of [...PIC_WAIT]) go(); });
 const GFX = { anime: !/[?&]anime=0/.test(location.search), on: !/[?&]gfx=0/.test(location.search), lite: false, cost: 0, n: 0, tot: 0, fr: 0 };
+// ek baar bana kar rakhi tasveerein (pahaad, ped, patthar, naam...): phone ka graphics engine dobara chalu ho (app peeche gayi, memory kam)
+// to ye kharab ho jaati hain, aur inhe screen par lagate hi baaki sab mit jaata hai. Ilaaj: sab dobara banao.
+// (inhe willReadFrequently se aam memory mein mat rakhna: naap kar dekha, FPS 60 se 28 ho jaata hai)
+const GFX_REDO = new Set(); // har badi tasveer ko dobara banane wala kaam
+function gfxRedo() { for (const f of GFX_REDO) try { f(); } catch (e) { /* agli baar */ } }
+{ // Android engine ko tab band karta hai jab app peeche ho: wapas aate hi dobara banao (engine ko uthne mein samay lagta hai, isliye 3 baar).
+  let away = 0, tms = [];
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { away = performance.now(); return; }
+    if (performance.now() - away < 2000) return;
+    tms.forEach(clearTimeout); tms = [0, 700, 2500].map(ms => setTimeout(gfxRedo, ms));
+  });
+}
 const _gfxCanvas = () => { const c = document.createElement('canvas'); c.width = c.height = 2; return [c, c.getContext('2d')]; };
 const [gOlC, gOlX] = _gfxCanvas(), [gBgC, gBgX] = _gfxCanvas(), [gSpC, gSpX] = _gfxCanvas(), [gMkC, gMkX] = _gfxCanvas(), [gEdC, gEdX] = _gfxCanvas();
 const GFX_BLUR = 'filter' in gSpX;
 
 // bal / khaal ki banawat: chhote tirchhe resho wala 64x64 tukda (ek baar banta hai)
+let gFurPat = null;
+const gFurMake = () => {
 const gFurC = document.createElement('canvas'); gFurC.width = gFurC.height = 64;
 { const f = gFurC.getContext('2d'); f.fillStyle = '#808080'; f.fillRect(0, 0, 64, 64);
   let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -30,7 +45,8 @@ const gFurC = document.createElement('canvas'); gFurC.width = gFurC.height = 64;
     f.beginPath(); f.moveTo(x, y); f.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); f.stroke();
   }
 }
-const gFurPat = gSpX.createPattern(gFurC, 'repeat');
+gFurPat = gSpX.createPattern(gFurC, 'repeat'); };
+gFurMake(); GFX_REDO.add(gFurMake);
 
 function _gfxSize(c, w, h) { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
 function _gfxRgb(hex, a) {
@@ -357,7 +373,7 @@ if (/[?&]gfxarmory=1/.test(location.search)) setTimeout(() => {
 // ================= ZAMEEN, PATTHAR, CRATE, PLATFORM, PED, PAHAAD =================
 // Sab sasta rakha hai: pehle se bani chhoti tasveerein (sprite) aur world se chipki banawat (pattern), har frame koi blur nahi.
 function _gfxTex(draw) { const c = document.createElement('canvas'); c.width = c.height = 64; const f = c.getContext('2d'); f.fillStyle = '#808080'; f.fillRect(0, 0, 64, 64); let s = 7; draw(f, () => (s = (s * 16807) % 2147483647) / 2147483647); return gSpX.createPattern(c, 'repeat'); }
-const gTex = {
+const _texMake = () => ({
   soil: _gfxTex((f, r) => { // mitti: daane, kankad, chhote gaddhe
     for (let i = 0; i < 900; i++) { f.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.3)'; f.fillRect(r() * 64, r() * 64, 1, 1); }
     for (let i = 0; i < 14; i++) { const x = r() * 64, y = r() * 64, w = 1.5 + r() * 2.5;
@@ -380,8 +396,9 @@ const gTex = {
       f.beginPath(); f.moveTo(0, y); for (let x = 0; x <= 64; x += 8) f.lineTo(x, y + Math.sin(x * 0.1 + i) * 1.2); f.stroke(); }
     for (let i = 0; i < 3; i++) { const x = r() * 64, y = r() * 64; f.strokeStyle = 'rgba(0,0,0,0.35)'; f.beginPath(); f.ellipse(x, y, 3.5, 1.6, 0, 0, 7); f.stroke(); }
   }),
-};
-function _gfxSpr(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+});
+const gTex = _texMake(); GFX_REDO.add(() => Object.assign(gTex, _texMake()));
+function _gfxSpr(w, h, draw) { const c = document.createElement('canvas'), f = () => { c.width = w; c.height = h; draw(c.getContext('2d'), w, h); }; f(); GFX_REDO.add(f); return c; }
 const _lg = (f, x0, y0, x1, y1, stops) => { const g = f.createLinearGradient(x0, y0, x1, y1); for (const [o, c] of stops) g.addColorStop(o, c); return g; };
 const gSpr = {
   // gehrai: jitna neeche utna andhera (4 star, har star upar se neeche tak mulayam)
@@ -645,11 +662,12 @@ const gDust = [];
 }; }
 
 // 5. paani: tal par hilti roshni ki jaali (caustics) aur chamakdaar sataha
-const gCaus = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const f = c.getContext('2d'); let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+const _causMake = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const f = c.getContext('2d'); let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   f.strokeStyle = 'rgba(255,255,255,0.9)'; f.lineWidth = 1.4;
   for (let i = 0; i < 26; i++) { const x = r() * 128, y = r() * 128, rr2 = 8 + r() * 14; f.beginPath();
     for (let a = 0; a <= 6.3; a += 0.5) { const q = rr2 * (0.8 + 0.3 * Math.sin(a * 3 + i)); f.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } f.stroke(); }
-  return gSpX.createPattern(c, 'repeat'); })();
+  return gSpX.createPattern(c, 'repeat'); };
+let gCaus = _causMake(); GFX_REDO.add(() => { gCaus = _causMake(); });
 { const base = drawWater; drawWater = function () {
   base();
   if (!GFX.on || !level.water) return;
@@ -1065,7 +1083,7 @@ const SPR = {
   gubbu: { src: 'chars/gubbu.webp', NX: 11.3, NY: -24.9, m: { idle: 0, run: [1, 2, 3, 4], jump: 5, fall: 6, hurt: 7, shoot: 8, fly: 5 }, notint: 1,
     f: [[0,0,73,138,71.5,63.3],[77,0,87,137,85.2,81.3],[168,0,73,136,71.9,60.6],[245,0,84,138,82.1,82.1],[333,0,72,138,70.8,64.1],[409,0,74,142,72.7,60.2],[487,0,82,125,71.9,51.6],[573,0,78,139,76.2,71.2],[655,0,85,138,83.3,79.8]] },
 };
-for (const k in SPR) { const d = SPR[k]; d.tint = new Map(); loadPic(d, d.src); }
+for (const k in SPR) { const d = SPR[k]; d.tint = new Map(); GFX_REDO.add(() => d.tint.clear()); loadPic(d, d.src); }
 function _sprTint(d, col) { // hara scarf -> doosra rang (aag wali power, P2 ...)
   if (!col || col === '#2e9d5b' || col[0] !== '#' || d.notint) return d.img;
   if (d.tint.has(col)) return d.tint.get(col);
