@@ -337,7 +337,7 @@ function updateMini() {
 }
 // har world ke mini-boss ki tasveer (miniboss/mini1..9.png) - na mile to purana bana-banaya daanav
 const MINI_IMG = [];
-for (let n = 1; n <= 9; n++) { const im = new Image(); im.src = 'miniboss/mini' + n + '.png'; MINI_IMG.push(im); }
+for (let n = 1; n <= 9; n++) MINI_IMG.push(loadPic({}, 'miniboss/mini' + n + '.png'));
 function drawMiniImg(m, im) {
   const k = m.dead ? Math.max(0, 1 - m.dead / 40) : 1;
   const sh = m.mode === 'wind' ? Math.sin(frame * 1.7) * 2.5 : 0;

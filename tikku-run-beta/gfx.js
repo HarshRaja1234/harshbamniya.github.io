@@ -4,6 +4,17 @@
 // Peeche ka aasmaan: suraj ki chamak, roshni ki kirnein, door ki dhundh, aur halka rang-sudhaar (color grade).
 // Game ka khel (physics, level) bilkul nahi badalta - sirf dikhawa.
 // index.html?gfx=0 = purani graphics (tulna ke liye). Dheema phone ho to apne aap halki ho jaati hai.
+// tasveer lao; net atka to khud dobara maango (1.5s, 3s, 6s ... 30s), aur net wapas aate hi turant
+const PIC_WAIT = new Set();
+function loadPic(d, src) {
+  if (d.img) return d.img;
+  const im = d.img = new Image(); let n = 0, tm = 0;
+  const go = () => { clearTimeout(tm); im.src = n ? src + '?r=' + n : src; };
+  im.onload = () => { d.ok = true; d.bad = false; PIC_WAIT.delete(go); };
+  im.onerror = () => { d.bad = true; n++; PIC_WAIT.add(go); tm = setTimeout(go, Math.min(30000, 750 * 2 ** n)); };
+  go(); return im;
+}
+window.addEventListener('online', () => { for (const go of [...PIC_WAIT]) go(); });
 const GFX = { anime: !/[?&]anime=0/.test(location.search), on: !/[?&]gfx=0/.test(location.search), lite: false, cost: 0, n: 0, tot: 0, fr: 0 };
 const _gfxCanvas = () => { const c = document.createElement('canvas'); c.width = c.height = 2; return [c, c.getContext('2d')]; };
 const [gOlC, gOlX] = _gfxCanvas(), [gBgC, gBgX] = _gfxCanvas(), [gSpC, gSpX] = _gfxCanvas(), [gMkC, gMkX] = _gfxCanvas(), [gEdC, gEdX] = _gfxCanvas();
@@ -115,8 +126,8 @@ function gfxLit(fn, x0, y0, w, h, d = 1.6) {
 // ---- kirdaar (Tikku, Bunty, Bholu, Chiku, Mithu, Kachhua, Robot, Gubbu...) ----
 { const base = drawHero; drawHero = function (cx, by, facing, anim, opts = {}) {
   const k = Math.max(1, Math.abs(opts.sx || 1), Math.abs(opts.sy || 1));
-  const sp = GFX.on && GFX.spr && SPR[opts.kind || 'fox'];
-  if (sp && sp.ok && !(opts.kind === 'turtle' && opts.shell === false)) return heroSpr(cx, by, facing, anim, opts, sp); // asli tasveer wala kirdaar
+  const sp = GFX.spr && SPR[opts.kind || 'fox']; // GFX.on dheeme phone par band hota hai: tasveer phir bhi nayi hi rahe
+  if (sp && sp.ok) return heroSpr(cx, by, facing, anim, opts, sp); // asli tasveer wala kirdaar
   const hd = GFX.on && GFX.hd && HD[opts.kind || 'fox'];
   const pose = GFX.on && !hd ? gfxPose(opts, anim) : null;
   gfxLit(() => hd ? heroHD(cx, by, facing, anim, opts) : pose ? gfxPosedHero(base, cx, by, facing, anim, opts, pose) : base(cx, by, facing, anim, opts), cx - 34 * k, by - 50 * k, 68 * k, 56 * k, 1.4);
@@ -192,7 +203,7 @@ function gfxAnimeEye(cx, by, facing, anim, opts, ps) {
 // ---- boss ----
 { const base = drawBoss; drawBoss = function () {
   const b = boss;
-  if (!b || b.gone) return base();
+  if (!b || b.gone || (GFX.lite && typeof bossSprReady === 'function' && bossSprReady(b))) return base(); // dheema phone: tasveer par alag roshni nahi
   gfxLit(base, b.x - 90, b.y - 110, b.w + 180, b.h + 170, 2.4);
 }; }
 
@@ -1054,7 +1065,7 @@ const SPR = {
   gubbu: { src: 'chars/gubbu.webp', NX: 11.3, NY: -24.9, m: { idle: 0, run: [1, 2, 3, 4], jump: 5, fall: 6, hurt: 7, shoot: 8, fly: 5 }, notint: 1,
     f: [[0,0,73,138,71.5,63.3],[77,0,87,137,85.2,81.3],[168,0,73,136,71.9,60.6],[245,0,84,138,82.1,82.1],[333,0,72,138,70.8,64.1],[409,0,74,142,72.7,60.2],[487,0,82,125,71.9,51.6],[573,0,78,139,76.2,71.2],[655,0,85,138,83.3,79.8]] },
 };
-for (const k in SPR) { const d = SPR[k]; d.tint = new Map(); d.img = new Image(); d.img.onload = () => { d.ok = true; }; d.img.src = d.src; }
+for (const k in SPR) { const d = SPR[k]; d.tint = new Map(); loadPic(d, d.src); }
 function _sprTint(d, col) { // hara scarf -> doosra rang (aag wali power, P2 ...)
   if (!col || col === '#2e9d5b' || col[0] !== '#' || d.notint) return d.img;
   if (d.tint.has(col)) return d.tint.get(col);

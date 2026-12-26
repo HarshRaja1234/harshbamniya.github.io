@@ -22,10 +22,10 @@ const ENM_W = { day: 'meadow', sunset: 'meadow', ulta: 'meadow', night: 'night',
   autumn: 'autumn', candy: 'candy', moon: 'space', space: 'space' };
 const ENM_ROLE = ['walk', 'spiky', 'fly', 'shoot', 'swarm'];
 function enmWorld() {
-  if (typeof GFX === 'undefined' || !GFX.on || !GFX.spr || !level) return null;
+  if (typeof GFX === 'undefined' || !GFX.spr || !level) return null;
   const w = ENM_W[level.themeName], d = w && ENM[w];
   if (!d) return null;
-  if (!d.img) { d.img = new Image(); d.img.onload = () => { d.ok = true; }; d.img.src = 'enemies/' + w + '.webp'; }
+  loadPic(d, 'enemies/' + w + '.webp');
   return d.ok ? d : null;
 }
 function _enmNear(e, dx, dy) {
@@ -33,6 +33,7 @@ function _enmNear(e, dx, dy) {
   return false;
 }
 function enemySpr(e, d) {
+  if (e.type === 'fish' && d !== ENM.ocean) { loadPic(ENM.ocean, 'enemies/ocean.webp'); return ENM.ocean.ok && enemySpr(e, ENM.ocean); } // samundar ke bahar bhi machhli nayi hi (Level 58)
   const role = { slime: 'walk', hedge: 'spiky', bat: 'fly', cactus: 'shoot', swarm: 'swarm',
                  fish: d === ENM.ocean ? 'fly' : null }[e.type];
   const fr = role && d.m[role]; if (!fr) return false;
@@ -92,9 +93,9 @@ const BSPR = {
 const BOSS_ATTACK = new Set(['slide', 'dive', 'aim', 'rain', 'wind']);
 const BOSS_DEAD = { magmo: [0.4, 0.85], frosto: [0.4, 0.85], bijli: [0.4, 0.85], baadal: [0.6, 0.5] }; // haar ka pichkana (wapas seedha karne ke liye)
 function bossSprReady(b) {
-  if (typeof GFX === 'undefined' || !GFX.on || !GFX.spr || !b) return null;
+  if (typeof GFX === 'undefined' || !GFX.spr || !b) return null;
   const d = BSPR[b.kind]; if (!d) return null;
-  if (!d.img) { d.img = new Image(); d.img.onload = () => { d.ok = true; }; d.img.src = 'bosses/' + b.kind + '.webp'; }
+  loadPic(d, 'bosses/' + b.kind + '.webp');
   return d.ok ? d : null;
 }
 function bossSpr(b, d) {
@@ -140,3 +141,48 @@ for (const name of ['drawMagmoBody', 'drawFrostoBody', 'drawBijliBody', 'drawBaa
     ctx.fillStyle = '#fff'; ctx.fillRect(x - 1.5, y - 5, 3, 6); ctx.fillRect(x - 1.5, y + 3, 3, 2.5);
   }
 }; }
+
+// ---- tasveerein pehle se lao, taaki purana chehra kabhi na dikhe ----
+// title par: pehle kirdaar, phir dushman, phir boss (ek-ek karke). Level shuru hone se pehle us level ki tasveerein aa jaayen (8 second tak ruko).
+function levelPics() {
+  const L = [SPR[save.char] || SPR.fox], w = level && ENM_W[level.themeName];
+  if (w && ENM[w]) { loadPic(ENM[w], 'enemies/' + w + '.webp'); L.push(ENM[w]); }
+  if (level && enemies.some(e => e.type === 'fish')) { loadPic(ENM.ocean, 'enemies/ocean.webp'); L.push(ENM.ocean); }
+  if (boss && BSPR[boss.kind]) { loadPic(BSPR[boss.kind], 'bosses/' + boss.kind + '.webp'); L.push(BSPR[boss.kind]); }
+  return L;
+}
+let picHold = 0;
+{ const base = update; update = function () {
+  if (state === 'ready' && GFX.spr && !isAutotest) {
+    if (picHold < 480 && levelPics().some(d => !d.ok && !d.bad)) { picHold++; stateTimer = 0; }
+  } else picHold = 0;
+  base();
+}; }
+{ const base = render; render = function () {
+  base();
+  if (state === 'ready' && picHold > 30 && stateTimer < 3) text(L2('Tasveerein aa rahi hain...', 'Loading pictures...'), W / 2, H - 30, 16, '#ffe082');
+}; }
+if (GFX.spr) setTimeout(() => {
+  const q = [...Object.keys(ENM).map(w => [ENM[w], 'enemies/' + w + '.webp']), ...Object.keys(BSPR).map(k => [BSPR[k], 'bosses/' + k + '.webp'])];
+  const next = () => { const x = q.shift(); if (!x) return; const im = loadPic(x[0], x[1]); if (x[0].ok || x[0].bad) return next();
+    im.addEventListener('load', next, { once: true }); im.addEventListener('error', next, { once: true }); };
+  next();
+}, 1500);
+
+// ---- chhote nishaan (leaderboard, topper) mein bhi asli chehra ----
+{ const base = drawCharIcon; drawCharIcon = function (id, x, y) {
+  const d = GFX.spr && SPR[SPR[id] ? id : 'fox']; if (!d || !d.ok) return base(id, x, y);
+  const [fx, fy, fw] = d.f[0], s = Math.min(fw, 84), k = 24 / s;
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill(); ctx.clip();
+  ctx.drawImage(d.img, fx + fw - s, fy, s, s, x - 12, y - 12, s * k, s * k); ctx.restore();
+}; }
+
+// haara hua boss hawa mein latka na rahe, zameen mein dhanse bhi nahi: seedha zameen par gire
+{ const base = updateBoss; updateBoss = function () {
+  const b = boss, y0 = b && b.y, dead = b && b.dead && !b.gone; base();
+  if (dead && b.dead && !b.gone && bossSprReady(b)) { const g = 15 * TILE - b.h; b.y = y0 < g ? Math.min(g, y0 + 6) : g; }
+}; }
+
+// keyboard / headset ki key se touch button chhup gaye the? screen chhoote hi wapas (pehle app dobara kholni padti thi)
+window.addEventListener('touchstart', () => { if (!touchMode) setTouchMode(true); }, { passive: true, capture: true });
