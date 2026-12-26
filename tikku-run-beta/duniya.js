@@ -636,8 +636,8 @@ function kaamClaim(q) {
 
 // ---------- 💬 doston ki kahani ----------
 const DOST = {
-  fox: ['Main TIKKU hoon! Gaon ki sabse tez lomdi.\nAndhere ne hamara Crystal chura liya - use wapas laana mera vaada hai.',
-        "I'm TIKKU! The fastest fox in the village.\nThe Darkness stole our Crystal - I promised to bring it back."],
+  fox: ['Main TIKKU hoon! Gaon ki sabse tez lomdi.\nMagmo ne hamara Crystal chura liya - use wapas laana mera vaada hai.',
+        "I'm TIKKU! The fastest fox in the village.\nMagmo stole our Crystal - I promised to bring it back."],
   bunny: ['Main BUNTY! Tikku ka bachpan ka padosi.\nGajar ke khet mein kood-kood ke itni oonchi chhalang seekhi!',
           "I'm BUNTY! Tikku's neighbour since we were small.\nI learned my high jumps hopping through the carrot fields!"],
   panda: ['Main BHOLU! Baans ke jungle se aaya hoon.\nThoda dheema hoon, par chot sehne mein sabse mazboot.',
