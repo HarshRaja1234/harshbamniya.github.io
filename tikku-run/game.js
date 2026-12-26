@@ -3050,7 +3050,7 @@ function drawHUD() {
   else if (!musicOn) text(t('musicOff'), W - 70, 72, 14, '#ffcc80');
   if (boss && bossStarted && !boss.gone) {
     const bw = 320, bx = W / 2 - bw / 2, by = 58, frost = boss.kind === 'frosto' || boss.kind === 'bijli';
-    text(t(bossKey('Name')), W / 2, by, 16, boss.kind === 'bijli' ? '#fff59d' : frost ? '#b3e5fc' : '#ffab91');
+    text(t(bossKey('Name')), W / 2, by, 16, boss.kind === 'bijli' ? '#fff59d' : frost ? '#0d47a1' : '#ffab91'); // Frosto: aasmaan halka hai, isliye naam gehra
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; rr(bx - 3, by + 11, bw + 6, 16, 8); ctx.fill();
     const fw = bw * Math.max(0, boss.hp) / boss.maxHp;
     if (fw > 0) {
@@ -3682,10 +3682,10 @@ function renderScene() {
     else if (checkpoint && checkpoint.level === levelIndex) text(t('fromCp'), W / 2, 365, 20, '#a5d6a7');
   } else if (state === 'playing' && boss && !paused) {
     if (bossIntro > 0) {
-      text(t(bossKey('Intro')), W / 2, 200, 44, boss.kind === 'frosto' ? '#81d4fa' : boss.kind === 'bijli' ? '#ffd600' : '#ff7043');
-      text(t(bossKey('Hint'), boss.maxHp), W / 2, 250, 22, '#ffe0b2');
+      text(t(bossKey('Intro')), W / 2, 200, 44, boss.kind === 'frosto' ? '#0d47a1' : boss.kind === 'bijli' ? '#ffd600' : '#ff7043');
+      text(t(bossKey('Hint'), boss.maxHp), W / 2, 250, 22, boss.kind === 'frosto' ? '#0b2545' : '#ffe0b2');
     } else if (boss.dead && boss.dead < 280) {
-      text(t(bossKey('Down')), W / 2, 200, 30, '#ffeb3b');
+      text(t(bossKey('Down')), W / 2, 200, 30, boss.kind === 'frosto' ? '#0d47a1' : '#ffeb3b');
     }
   } else if (state === 'clear') {
     drawClear();
