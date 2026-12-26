@@ -23,10 +23,17 @@ const GFX_REDO = new Set(); // har badi tasveer ko dobara banane wala kaam
 function gfxRedo() { for (const f of GFX_REDO) try { f(); } catch (e) { /* agli baar */ } }
 { // Android engine ko tab band karta hai jab app peeche ho: wapas aate hi dobara banao (engine ko uthne mein samay lagta hai, isliye 3 baar).
   let away = 0, tms = [];
+  const redo = () => { tms.forEach(clearTimeout); tms = [0, 700, 2500].map(ms => setTimeout(gfxRedo, ms)); };
+  // game khula ho tab engine gire: 2D canvas khabar nahi deta, 1px ka WebGL canvas deta hai
+  try {
+    const w = document.createElement('canvas'); w.width = w.height = 1;
+    w.addEventListener('webglcontextlost', e => { e.preventDefault(); redo(); }); w.addEventListener('webglcontextrestored', redo);
+    window._gfxGuard = w.getContext('webgl', { antialias: false, depth: false });
+  } catch (e) { /* WebGL nahi: wapas aane wala tareeka hi */ }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { away = performance.now(); return; }
     if (performance.now() - away < 2000) return;
-    tms.forEach(clearTimeout); tms = [0, 700, 2500].map(ms => setTimeout(gfxRedo, ms));
+    redo();
   });
 }
 const _gfxCanvas = () => { const c = document.createElement('canvas'); c.width = c.height = 2; return [c, c.getContext('2d')]; };
