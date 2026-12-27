@@ -480,6 +480,18 @@
     .big-num { font-size: 3rem; font-weight: 700; letter-spacing: -.04em; line-height: 1; }
     .big-num + .l { color: var(--muted); font-size: .85rem; margin-top: .25rem; }
 
+    /* Mistri Saab app */
+    .msaab { display: grid; grid-template-columns: 1fr 1.35fr; gap: 1.8rem; align-items: center; margin-top: 1rem; }
+    @media (max-width: 860px) { .msaab { grid-template-columns: 1fr; } }
+    .ms-pics { border-radius: 14px; overflow: hidden; border: 1px solid var(--glass-border); background: #fff; }
+    .ms-pics img { display: block; width: 100%; height: auto; }
+    .ms-pics .ms-logo { width: 76%; margin: 0 auto; padding: 1rem 0; }
+    .msaab h3 { font-size: 1.6rem; letter-spacing: -.02em; margin-top: .3rem; }
+    .msaab .desc { color: var(--soft); margin: .6rem 0 1.1rem; }
+    .msaab .chips { margin-bottom: 1.3rem; }
+    .ms-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
+    .ms-note { color: var(--muted); font-size: .84rem; line-height: 1.55; margin-top: .9rem; }
+
     /* Research projects */
     .sub-head { margin: 2.6rem 0 1rem; }
     .rprojects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
@@ -1125,6 +1137,36 @@
               <div class="big-num grad">70+</div>
               <div class="l">integrated tools</div>
             </div>
+          </div>
+        </div>
+
+        <div class="card neon msaab reveal" id="mistri-saab">
+          <div class="ms-pics">
+            <img class="ms-logo" src="assets/mistri-saab-logo.webp" width="640" height="405" loading="lazy" alt="Mistri Saab logo: a house standing on its floor plan">
+            <img src="assets/mistri-saab-3d.webp" width="1000" height="416" loading="lazy" alt="Two 3D views made by the app: a two-storey house from the road, and its living room">
+          </div>
+          <div>
+            <div class="cert-type" style="--c: var(--amber)">MY APP · WEB &amp; ANDROID</div>
+            <h3>Mistri Saab</h3>
+            <p class="desc">A house planner for Indian plots. Enter the plot size and rooms, and get floor plans, a 3D house you can walk through and an estimated cost. Works in Hinglish, Hindi and English.</p>
+            <div class="chips">
+              <span class="chip" style="--c: var(--cyan)">Floor plans</span>
+              <span class="chip" style="--c: var(--violet)">3D walkthrough</span>
+              <span class="chip" style="--c: var(--green)">Cost estimate</span>
+              <span class="chip" style="--c: var(--amber)">Working drawings</span>
+              <span class="chip" style="--c: var(--rose)">Plan PDF to 3D</span>
+            </div>
+            <div class="ms-actions">
+              <a class="btn primary" href="https://harshraja1234.github.io/harshbamniya.github.io/ghar-planner/" target="_blank" rel="noopener">
+                Open web app
+                <svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg>
+              </a>
+              <a class="btn" href="https://harshraja1234.github.io/harshbamniya.github.io/ghar-planner/mistri-saab.apk" download="Mistri Saab.apk">
+                <svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
+                Download Android APK
+              </a>
+            </div>
+            <p class="ms-note">Android 7 or newer, under 1 MB. It is not on the Play Store yet, so your phone will ask you to allow the install. Plans are preliminary: get them checked and signed by an engineer before building.</p>
           </div>
         </div>
 
@@ -2141,7 +2183,8 @@
       { k: ['research', 'focus', 'work on', 'phd', 'study', 'thesis'], a: 'His research uses AI and computer vision (YOLO) to make roads smarter and safer — rider safety, traffic monitoring and connected-vehicle systems — backed by an infrastructure-systems background.', go: ['research', 'Research focus'] },
       { k: ['paper', 'publication', 'published', 'conference', 'journal', 'helmet'], a: 'Paper (2025): <b>“Enhancing Road Safety Through AI-Powered Helmet Detection and Connected Vehicle Systems”</b>, Proceedings of the 30th International Conference on IT Applications and Management.', go: ['publications', 'See publication'] },
       { k: ['chotu', 'you', 'assistant', 'voice', 'gemini'], a: "That's me! I'm a real-time Hinglish voice assistant Harsh built for Windows — 70+ tools, Google Gemini Live API, a PyQt6 holographic UI and a custom “Hey Chotu” wake-word model.", go: ['project', 'See CHOTU'] },
-      { k: ['project', 'projects', 'built', 'build', 'made', 'portfolio'], a: 'Projects: <b>CHOTU</b> (AI voice assistant), a <b>Vision-Based Speed Enforcement System</b> (YOLOv11 + VBOX GPS validation) and a <b>Vehicle Classification &amp; Counting</b> tool.', go: ['project', 'See projects'] },
+      { k: ['project', 'projects', 'built', 'build', 'made', 'portfolio'], a: 'Projects: <b>CHOTU</b> (AI voice assistant), <b>Mistri Saab</b> (house planner app), a <b>Vision-Based Speed Enforcement System</b> (YOLOv11 + VBOX GPS validation) and a <b>Vehicle Classification &amp; Counting</b> tool.', go: ['project', 'See projects'] },
+      { k: ['mistri', 'mistri saab', 'house', 'floor plan', 'naksha', 'ghar', 'apk', 'android app'], a: '<b>Mistri Saab</b> is Harsh\'s house planner app: enter a plot size and get floor plans, a 3D house and an estimated cost. <a href="https://harshraja1234.github.io/harshbamniya.github.io/ghar-planner/" target="_blank" rel="noopener">Open the web app</a> or <a href="https://harshraja1234.github.io/harshbamniya.github.io/ghar-planner/mistri-saab.apk" download="Mistri Saab.apk">download the Android APK</a>.', go: ['mistri-saab', 'See Mistri Saab'] },
       { k: ['speed', 'enforcement', 'vbox', 'overspeed'], a: 'The Speed Enforcement System estimates vehicle speed from video using YOLOv11 and multi-line speed traps, validated against VBOX GPS ground truth. A paper is in progress.', go: ['project', 'See project'] },
       { k: ['count', 'counting', 'classification', 'lane'], a: 'The Vehicle Classification &amp; Counting tool counts vehicles lane-wise from side-view video, with ROI lane detection and automatic Excel reports.', go: ['project', 'See project'] },
       { k: ['education', 'degree', 'college', 'university', 'mtech', 'm.tech', 'btech', 'b.e', 'school', 'qualification', 'iit'], a: 'PhD (ongoing) — CTRANS, IIT Roorkee · M.Tech, Infrastructure Systems — IIT Roorkee · B.E. Civil Engineering (2021) — IET, DAVV Indore · plus a PGDCA diploma and an Assistant Surveyor certificate.', go: ['journey', 'See journey'] },
@@ -2164,6 +2207,7 @@
       { k: ['top', 'home', 'start'], id: 'top', say: 'Going to the top.' },
       { k: ['research'], id: 'research', say: 'Here is the research focus.' },
       { k: ['publication', 'paper'], id: 'publications', say: 'Here is the publication.' },
+      { k: ['mistri', 'house'], id: 'mistri-saab', say: 'Showing Mistri Saab.' },
       { k: ['project'], id: 'project', say: 'Showing projects.' },
       { k: ['journey', 'education', 'experience', 'timeline'], id: 'journey', say: 'Here is the journey.' },
       { k: ['skill'], id: 'skills', say: 'Showing skills.' },
