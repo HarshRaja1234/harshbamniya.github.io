@@ -492,10 +492,8 @@
     .ms-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
     .ms-note { color: var(--muted); font-size: .84rem; line-height: 1.55; margin-top: .9rem; }
 
-    /* Research projects */
+    /* Live camera cards */
     .sub-head { margin: 2.6rem 0 1rem; }
-    .rprojects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    @media (max-width: 960px) { .rprojects { grid-template-columns: 1fr; } }
     .rp { display: flex; flex-direction: column; gap: .6rem; }
     .rp:hover { transform: translateY(-4px); }
     .rp-top { display: flex; align-items: center; justify-content: space-between; }
@@ -504,9 +502,6 @@
     .rp h3 { font-size: 1.08rem; line-height: 1.35; margin-top: .3rem; }
     .rp p { color: var(--muted); font-size: .9rem; flex: 1; }
     .rp .chip { font-size: .78rem; }
-    .rp-viz { position: relative; border-radius: 14px; overflow: hidden; background: #05080f; border: 1px solid var(--glass-border); box-shadow: inset 0 0 30px rgba(0,0,0,.6); margin: .3rem 0 .2rem; }
-    .rp-viz canvas { display: block; width: 100%; height: 230px; }
-    @media (max-width: 520px) { .rp-viz canvas { height: 220px; } }
 
     /* Journey */
     .filters { display: inline-flex; gap: .25rem; padding: .3rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
@@ -1168,34 +1163,6 @@
             </div>
             <p class="ms-note">Android 7 or newer, under 1 MB. It is not on the Play Store yet, so your phone will ask you to allow the install. Plans are preliminary: get them checked and signed by an engineer before building.</p>
           </div>
-        </div>
-
-        <div class="sub-head reveal"><span class="sec-label">Research projects</span></div>
-        <div class="rprojects">
-          <article class="card rp reveal" style="--c: var(--rose)">
-            <div class="rp-top">
-              <div class="icon-box"><svg class="i" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0z"/></svg></div>
-              <span class="rp-status">IN PROGRESS · PAPER</span>
-            </div>
-            <div class="rp-viz"><canvas id="trap-cv" role="img" aria-label="Animation: a vehicle crosses five trap lines A to E placed 5 metres apart; the crossing times give a speed for every pair of lines and the median speed, and vehicles over 60 km/h are flagged as overspeed."></canvas></div>
-            <h3>Vision-Based Speed Enforcement System</h3>
-            <p>Camera-based vehicle speed estimation using YOLOv11 detection and multi-line speed traps, validated against VBOX GPS ground truth and prepared for live field deployment.</p>
-            <div class="chips">
-              <span class="chip">YOLOv11</span><span class="chip">OpenCV</span><span class="chip">VBOX GPS</span><span class="chip">Python</span>
-            </div>
-          </article>
-          <article class="card rp reveal" style="--c: var(--cyan)">
-            <div class="rp-top">
-              <div class="icon-box"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/><rect x="7" y="9.5" width="5" height="5" rx="1"/></svg></div>
-              <span class="rp-status">TOOL</span>
-            </div>
-            <div class="rp-viz"><canvas id="count-cv" role="img" aria-label="Animation: cars, bikes, buses and trucks drive both ways along a road seen from the side; each vehicle is classified and counted as it crosses the count line, with totals per type and per direction."></canvas></div>
-            <h3>Vehicle Classification &amp; Counting</h3>
-            <p>Lane-wise vehicle classification and counting from side-view traffic video, with ROI-based lane detection, saved per-video lane presets and automatic Excel reports.</p>
-            <div class="chips">
-              <span class="chip">YOLO</span><span class="chip">ROI lanes</span><span class="chip">Excel reports</span>
-            </div>
-          </article>
         </div>
 
         <!-- ===== LIVE DEMO: real London traffic cameras (updated every 30 min by .github/workflows/site.yml) ===== -->
@@ -2183,10 +2150,8 @@
       { k: ['research', 'focus', 'work on', 'phd', 'study', 'thesis'], a: 'His research uses AI and computer vision (YOLO) to make roads smarter and safer — rider safety, traffic monitoring and connected-vehicle systems — backed by an infrastructure-systems background.', go: ['research', 'Research focus'] },
       { k: ['paper', 'publication', 'published', 'conference', 'journal', 'helmet'], a: 'Paper (2025): <b>“Enhancing Road Safety Through AI-Powered Helmet Detection and Connected Vehicle Systems”</b>, Proceedings of the 30th International Conference on IT Applications and Management.', go: ['publications', 'See publication'] },
       { k: ['chotu', 'you', 'assistant', 'voice', 'gemini'], a: "That's me! I'm a real-time Hinglish voice assistant Harsh built for Windows — 70+ tools, Google Gemini Live API, a PyQt6 holographic UI and a custom “Hey Chotu” wake-word model.", go: ['project', 'See CHOTU'] },
-      { k: ['project', 'projects', 'built', 'build', 'made', 'portfolio'], a: 'Projects: <b>CHOTU</b> (AI voice assistant), <b>Mistri Saab</b> (house planner app), a <b>Vision-Based Speed Enforcement System</b> (YOLOv11 + VBOX GPS validation) and a <b>Vehicle Classification &amp; Counting</b> tool.', go: ['project', 'See projects'] },
+      { k: ['project', 'projects', 'built', 'build', 'made', 'portfolio'], a: 'Projects: <b>CHOTU</b> (AI voice assistant) and <b>Mistri Saab</b> (house planner app).', go: ['project', 'See projects'] },
       { k: ['mistri', 'mistri saab', 'house', 'floor plan', 'naksha', 'ghar', 'apk', 'android app'], a: '<b>Mistri Saab</b> is Harsh\'s house planner app: enter a plot size and get floor plans, a 3D house and an estimated cost. <a href="https://harshraja1234.github.io/harshbamniya.github.io/ghar-planner/" target="_blank" rel="noopener">Open the web app</a> or <a href="https://harshraja1234.github.io/harshbamniya.github.io/ghar-planner/mistri-saab.apk" download="Mistri Saab.apk">download the Android APK</a>.', go: ['mistri-saab', 'See Mistri Saab'] },
-      { k: ['speed', 'enforcement', 'vbox', 'overspeed'], a: 'The Speed Enforcement System estimates vehicle speed from video using YOLOv11 and multi-line speed traps, validated against VBOX GPS ground truth. A paper is in progress.', go: ['project', 'See project'] },
-      { k: ['count', 'counting', 'classification', 'lane'], a: 'The Vehicle Classification &amp; Counting tool counts vehicles lane-wise from side-view video, with ROI lane detection and automatic Excel reports.', go: ['project', 'See project'] },
       { k: ['education', 'degree', 'college', 'university', 'mtech', 'm.tech', 'btech', 'b.e', 'school', 'qualification', 'iit'], a: 'PhD (ongoing) — CTRANS, IIT Roorkee · M.Tech, Infrastructure Systems — IIT Roorkee · B.E. Civil Engineering (2021) — IET, DAVV Indore · plus a PGDCA diploma and an Assistant Surveyor certificate.', go: ['journey', 'See journey'] },
       { k: ['pgdca', 'diploma', 'certificate', 'certification', 'surveyor', 'survey', 'computer applications'], a: '<b>PGDCA</b> (2023–24, First Division) — Makhanlal Chaturvedi National University of Journalism and Communication, Bhopal. <b>Assistant Surveyor</b> certificate (Jan 2020, NSQF Level 2) — Skill India / NSDC, Construction Skill Development Council of India.', go: ['journey', 'See certificates'] },
       { k: ['experience', 'internship', 'intern', 'job', 'pwd', 'res', 'site', 'worked'], a: 'Site experience: Assistant Supervisor (Intern) at PWD, Neemuch (Mar–Sep 2021) and at Rural Engineering Services, Jhabua (Dec 2020–Mar 2021).', go: ['journey', 'See experience'] },
@@ -2329,275 +2294,6 @@
     };
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !timer) apply(); }).observe(svg);
     apply();
-  })();
-
-  /* ---------- Shared helpers for project demos ---------- */
-  const demoCanvas = (cv, onResize) => {
-    const ctx = cv.getContext('2d'); const st = { W: 0, H: 0, ctx };
-    const resize = () => {
-      const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
-      st.W = r.width; st.H = r.height; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); onResize && onResize();
-    };
-    ('ResizeObserver' in window) ? new ResizeObserver(resize).observe(cv) : addEventListener('resize', resize);
-    st.resize = resize; return st;
-  };
-  const runWhenVisible = (cv, frame) => {
-    let on = false, last = performance.now();
-    const loop = now => { const dt = Math.max(0, Math.min((now - last) / 1000, 0.05)); last = now; if (on) frame(dt); requestAnimationFrame(loop); };
-    new IntersectionObserver(([e]) => { on = e.isIntersecting; last = performance.now(); }).observe(cv);
-    requestAnimationFrame(loop);
-  };
-  const rrect = (ctx, x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
-  const MONO = '"JetBrains Mono", ui-monospace, monospace';
-
-  /* ---------- Speed trap demo (lines A–E, 5 m apart) ---------- */
-  (() => {
-    const cv = document.getElementById('trap-cv'); if (!cv) return;
-    const SPACING = 5, LIMIT = 60, SLOW = 0.4, NAMES = ['A', 'B', 'C', 'D', 'E'];
-    const TYPES = [
-      { name: 'car', len: 4.4, wid: 1.8, color: '#38bdf8', body: ['#64748b', '#7f1d1d', '#1e3a8a', '#94a3b8'] },
-      { name: 'motorbike', len: 2.3, wid: 1.0, color: '#fbbf24', body: ['#64748b'] },
-      { name: 'bus', len: 10.5, wid: 2.5, color: '#34d399', body: ['#b45309', '#1d4ed8'] }
-    ];
-    let g = {}, veh = null, result = null, flash = [0, 0, 0, 0, 0], tReal = 0, ready = false;
-    const st = demoCanvas(cv, () => {
-      const { W, H } = st;
-      g.roadT = H * 0.2; g.roadB = H * 0.52; g.x0 = W * 0.2; g.gap = (W * 0.6) / 4; g.ppm = g.gap / SPACING;
-      g.lines = NAMES.map((_, i) => g.x0 + i * g.gap);
-      if (REDUCE && ready) draw();
-    });
-    st.resize();
-    const spawn = () => {
-      const t = TYPES[Math.random() < 0.6 ? 0 : Math.random() < 0.6 ? 1 : 2];
-      const over = Math.random() < 0.45;
-      const kmh = over ? 62 + Math.random() * 22 : 34 + Math.random() * 24;
-      veh = { t, kmh, body: t.body[Math.floor(Math.random() * t.body.length)], conf: (0.88 + Math.random() * 0.1).toFixed(2), x: -6, times: [], done: false };
-      tReal = 0;
-    };
-    const pairSpeeds = times => {
-      const out = [];
-      for (let i = 0; i < times.length; i++) for (let j = i + 1; j < times.length; j++) out.push((SPACING * (j - i)) / (times[j] - times[i]) * 3.6);
-      return out;
-    };
-    const median = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
-    const update = dt => {
-      if (!veh) spawn();
-      const ms = veh.kmh / 3.6;
-      tReal += dt * SLOW;
-      veh.x += ms * g.ppm * SLOW * dt;
-      g.lines.forEach((lx, i) => {
-        if (veh.times.length === i && veh.x >= lx) {
-          veh.times.push(tReal - (veh.x - lx) / (ms * g.ppm) + (Math.random() - 0.5) * 0.006); // small measurement noise
-          flash[i] = 1;
-        }
-      });
-      if (veh.times.length === 5 && !veh.done) {
-        veh.done = true;
-        const pairs = pairSpeeds(veh.times);
-        result = { med: median(pairs), n: pairs.length, segs: veh.times.slice(1).map((t, i) => SPACING / (t - veh.times[i]) * 3.6), type: veh.t.name };
-      }
-      flash = flash.map(f => Math.max(0, f - dt * 2));
-      if (veh.x - veh.t.len * g.ppm > st.W + 30) spawn();
-    };
-    const draw = () => {
-      const { ctx, W, H } = st;
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#05080f'; ctx.fillRect(0, 0, W, H);
-      // verge + road
-      ctx.fillStyle = '#0b1220'; ctx.fillRect(0, g.roadT - 10, W, g.roadB - g.roadT + 20);
-      ctx.fillStyle = '#1a2231'; ctx.fillRect(0, g.roadT, W, g.roadB - g.roadT);
-      ctx.strokeStyle = 'rgba(226,232,240,.6)'; ctx.lineWidth = 2;
-      [g.roadT, g.roadB].forEach(y => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
-      // HUD
-      ctx.font = `500 9px ${MONO}`; ctx.fillStyle = '#9fb3c8'; ctx.textBaseline = 'alphabetic';
-      const narrow = W < 460;
-      ctx.fillText(narrow ? 'TRAPS A–E · 5 m' : 'SPEED TRAP · LINES A–E · 5 m APART', 10, 16);
-      ctx.textAlign = 'right'; ctx.fillText(narrow ? `LIMIT ${LIMIT} km/h` : `SLOW-MO ×${SLOW} · LIMIT ${LIMIT} km/h`, W - 10, 16); ctx.textAlign = 'left';
-      // trap lines
-      g.lines.forEach((lx, i) => {
-        const f = flash[i];
-        ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5 + f * 1.5;
-        ctx.strokeStyle = f > 0 ? `rgba(251,191,36,${0.5 + f * 0.5})` : 'rgba(56,189,248,.75)';
-        ctx.beginPath(); ctx.moveTo(lx, g.roadT - 6); ctx.lineTo(lx, g.roadB + 6); ctx.stroke(); ctx.setLineDash([]);
-        ctx.font = `600 10px ${MONO}`; ctx.textAlign = 'center';
-        ctx.fillStyle = f > 0 ? '#fbbf24' : '#38bdf8'; ctx.fillText(NAMES[i], lx, g.roadT - 9);
-        if (i < 4) { ctx.font = `400 8px ${MONO}`; ctx.fillStyle = '#5d6b80'; ctx.fillText('5 m', lx + g.gap / 2, g.roadB + 14); }
-        ctx.textAlign = 'left';
-      });
-      // vehicle (top-down, driving right)
-      if (veh) {
-        const L = veh.t.len * g.ppm, Wd = veh.t.wid * g.ppm, cy = (g.roadT + g.roadB) / 2, x = veh.x - L, y = cy - Wd / 2;
-        if (veh.t.name === 'motorbike') {
-          ctx.fillStyle = '#1f2937'; rrect(ctx, x, cy - Wd * 0.25, L, Wd * 0.5, 3); ctx.fill();
-          ctx.fillStyle = veh.body; rrect(ctx, x + L * 0.25, y, L * 0.45, Wd, 4); ctx.fill();
-          ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(x + L * 0.47, cy, Wd * 0.32, 0, Math.PI * 2); ctx.fill();
-        } else {
-          ctx.fillStyle = veh.body; rrect(ctx, x, y, L, Wd, Wd * 0.25); ctx.fill();
-          ctx.fillStyle = 'rgba(2,6,23,.85)';
-          if (veh.t.name === 'bus') { for (let k = 0; k < 6; k++) { rrect(ctx, x + L * 0.08 + k * L * 0.14, y + Wd * 0.18, L * 0.1, Wd * 0.64, 2); ctx.fill(); } }
-          else { rrect(ctx, x + L * 0.58, y + Wd * 0.12, L * 0.18, Wd * 0.76, 3); ctx.fill(); rrect(ctx, x + L * 0.14, y + Wd * 0.16, L * 0.14, Wd * 0.68, 3); ctx.fill(); }
-          ctx.fillStyle = '#fef9c3'; ctx.fillRect(x + L - 2, y + 2, 2, 3); ctx.fillRect(x + L - 2, y + Wd - 5, 2, 3);
-        }
-        const over = veh.times.length >= 2 && result === null ? null : null;
-        const live = veh.times.length >= 2 ? median(pairSpeeds(veh.times)) : null;
-        const col = live !== null && live > LIMIT ? '#fb7185' : veh.t.color;
-        const pad = 4, bx = x - pad, by = y - pad, bw = L + pad * 2, bh = Wd + pad * 2;
-        ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.strokeRect(bx, by, bw, bh);
-        ctx.font = `600 8.5px ${MONO}`;
-        const lab = `${veh.t.name} ${veh.conf}` + (live !== null ? ` · ${live.toFixed(1)} km/h` : '');
-        const tw = ctx.measureText(lab).width + 8;
-        ctx.fillStyle = col; ctx.fillRect(bx, by - 13, tw, 13); ctx.fillStyle = '#04111d'; ctx.fillText(lab, bx + 4, by - 3.5);
-      }
-      // readout
-      const top = g.roadB + 26;
-      ctx.font = `500 9px ${MONO}`; ctx.fillStyle = '#9fb3c8';
-      const times = veh ? veh.times : [];
-      for (let i = 0; i < 4; i++) {
-        const cx = 10 + i * ((W - 20) / 4);
-        const have = times.length > i + 1;
-        ctx.fillStyle = '#5d6b80'; ctx.fillText(`${NAMES[i]}→${NAMES[i + 1]}`, cx, top);
-        ctx.fillStyle = have ? '#e2e8f0' : '#334155';
-        ctx.font = `600 11px ${MONO}`;
-        ctx.fillText(have ? `${(SPACING / (times[i + 1] - times[i]) * 3.6).toFixed(1)}` : '--.-', cx, top + 15);
-        if (have) { ctx.font = `400 8px ${MONO}`; ctx.fillStyle = '#5d6b80'; ctx.fillText(`${((times[i + 1] - times[i]) * 1000).toFixed(0)} ms`, cx, top + 27); }
-        ctx.font = `500 9px ${MONO}`;
-      }
-      // median + verdict
-      const r = result, y2 = H - 18;
-      if (r) {
-        const bad = r.med > LIMIT;
-        ctx.font = `500 9px ${MONO}`; ctx.fillStyle = '#9fb3c8';
-        ctx.fillText(W < 460 ? `LAST ${r.type.toUpperCase()} · MEDIAN OF ${r.n} PAIRS` : `LAST VEHICLE (${r.type}) · MEDIAN OF ${r.n} LINE PAIRS`, 10, y2 - 2);
-        ctx.font = `700 15px ${MONO}`; ctx.fillStyle = '#ffffff';
-        ctx.fillText(`${r.med.toFixed(1)} km/h`, 10, y2 + 14);
-        const tag = bad ? 'OVERSPEED · FLAGGED' : 'WITHIN LIMIT';
-        ctx.font = `700 9px ${MONO}`; const tw = ctx.measureText(tag).width + 14;
-        ctx.fillStyle = bad ? '#fb7185' : '#34d399'; rrect(ctx, W - tw - 10, y2 - 2, tw, 17, 4); ctx.fill();
-        ctx.fillStyle = '#04111d'; ctx.fillText(tag, W - tw - 3, y2 + 10);
-      } else {
-        ctx.font = `500 9px ${MONO}`; ctx.fillStyle = '#5d6b80'; ctx.fillText('waiting for first vehicle…', 10, y2 + 6);
-      }
-    };
-    if (REDUCE) {
-      spawn(); veh.kmh = 72; const ms = veh.kmh / 3.6;
-      veh.times = g.lines.map(lx => (lx + 2) / (ms * g.ppm)); veh.x = g.lines[4] + 60;
-      const pairs = pairSpeeds(veh.times); result = { med: median(pairs), n: pairs.length, type: veh.t.name };
-      ready = true; draw(); return;
-    }
-    runWhenVisible(cv, dt => { update(dt); draw(); });
-  })();
-
-  /* ---------- Vehicle classification & counting demo ---------- */
-  (() => {
-    const cv = document.getElementById('count-cv'); if (!cv) return;
-    const CLS = [
-      { name: 'car', color: '#38bdf8', len: 46, h: 17, p: .5 },
-      { name: 'bike', color: '#fbbf24', len: 24, h: 20, p: .28 },
-      { name: 'bus', color: '#34d399', len: 86, h: 28, p: .1 },
-      { name: 'truck', color: '#cbd5e1', len: 70, h: 26, p: .12 }
-    ];
-    const counts = { car: 0, bike: 0, bus: 0, truck: 0 }, dir = [0, 0], pop = { car: 0, bike: 0, bus: 0, truck: 0 };
-    let vs = [], g = {}, spawnT = [0.2, 0.9], ready = false;
-    const st = demoCanvas(cv, () => {
-      const { W, H } = st; g.s = Math.min(1, W / 480);
-      g.roadT = H * 0.16; g.roadB = H * 0.66; g.mid = (g.roadT + g.roadB) / 2;
-      g.laneY = [g.roadT + (g.mid - g.roadT) * 0.72, g.mid + (g.roadB - g.mid) * 0.78]; // baseline (wheels) per lane
-      g.cx = W * 0.5;
-      if (REDUCE && ready) draw();
-    });
-    st.resize();
-    const pick = () => { let r = Math.random(), a = 0; for (const c of CLS) { a += c.p; if (r <= a) return c; } return CLS[0]; };
-    const spawn = lane => {
-      const c = pick(), d = lane === 0 ? -1 : 1, L = c.len * g.s;
-      const x = d === 1 ? -L - 10 : st.W + 10;
-      if (vs.some(v => v.lane === lane && Math.abs(v.x - x) < v.c.len * g.s + L + 30)) return;
-      vs.push({ c, lane, d, x, v: (55 + Math.random() * 45) * g.s, conf: (0.86 + Math.random() * 0.12).toFixed(2), counted: false,
-                body: c.name === 'car' ? ['#64748b', '#7f1d1d', '#1e3a8a', '#94a3b8', '#0f766e'][Math.floor(Math.random() * 5)] : c.name === 'bus' ? '#b45309' : c.name === 'truck' ? '#365314' : '#334155' });
-    };
-    const update = dt => {
-      [0, 1].forEach(l => { spawnT[l] -= dt; if (spawnT[l] <= 0) { spawn(l); spawnT[l] = 0.9 + Math.random() * 1.6; } });
-      vs.forEach(v => {
-        const ahead = vs.filter(o => o !== v && o.lane === v.lane && (o.x - v.x) * v.d > 0).sort((a, b) => Math.abs(a.x - v.x) - Math.abs(b.x - v.x))[0];
-        if (ahead && Math.abs(ahead.x - v.x) < (ahead.c.len + v.c.len) * g.s * 0.6 + 26) v.v = Math.min(v.v, ahead.v);
-        v.x += v.v * v.d * dt;
-        const front = v.d === 1 ? v.x + v.c.len * g.s : v.x;
-        if (!v.counted && ((v.d === 1 && front >= g.cx) || (v.d === -1 && front <= g.cx))) {
-          v.counted = true; counts[v.c.name]++; dir[v.lane]++; pop[v.c.name] = 1; v.hit = 1;
-        }
-        if (v.hit) v.hit = Math.max(0, v.hit - dt * 2.5);
-      });
-      Object.keys(pop).forEach(k => pop[k] = Math.max(0, pop[k] - dt * 2));
-      vs = vs.filter(v => v.x > -200 && v.x < st.W + 200);
-    };
-    const drawVeh = (ctx, v) => {
-      const s = g.s, L = v.c.len * s, h = v.c.h * s, base = g.laneY[v.lane], x = v.x, top = base - h, flip = v.d === -1;
-      const wheel = (wx, r) => { ctx.fillStyle = '#0b0f17'; ctx.beginPath(); ctx.arc(wx, base - r * 0.2, r, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(wx, base - r * 0.2, r * 0.45, 0, Math.PI * 2); ctx.fill(); };
-      const fx = p => flip ? x + L - p * L : x + p * L; // position along vehicle, 0 = rear, 1 = front
-      ctx.save();
-      if (v.c.name === 'car') {
-        ctx.fillStyle = v.body; rrect(ctx, x, top + h * 0.38, L, h * 0.5, 4 * s); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(fx(0.2), top + h * 0.4); ctx.lineTo(fx(0.32), top); ctx.lineTo(fx(0.7), top); ctx.lineTo(fx(0.84), top + h * 0.4); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(2,6,23,.8)'; ctx.beginPath(); ctx.moveTo(fx(0.27), top + h * 0.38); ctx.lineTo(fx(0.35), top + h * 0.1); ctx.lineTo(fx(0.67), top + h * 0.1); ctx.lineTo(fx(0.78), top + h * 0.38); ctx.closePath(); ctx.fill();
-        wheel(fx(0.22), 5 * s); wheel(fx(0.8), 5 * s);
-      } else if (v.c.name === 'bike') {
-        wheel(fx(0.12), 5 * s); wheel(fx(0.88), 5 * s);
-        ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.5 * s; ctx.beginPath(); ctx.moveTo(fx(0.12), base - 3 * s); ctx.lineTo(fx(0.5), base - h * 0.45); ctx.lineTo(fx(0.88), base - 3 * s); ctx.stroke();
-        ctx.fillStyle = v.body; rrect(ctx, Math.min(fx(0.35), fx(0.6)), top + h * 0.2, L * 0.25, h * 0.4, 3 * s); ctx.fill();
-        ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(fx(0.5), top + h * 0.12, 3.6 * s, 0, Math.PI * 2); ctx.fill();
-      } else if (v.c.name === 'bus') {
-        ctx.fillStyle = v.body; rrect(ctx, x, top, L, h * 0.9, 5 * s); ctx.fill();
-        ctx.fillStyle = 'rgba(2,6,23,.8)'; for (let k = 0; k < 6; k++) { rrect(ctx, x + L * (0.06 + k * 0.15), top + h * 0.14, L * 0.11, h * 0.32, 2); ctx.fill(); }
-        wheel(fx(0.15), 6 * s); wheel(fx(0.82), 6 * s);
-      } else {
-        ctx.fillStyle = v.body; rrect(ctx, Math.min(fx(0), fx(0.68)), top, L * 0.68, h * 0.85, 3 * s); ctx.fill();
-        ctx.fillStyle = '#78350f'; rrect(ctx, Math.min(fx(0.72), fx(1)), top + h * 0.25, L * 0.28, h * 0.6, 4 * s); ctx.fill();
-        ctx.fillStyle = 'rgba(2,6,23,.8)'; rrect(ctx, Math.min(fx(0.82), fx(0.97)), top + h * 0.32, L * 0.15, h * 0.22, 2); ctx.fill();
-        wheel(fx(0.14), 6 * s); wheel(fx(0.42), 6 * s); wheel(fx(0.84), 6 * s);
-      }
-      // headlight
-      ctx.fillStyle = '#fef9c3'; ctx.fillRect(flip ? x - 1 : x + L - 1, base - h * 0.45, 2, 3);
-      // bounding box + label
-      const pad = 3, bx = x - pad, by = top - pad, bw = L + pad * 2, bh = h + pad * 2;
-      ctx.strokeStyle = v.c.color; ctx.lineWidth = 1.4 + (v.hit || 0) * 2; ctx.strokeRect(bx, by, bw, bh);
-      ctx.font = `600 ${Math.max(7, 8 * s)}px ${MONO}`;
-      const lab = `${v.c.name} ${v.conf}`, tw = ctx.measureText(lab).width + 6;
-      ctx.fillStyle = v.c.color; ctx.fillRect(bx, by - 11, tw, 11); ctx.fillStyle = '#04111d'; ctx.fillText(lab, bx + 3, by - 3);
-      ctx.restore();
-    };
-    const draw = () => {
-      const { ctx, W, H } = st;
-      ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#05080f'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#1a2231'; ctx.fillRect(0, g.roadT, W, g.roadB - g.roadT);
-      ctx.strokeStyle = 'rgba(226,232,240,.55)'; ctx.lineWidth = 2;
-      [g.roadT, g.roadB].forEach(y => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
-      ctx.setLineDash([14, 12]); ctx.strokeStyle = 'rgba(251,191,36,.7)'; ctx.beginPath(); ctx.moveTo(0, g.mid); ctx.lineTo(W, g.mid); ctx.stroke(); ctx.setLineDash([]);
-      // count line
-      ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(251,113,133,.85)'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(g.cx, g.roadT - 4); ctx.lineTo(g.cx, g.roadB + 4); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = `500 9px ${MONO}`; ctx.fillStyle = '#9fb3c8'; ctx.fillText(W < 460 ? 'LANE-WISE COUNT' : 'SIDE-VIEW CAM · LANE-WISE COUNT', 10, 14);
-      ctx.textAlign = 'center'; ctx.fillStyle = '#fb7185'; ctx.fillText('COUNT LINE', g.cx, g.roadB + 15); ctx.textAlign = 'left';
-      ctx.fillStyle = '#5d6b80'; ctx.fillText('←', 10, g.roadT + 14); ctx.textAlign = 'right'; ctx.fillText('→', W - 10, g.roadB - 6); ctx.textAlign = 'left';
-      vs.slice().sort((a, b) => a.lane - b.lane).forEach(v => drawVeh(ctx, v));
-      // counters
-      const y = H - 34, cw = (W - 20) / 4;
-      CLS.forEach((c, i) => {
-        const x = 10 + i * cw, p = pop[c.name];
-        ctx.fillStyle = p > 0 ? `rgba(255,255,255,${0.06 + p * 0.1})` : 'rgba(255,255,255,.04)';
-        rrect(ctx, x, y - 4, cw - 8, 34, 6); ctx.fill();
-        ctx.fillStyle = c.color; ctx.fillRect(x, y - 4, 2.5, 34);
-        ctx.font = `500 8px ${MONO}`; ctx.fillStyle = '#9fb3c8'; ctx.fillText(c.name.toUpperCase(), x + 9, y + 8);
-        ctx.font = `700 ${13 + p * 3}px ${MONO}`; ctx.fillStyle = '#ffffff'; ctx.fillText(String(counts[c.name]).padStart(3, '0'), x + 9, y + 24);
-      });
-      ctx.font = `500 9px ${MONO}`; ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'right';
-      ctx.fillText(`← ${dir[0]}   → ${dir[1]}   TOTAL ${dir[0] + dir[1]}`, W - 10, 14); ctx.textAlign = 'left';
-    };
-    if (REDUCE) {
-      Object.assign(counts, { car: 14, bike: 9, bus: 2, truck: 3 }); dir[0] = 13; dir[1] = 15;
-      [[0, 0, 0.2], [1, 1, 0.3], [2, 1, 0.6], [3, 0, 0.75]].forEach(([ci, lane, fx]) => vs.push({ c: CLS[ci], lane, d: lane ? 1 : -1, x: st.W * fx, v: 0, conf: '0.93', counted: true, body: '#64748b' }));
-      ready = true; draw(); return;
-    }
-    runWhenVisible(cv, dt => { update(dt); draw(); });
   })();
 
   /* ---------- Tikku Run: play in a modal ---------- */
