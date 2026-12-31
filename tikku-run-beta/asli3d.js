@@ -108,13 +108,18 @@ A.world = th => { // peeche ki poori duniya. true = 3D ban gaya
 };
 
 // ---------------- kirdaar ----------------
-const live = new Map(); let seen = 0;
+const live = new Map(); A.kd = {}; let seen = 0;
 const hue = (m, t) => { if (!t || !(t[0] || t[1] !== 1 || t[2] !== 1)) return m; const c = m.clone(); c.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
  { vec3 k=vec3(.57735); float a=${(t[0] * rad).toFixed(4)}; vec3 q=diffuseColor.rgb; q=q*cos(a)+cross(k,q)*sin(a)+k*dot(k,q)*(1.-cos(a)); float l=dot(q,vec3(.3,.59,.11)); diffuseColor.rgb=clamp(mix(vec3(l),q,${(t[1] || 1).toFixed(3)})*${(t[2] || 1).toFixed(3)},0.,1.); }`); }; c.customProgramCacheKey = () => 'h' + t.join(); return c; };
 function actor(key, r) {
   let a = live.get(key); if (a && a.n === r.n) return a; const m = model(r.n); if (!m) return null; if (a) sC.remove(a.g);
   const s = SK.clone(m.scene), g = new THREE.Group(); g.add(s); if (r.tint) s.traverse(o => { if (o.isMesh) o.material = hue(o.material, r.tint); });
-  a = { n: r.n, g, s, m, mix: new THREE.AnimationMixer(s), act: {}, now: '', yaw: r.dir > 0 ? 62 : -62, sc: r.h / m.h }; sC.add(g); live.set(key, a); return a;
+  let U = null; if (/^du_/.test(r.n)) { U = { t: { value: 0 }, k: { value: 0 } }; const kind = { legs: 1, flap: 2, sway: 3, hop: 4, float: 5 }[r.clip] || A.kd[r.n] || 1; A.kd[r.n] = kind; s.traverse(o => { if (!o.isMesh) return; const c = o.material.clone(); c.onBeforeCompile = q => { q.uniforms.uT = U.t; q.uniforms.uK = U.k; q.vertexShader = 'uniform float uT; uniform float uK;\n' + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    float hh = clamp(transformed.y, 0., 1.);
+    ${kind === 1 ? 'float lg = 1. - smoothstep(.10, .34, hh); transformed.z += sin(uT * 11. + sign(transformed.x) * 1.57 + transformed.z * 3.) * .11 * lg; transformed.y += max(0., cos(uT * 11. + sign(transformed.x) * 1.57 + transformed.z * 3.)) * .05 * lg; transformed.x += sin(uT * 5.5) * .035 * hh;' : ''}
+    ${kind === 2 ? 'float wx = max(0., abs(transformed.x) - .17) * smoothstep(.32, .5, hh); float wa = sin(uT * 26.) * 1.15; transformed.y += wx * wa; transformed.z -= wx * abs(wa) * .25;' : ''}
+    ${kind === 3 ? 'transformed.x += sin(uT * 2.4 + hh * 1.5) * .06 * hh * hh; transformed.z += uK * .28 * hh * hh;' : ''}`); }; c.customProgramCacheKey = () => 'du' + kind; o.material = c; }); }
+  a = { n: r.n, U, kind: A.kd[r.n], ph: Math.random() * 9, g, s, m, mix: new THREE.AnimationMixer(s), act: {}, now: '', yaw: r.dir > 0 ? 62 : -62, sc: r.h / m.h }; sC.add(g); live.set(key, a); return a;
 }
 function play(a, name, r) { const c = a.m.clips[name] ? name : a.m.clips.idle ? 'idle' : Object.keys(a.m.clips)[0]; if (!c) return; let q = a.act[c]; if (!q) q = a.act[c] = a.mix.clipAction(a.m.clips[c]);
   if (a.now !== c) { const o = a.act[a.now]; q.reset(); q.enabled = true; q.setEffectiveWeight(1); q.play(); if (o) o.crossFadeTo(q, r.fade || .13, false); a.now = c; }
@@ -123,8 +128,11 @@ function play(a, name, r) { const c = a.m.clips[name] ? name : a.m.clips.idle ? 
 A.put = r => { if (!A.use || !model(r.n)) return false; A.req.push(r); return true; };
 A.flush = () => {
   if (!A.use) return; seen++; let any = false;
-  for (const r of A.req) { const a = actor(r.key, r); if (!a) continue; any = true; a.seen = seen; play(a, r.clip, r); a.mix.update(dt); const want = r.yaw != null ? r.yaw : r.dir > 0 ? 62 : -62; a.yaw += (want - a.yaw) * Math.min(1, dt * 13); const k = r.h / a.m.h;
-    a.s.position.y = -a.m.y0 - (r.mid ? a.m.h / 2 : 0); a.g.scale.set(k * (r.sx || 1), k * (r.sy || 1), k); a.g.position.set(r.x, -r.y, r.z || 0); a.g.rotation.set(r.tilt || 0, a.yaw * rad, r.rot || 0, 'ZYX'); a.g.visible = r.op !== 0; }
+  for (const r of A.req) { const a = actor(r.key, r); if (!a) continue; any = true; a.seen = seen; let bx = 1, by2 = 1, up = 0, lean = 0;
+    if (a.U) { const dead = r.clip === 'dead'; if (!dead) a.U.t.value += dt * (r.speed || 1); const t = a.U.t.value + a.ph; a.U.k.value += ((r.clip === 'atk' ? 1 : 0) - a.U.k.value) * Math.min(1, dt * 14);
+      if (!dead) { if (a.kind === 4) { const q = Math.abs(Math.sin(t * 5)); up = q * r.h * .28; by2 = .86 + q * .2; bx = 1.1 - q * .13; } else if (a.kind === 5 || a.kind === 2) { up = Math.sin(t * 3.2) * r.h * .07; lean = Math.sin(t * 2.1) * .12; } else if (a.kind === 1) { up = Math.abs(Math.sin(t * 11)) * r.h * .035; lean = Math.sin(t * 5.5) * .05; } else { by2 = 1 + Math.sin(t * 2.6) * .035; bx = 1 - Math.sin(t * 2.6) * .025; } if (r.clip === 'atk') { bx *= 1.12; by2 *= .92; } } }
+    else { play(a, r.clip, r); a.mix.update(dt); } const want = r.yaw != null ? r.yaw : r.dir > 0 ? 62 : -62; a.yaw += (want - a.yaw) * Math.min(1, dt * 13); const k = r.h / a.m.h;
+    a.s.position.y = -a.m.y0 - (r.mid ? a.m.h / 2 : 0); a.g.scale.set(k * (r.sx || 1) * bx, k * (r.sy || 1) * by2, k * bx); a.g.position.set(r.x, -r.y + up, r.z || 0); a.g.rotation.set(r.tilt || 0, a.yaw * rad, (r.rot || 0) + lean, 'ZYX'); a.g.visible = r.op !== 0; }
   for (const [k, a] of live) if (a.seen !== seen) { a.g.visible = false; if (seen - a.seen > 600) { sC.remove(a.g); live.delete(k); } }
   A.req.length = 0; if (!any) return; R.clear(); R.render(sC, cam3); ctx.save(); ctx.translate(Math.round(cam.x), 0); put2d(); ctx.restore();
 };
