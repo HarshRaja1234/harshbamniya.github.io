@@ -306,7 +306,7 @@ if (/[?&]gfxshow=1/.test(location.search)) setTimeout(() => {
   resetRun(99); levelIndex = 0; gameMode = 'adv'; loadLevel(0); state = 'playing'; paused = true;
   const th = level.theme;
   render = function () {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(window.T3R || 1, 0, 0, window.T3R || 1, 0, 0);
     drawBackground(th, 0);
     ctx.fillStyle = th.grass; ctx.fillRect(0, 470, W, 74); ctx.fillStyle = '#6d4c41'; ctx.fillRect(0, 486, W, 58);
     const kinds = ['fox', 'bunny', 'panda', 'owl', 'tota', 'turtle'];
@@ -352,7 +352,7 @@ if (/[?&]gfxarmory=1/.test(location.search)) setTimeout(() => {
   resetRun(99); levelIndex = 0; gameMode = 'adv'; loadLevel(0); state = 'playing'; update = function () {};
   const th = level.theme, lbl = (s, x, y) => text(s, x, y, 13, '#fff');
   render = function () {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(window.T3R || 1, 0, 0, window.T3R || 1, 0, 0);
     drawBackground(th, 0);
     ctx.fillStyle = 'rgba(10,15,30,0.35)'; ctx.fillRect(0, 0, W, H);
     const hero = (kind, x, y, sc, o = {}) => { ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); drawHero(0, 0, 1, frame * 0.2, Object.assign({ kind, scarf: '#2e9d5b' }, o)); ctx.restore(); };

@@ -9,6 +9,7 @@ const t3Bg = th => { const n = t3Theme(th); return t3(T3.bg, n, 'bg3/' + n + '.w
 
 // ---- jagah: ek badi 3D tasveer, dheere khisakti hai; agla tukda ulta (jod nahi dikhta). Neon board ulte na ho isliye city/neon seedhe
 { const base = drawBackground; drawBackground = function (th, cx) {
+  if (T3.world && window.A3D && A3D.world(th)) { T3.gl = 1; return; } T3.gl = 0;
   const d = t3Bg(th); if (!d) return base(th, cx);
   const w = d.img.width * H / d.img.height, off = (cx || 0) * 0.16 + 40, n = t3Theme(th), flat = n === 'city' || n === 'neon'; ctx.imageSmoothingEnabled = true;
   for (let k = Math.floor(off / w); k * w - off < W; k++) { const x = Math.round(k * w - off);
@@ -23,6 +24,7 @@ const T3G = '\u00a7', T3P = '\u00a6'; GROUNDISH.add(T3G); SOLID.add(T3G);
   const G = level.grid, x0 = Math.max(0, Math.floor(cam.x / TILE)), x1 = Math.min(level.w - 1, x0 + Math.ceil(W / viewScale / TILE) + 1), g = [], pl = t3i('takhta'), p = [];
   for (let ty = 0; ty < ROWS; ty++) for (let tx = x0; tx <= x1; tx++) { const t = G[ty][tx]; if (t === '#') { g.push(tx, ty); G[ty][tx] = T3G; } else if (pl && t === '=') { p.push(tx, ty); G[ty][tx] = T3P; } }
   try { base(th); } finally { for (let i = 0; i < g.length; i += 2) G[g[i + 1]][g[i]] = '#'; for (let i = 0; i < p.length; i += 2) G[p[i + 1]][p[i]] = '='; }
+  if (T3.gl) { if (pl) for (let i = 0; i < p.length; i += 2) ctx.drawImage(pl.img, (p[i] % 8) * 72, 0, 72, 36, p[i] * TILE, p[i + 1] * TILE - 2, TILE + 0.4, 16); return; }
   const isG = (a, b) => b >= ROWS || a < 0 || a >= level.w || GROUNDISH.has(G[b] && G[b][a]), im = d.img, green = /^(day|sunset|jungle|temple|autumn|sky)$/.test(t3Theme(th));
   for (let i = 0; i < p.length; i += 2) ctx.drawImage(pl.img, (p[i] % 8) * 72, 0, 72, 36, p[i] * TILE, p[i + 1] * TILE - 2, TILE + 0.4, 16);
   const tops = [];
@@ -77,6 +79,19 @@ const SPS = {"fox":{"src":"chars/foxS3.webp","NX":0,"NY":0,"m":{"idle":[0,1,2,3,
 function spaceSuit(kind) { const k = kind || save.char, d = SPS[k]; if (!T3.on || !d || typeof curDef === 'undefined' || !curDef || !curDef.o2) return null; if (!d.tint) d.tint = new Map(); if (!d.ok && !d.bad) loadPic(d, d.src); return d.ok ? d : null; }
 { const base = drawPlayer; drawPlayer = function () { T3.pl = 1; try { return base.apply(this, arguments); } finally { T3.pl = 0; } }; }
 { const base = heroSpr; heroSpr = function (cx, by, facing, anim, o, d) { const s = state !== 'chars' && state !== 'gaon' && spaceSuit(o.kind || 'fox'); if (!T3.on || !T3.pl) return base(cx, by, facing, anim, o, s || d);
+  const k3 = o.kind || 'fox', n3 = HG[k3];
+  if (n3 && T3.gl && !o.ghost) { // asli 3D kirdaar
+    const n = spaceSuit(k3) ? SG[k3] : n3, fly = k3 === 'owl' || k3 === 'tota', key = 'h' + (T3.hi = (T3.hi || 0) + 1), vy = o.vy || 0;
+    const clip = o.dead ? (fly ? 'flap' : 'scared') : fly && (o.flap || o.glide || o.air) ? 'flap' : o.air ? 'jump' : o.shoot ? (fly ? 'wave' : k3 === 'bunny' || k3 === 'robot' ? 'point' : 'wave') : o.running ? (fly ? 'walk' : 'run') : 'idle';
+    if (A3D.put({ key, n, x: cx, y: by, h: HH[k3] * 1.2, dir: facing, clip, phase: clip === 'jump' ? (vy < 0 ? 0.42 : Math.min(0.78, 0.55 + vy * 0.02)) : null, speed: clip === 'run' || clip === 'walk' ? 1.5 : clip === 'flap' ? (o.glide ? 1 : 2) : 1, sx: o.sx, sy: o.sy, rot: -(o.rot || 0) * facing, fade: 0.09 })) {
+      if (!o.air && !o.dead) { ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.beginPath(); ctx.ellipse(cx + 2, by + 1, 18, 5, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (o.star) { ctx.fillStyle = `hsla(${(frame * 8) % 360},100%,60%,0.45)`; ctx.beginPath(); ctx.arc(cx, by - 26, 32, 0, Math.PI * 2); ctx.fill(); }
+      T3.after.push(() => { ctx.save(); ctx.translate(cx, by); ctx.scale(facing, 1);
+        if (o.leaf) drawLeafShape(2, -64, 6, -0.3 + Math.sin(frame * 0.1) * 0.2);
+        if (k3 === save.char) { const sk = P().skin; if (sk) { ctx.save(); ctx.translate(2, -13); ctx.scale(1.5, 1.5); drawSkinOverlay(sk); ctx.restore(); } }
+        if (o.shield) { const pr = 34 + Math.sin(frame * 0.15) * 1.2; ctx.fillStyle = 'rgba(128,216,255,0.16)'; ctx.beginPath(); ctx.arc(2, -27, pr, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = `rgba(128,216,255,${0.55 + 0.3 * Math.sin(frame * 0.2)})`; ctx.lineWidth = 2; ctx.stroke(); }
+        ctx.restore(); });
+      return; } }
   const o2 = Object.assign({}, o, { sx: (o.sx || 1) * 1.18, sy: (o.sy || 1) * 1.18 }); // khel mein 18% bade, taaki 3D kirdaar saaf dikhe (takkar ka naap wahi)
   if (!o.air && !o.dead && !o.ghost) { ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(cx + 2, by, 17, 4, 0, 0, Math.PI * 2); ctx.fill(); }
   return base(cx, by, facing, anim, o2, s || d); }; }
@@ -94,3 +109,58 @@ if (T3.on) for (const n of ['day', 'gaon']) t3(T3.bg, n, 'bg3/' + n + '.webp');
 { const base = levelPics; levelPics = function () { const L = base(), th = T3.on && level && THEMES[level.themeName]; if (th) { t3Bg(th); t3Z(th); const n = t3Theme(th); for (const q of ['crystal', 'heera', 'takhta']) { t3i(q); L.push(T3.i[q]); } L.push(T3.bg[n], T3.z[n]); const s = curDef && curDef.o2 && SPS[save.char]; if (s) { spaceSuit(save.char); L.push(s); } } return L; }; }
 // baaki duniyaon ki tasveerein aaram se peeche laate raho (baad mein bina net ke bhi chalein)
 if (T3.on) setTimeout(() => { const q = Object.keys(THEMES).slice(); const next = () => { const k = q.shift(); if (!k) return; t3Bg(THEMES[k]); t3Z(THEMES[k]); setTimeout(next, 1200); }; next(); }, 12000);
+
+// ================= ASLI 3D ka jod (asli3d.js) =================
+T3.after = []; T3.Z = 1; T3.fx = T3.fy = 0;
+const HG = { fox: 'tikku', bunny: 'bunty', panda: 'bholu', owl: 'chiku', tota: 'mithu', turtle: 'kachhu', robot: 'bolt_u', gubbu: 'gubbu' }, SG = { fox: 'tikku_space', bunny: 'bunty_space', panda: 'bholu_space', owl: 'chiku_space', tota: 'mithu_space' }, HH = { fox: 53, bunny: 59, panda: 51, owl: 44, tota: 48, turtle: 48, robot: 55, gubbu: 49 };
+const BG3D = { magmo: 'magmo', frosto: 'frosto', bijli: 'bijli_baaz', baadal: 'baadal_raja', octo: 'kaalu', robo: 'robo_raja', dragon: 'agni_dragon', ufo: 'ufo_raja', ghadi: 'jaadugar_ghadi', saya: 'andhera_saya' };
+const BCL = { bijli: ['fly', 'flap', 'fly', 'talk', 'flap'], baadal: ['idle', 'walk', 'attack', 'hit', 'attack'], octo: ['idle', 'walk', 'attack', 'hit', 'attack'], dragon: ['idle', 'fly', 'attack', 'hit', 'roar'], ufo: ['idle', 'fly', 'attack', 'hit', 'attack'], ghadi: ['idle', 'walk', 'roar', 'hit', 'roar'], saya: ['idle', 'walk', 'roar', 'hit', 'roar'] };
+const BOSS_BADA = 1.28, MG3 = ['motu', 'toofani', 'ret', 'samundari', 'neon', 'lava', 'grah', 'ulta', 'saaya'].map(n => n + '_daanav');
+const EM3 = {"meadow":{"walk":["hara_slime",0,1,1,38,"bounce","hit","attack"],"spiky":["kaanta",0,1,1,34,"walk","hit","attack"],"fly":["chamgadad",120,0.8,1.15,33,"flap","talk","flap"],"shoot":["hara_slime",200,1,1.1,40,"bounce","hit","attack"],"swarm":["hara_slime",80,1,1.1,19,"bounce","hit","attack"]},"autumn":{"walk":["hara_slime",-85,1.1,0.95,38,"bounce","hit","attack"],"spiky":["kaanta",30,1.2,0.9,34,"walk","hit","attack"],"fly":["chamgadad",-60,0.35,0.6,33,"flap","talk","flap"],"shoot":["crystal_slime",130,1.1,1,40,"bounce","hit","attack"],"swarm":["kaanta",-8,1,0.8,19,"walk","hit","attack"]},"night":{"walk":["saya_chhota",0,1,1,38,"walk","scared","happy"],"spiky":["kaanta",200,1.3,0.75,34,"walk","hit","attack"],"fly":["chamgadad",-20,1.1,0.85,33,"flap","talk","flap"],"shoot":["saya_chhota",60,1.3,1.4,40,"walk","scared","happy"],"swarm":["chamgadad",150,1,1.3,19,"flap","talk","flap"]},"space":{"walk":["chhota_alien",0,1,1,38,"walk","scared","happy"],"spiky":["kaanta",220,0.35,1.1,34,"walk","hit","attack"],"fly":["ufo_raja",0,1,1,28,"fly","hit","attack"],"shoot":["factory_robot",60,1.3,1,40,"walk","scared","happy"],"swarm":["chhota_alien_pink",0,1,1,19,"walk","scared","happy"]},"candy":{"walk":["crystal_slime",65,1.1,1.05,38,"bounce","hit","attack"],"spiky":["kaanta",-30,1.7,1.35,34,"walk","hit","attack"],"fly":["chamgadad",60,1,1.25,33,"flap","talk","flap"],"shoot":["hara_slime",-70,1.1,1.1,40,"bounce","hit","attack"],"swarm":["crystal_slime",-90,1,1.1,19,"bounce","hit","attack"]},"sky":{"walk":["baadal_raja",0,1,1,38,"walk","hit","attack"],"spiky":["kaanta",190,0.7,1.4,34,"walk","hit","attack"],"fly":["bijli_baaz",0,1,1.25,33,"flap","talk","flap"],"shoot":["baadal_raja",0,1,0.62,40,"walk","hit","attack"],"swarm":["hara_slime",60,0.35,1.15,19,"bounce","hit","attack"]},"city":{"walk":["factory_robot",0,1,1,38,"walk","scared","happy"],"spiky":["kaanta",250,1.8,1.1,34,"walk","hit","attack"],"fly":["chamgadad",-80,1.2,1.2,33,"flap","talk","flap"],"shoot":["factory_robot",150,2.2,1,40,"walk","scared","happy"],"swarm":["factory_robot",40,2,1.2,19,"walk","scared","happy"]},"ocean":{"walk":["jellyfish",0,1,1,38,"swim","idle","swim"],"spiky":["kaanta",240,1.4,0.9,34,"walk","hit","attack"],"fly":["machhli",0,1,1,33,"swim","hit","swim"],"shoot":["kaalu",0,1,1,40,"walk","hit","attack"],"swarm":["machhli",-60,0.5,1.2,19,"swim","hit","swim"]},"lava":{"walk":["magmo_chhota",0,1,1,38,"walk","scared","happy"],"spiky":["kaanta",-14,1.9,0.75,34,"walk","hit","attack"],"fly":["agni_dragon",0,1,1,38,"fly","hit","attack"],"shoot":["magmo_chhota",25,1.1,1.25,40,"walk","scared","happy"],"swarm":["hara_slime",-120,1.4,1.05,19,"bounce","hit","attack"]},"cave":{"walk":["crystal_slime",0,1,1,38,"bounce","hit","attack"],"spiky":["kaanta",170,1.4,1,34,"walk","hit","attack"],"fly":["chamgadad",0,1,1,33,"flap","talk","flap"],"shoot":["crystal_slime",-70,1.1,1,40,"bounce","hit","attack"],"swarm":["hara_slime",-30,1.1,1.25,19,"bounce","hit","attack"]},"snow":{"walk":["frosto_chhota",0,1,1,38,"walk","scared","happy"],"spiky":["kaanta",185,0.5,1.5,34,"walk","hit","attack"],"fly":["chamgadad",-60,0.5,1.4,33,"flap","talk","flap"],"shoot":["frosto_chhota",18,1.3,0.95,40,"walk","scared","happy"],"swarm":["hara_slime",65,0.5,1.2,19,"bounce","hit","attack"]},"desert":{"walk":["hara_slime",-70,1,1.05,38,"bounce","hit","attack"],"spiky":["kaanta",8,1.5,1.15,34,"walk","hit","attack"],"fly":["bijli_baaz",0,1,1.05,33,"flap","talk","flap"],"shoot":["hara_slime",-5,1.2,0.75,40,"bounce","hit","attack"],"swarm":["kaanta",14,1.3,1.3,19,"walk","hit","attack"]},"jungle":{"walk":["hara_slime",-12,1.1,0.8,38,"bounce","hit","attack"],"spiky":["kaanta",0,1,1,34,"walk","hit","attack"],"fly":["chamgadad",-140,1,0.95,33,"flap","talk","flap"],"shoot":["chhota_alien_green",0,1,1,40,"walk","scared","happy"],"swarm":["hara_slime",-125,1.2,0.95,19,"bounce","hit","attack"]}};
+{ const base = renderWorld; renderWorld = function () { T3.world = !SUB_SCREENS[state] || state === 'title'; T3.fl = 0; T3.gl = 0; T3.hi = 0; T3.after.length = 0;
+  // zoom: khel paas se dikhe. Camera khiladi ke saath upar-neeche bhi chalta hai. Boss/duo mein kam zoom
+  const z = T3.on && viewScale === 1 && T3.world && state !== 'title' && player && level ? (gameMode === 'duo' ? 1 : boss && !boss.gone && !boss.dead ? 1.06 : mini && mini.active && !mini.dead ? 1.12 : 1.28) : 1; T3.Z += (z - T3.Z) * 0.06; if (Math.abs(z - T3.Z) < 0.003) T3.Z = z;
+  if (T3.zl !== level) { T3.zl = level; T3.Z = z; T3.fx = null; }
+  const Z = T3.Z; if (Z > 1.001 && player) { const vw = W / Z, vh = H / Z, px = player.x - cam.x + player.w / 2, tx = Math.max(0, Math.min(W - vw, px - vw * (player.facing > 0 ? 0.36 : 0.56))), ty = Math.max(0, Math.min(H - vh, player.y - vh * 0.52));
+    if (T3.fx == null) { T3.fx = tx; T3.fy = ty; } T3.fx += (tx - T3.fx) * 0.07; T3.fy += (ty - T3.fy) * 0.09; } else { T3.fx = T3.fy = 0; }
+  ctx.save(); if (Z > 1.001) { ctx.scale(Z, Z); ctx.translate(-T3.fx, -T3.fy); }
+  try { return base.apply(this, arguments); } finally { ctx.restore(); T3.world = 0; } }; }
+{ const base = drawSecrets; drawSecrets = function () { if (T3.gl) { A3D.flush(); for (const f of T3.after) f(); T3.after.length = 0; } T3.fl = 1; return base(); }; }
+{ const base = enemySpr; enemySpr = function (e, d) {
+  if (T3.gl) { const role = { slime: 'walk', hedge: 'spiky', bat: 'fly', cactus: 'shoot', swarm: 'swarm', fish: 'fly' }[e.type], w = e.type === 'fish' ? 'ocean' : ENM_W[level.themeName], q = role && EM3[w] && EM3[w][role];
+    if (q) { const fly = role === 'fly', dir = role === 'shoot' ? (e.face || -1) : e.vx > 0 ? 1 : -1, cx = e.x + e.w / 2, by = e.y + e.h, sq = e.dead && !e.flip; if (!e.id3) e.id3 = 'e' + (T3.n = (T3.n || 0) + 1);
+      if (A3D.put({ key: e.id3, n: q[0], x: cx, y: fly ? by - e.h / 2 : by, h: q[4], dir, clip: e.dead ? q[6] : role === 'shoot' && e.shootT > 0 ? q[7] : q[5], speed: role === 'swarm' ? 2 : 1.25, tint: q[1] || q[2] !== 1 || q[3] !== 1 ? [q[1], q[2], q[3]] : null, mid: fly, sx: sq ? 1.3 : 1, sy: sq ? 0.35 : 1, rot: e.flip ? Math.PI : 0 })) { if (!e.dead && !fly) drawShadow(cx, by, role === 'swarm' ? 7 : 15); return true; } } }
+  return base(e, d); }; }
+{ const base = bossSpr; bossSpr = function (b, d) {
+  const n = BG3D[b.kind], real = typeof boss !== 'undefined' && b === boss;
+  if (T3.gl && real && n && A3D.model(n)) { if (T3.fl) return; // roshni wali doosri parat 3D mein nahi chahiye
+    const c = BCL[b.kind] || ['idle', 'walk', 'slam', 'hit', 'roar'], rage = b.hp <= Math.max(1, Math.ceil(b.maxHp / 3)), mv = Math.abs(b.vx) > 0.3 || b.mode === 'hover' || b.mode === 'rise' || b.mode === 'sink', hurt = b.invuln > 0 || b.flash > 0 || b.mode === 'stun', k = b.dead ? Math.min(1, b.dead / 40) : 0;
+    A3D.put({ key: 'boss', n, x: b.x + b.w / 2, y: b.y + b.h - k * 10, h: d.f[0][3] / 3 * BOSS_BADA, dir: b.face > 0 ? 1 : -1, yaw: (b.face > 0 ? 1 : -1) * 48, clip: b.dead ? c[3] : hurt ? c[3] : BOSS_ATTACK.has(b.mode) ? c[2] : mv ? c[1] : rage ? c[4] : c[0], speed: rage ? 1.4 : 1, tilt: -k * 1.45, op: hurt && frame % 8 < 3 && !b.dead ? 0 : 1 }); return; }
+  ctx.save(); ctx.scale(BOSS_BADA, BOSS_BADA); base(b, d); ctx.restore(); }; }
+{ const base = drawMiniImg; drawMiniImg = function (m, im) {
+  const n = MG3[(m.w8 - 1) % 9]; if (T3.gl && !T3.fl && A3D.model(n)) { const cx = m.x + m.w / 2 + (m.mode === 'wind' ? Math.sin(frame * 1.7) * 2.5 : 0), by = m.y + m.h, k = m.dead ? Math.min(1, m.dead / 25) : 0; ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(cx, m.gy + 1, 34, 7, 0, 0, Math.PI * 2); ctx.fill();
+    A3D.put({ key: 'mini', n, x: cx, y: by, h: 98, dir: m.face, yaw: m.face * 50, clip: m.dead || m.inv > 0 ? 'hit' : m.mode === 'wind' ? 'roar' : m.vy !== 0 ? 'jump' : m.mode === 'charge' ? 'run' : Math.abs(m.vx) > 0.2 ? 'walk' : 'idle', speed: m.mode === 'charge' ? 1.6 : 1, tilt: -k * 1.45, op: m.inv > 0 && Math.floor(m.inv / 4) % 2 === 0 && !m.dead ? 0 : 1 });
+    if (m.mode === 'wind' && !m.dead && Math.floor(frame / 5) % 2 === 0) T3.after.push(() => text('!', cx, m.y - 52, 28, '#ff5252')); return; }
+  return base(m, im); }; }
+
+// ---- HD: canvas ko screen ke asli pixel jitna banao (pehle 960x544 kheench kar bada hota tha, isliye dhundhla lagta tha)
+T3.R = 1; T3.max = 2;
+function t3Size() { if (!T3.on) return; const r = canvas.getBoundingClientRect(), k = Math.max(1, Math.min(T3.max, Math.round((r.width || W) * (window.devicePixelRatio || 1) / W * 4) / 4)); if (k === T3.R && canvas.width === W * k) return; T3.R = window.T3R = k; canvas.width = W * k; canvas.height = H * k; canvas.style.imageRendering = 'auto'; ctx.setTransform(k, 0, 0, k, 0, 0); if (window.A3D && A3D.ok) A3D.size(); }
+window.addEventListener('resize', () => setTimeout(t3Size, 60)); window.addEventListener('orientationchange', () => setTimeout(t3Size, 320)); setTimeout(t3Size, 0); setTimeout(t3Size, 1500);
+// phone dheema pade to: pehle HD kam, phir 3D band (tasveer wala roop)
+{ let t0 = 0, n = 0, bad = 0; const base = render; render = function () { base.apply(this, arguments); const t = performance.now(), d = t - t0; t0 = t; if (state !== 'playing' || d > 400 || document.hidden) return; n++; if (d > 27) bad++;
+  if (n >= 150) { if (bad > 75) { if (T3.max > 1) { T3.max = T3.max > 1.5 ? 1.5 : 1; t3Size(); } else if (window.A3D && A3D.ok) { A3D.off('dheema'); T3.gl = 0; } } n = bad = 0; } }; }
+
+// ---- chhupa kamra: aas-paas jaisi hi deewar, bas ek halki si darar
+{ const base = drawSecrets; drawSecrets = function () { const d = level && t3Z(level.theme); if (!d) return base();
+  if (T3.gl) { A3D.flush(); for (const f of T3.after) f(); T3.after.length = 0; } T3.fl = 1; const k = khandhar();
+  for (const s of level.secrets) { if (s.a <= 0) continue; let b = 0, g = 0; for (let tx = s.x1 - 1; tx <= s.x2 + 1; tx++) for (let ty = s.y1 - 1; ty <= s.y2 + 1; ty++) { const t = tileAt(tx, ty); if (t === 'B') b++; else if (t === '#') g++; }
+    ctx.save(); ctx.globalAlpha = s.a; const wall = b >= 3;
+    for (let ty = s.y1; ty <= s.y2; ty++) for (let tx = s.x1; tx <= s.x2; tx++) { const x = tx * TILE, y = ty * TILE; if (x > cam.x + W || x + TILE < cam.x) continue; const up = ty === s.y1 && tileAt(tx, ty - 1) === '.';
+      if (wall) ctx.drawImage(khTile(k, up ? 1 : 0, (hash2(tx, ty) >>> 3) % 6), x - 0.3, y - 0.3, TILE + 0.7, TILE + 0.7);
+      else if (up) ctx.drawImage(d.img, (tx % 8) * 72, 0, 72, 101, x, y - 12.9, TILE + 0.4, 44.9); else ctx.drawImage(d.img, (tx % 8) * 72, 29 + 72 * (1 + (ty - s.y1) % 3), 72, 71, x, y, TILE + 0.4, TILE + 0.4); }
+    const x = s.x1 * TILE + 5, y = s.y2 * TILE; ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x, y + 28); ctx.lineTo(x + 6, y + 14); ctx.lineTo(x + 3, y + 5); ctx.lineTo(x + 9, y - 6); ctx.stroke(); // dhyan se dekho to pata chale
+    ctx.restore(); } }; }
+
+// ---- BETA: jaanch ke liye saare level, kirdaar aur suit khule (live par nahi)
+if (BETA) { save.unlocked = LEVELS.length - 1; for (const k in CHARS) if (!save.chars.includes(k)) save.chars.push(k); try { P().suit = 1; } catch (e) { /* baad mein */ } setTimeout(() => { save.unlocked = LEVELS.length - 1; for (const k in CHARS) if (!save.chars.includes(k)) save.chars.push(k); P().suit = 1; persist(); }, 1200); }
