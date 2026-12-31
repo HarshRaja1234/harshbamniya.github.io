@@ -121,6 +121,7 @@ function drawGaon() {
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy);
   ctx.fillStyle = '#a5d6a7'; ctx.beginPath(); ctx.moveTo(0, gy - 40); for (let x = 0; x <= W; x += 60) ctx.quadraticCurveTo(x + 30, gy - 80 + (x % 120 ? 0 : 20), x + 60, gy - 40); ctx.lineTo(W, gy); ctx.lineTo(0, gy); ctx.fill();
   ctx.fillStyle = '#c8a26a'; ctx.fillRect(0, gy, W, H - gy); ctx.fillStyle = '#7cb342'; ctx.fillRect(0, gy, W, 8);
+  if (typeof gaonBg3 === 'function') gaonBg3(gy);
   const xs = { ghar: 110, kuan: 250, ped: 390, chaupal: 560, diye: 700, mela: 850 };
   for (const b of GAON) {
     const x = xs[b.id];
@@ -141,6 +142,7 @@ function drawGaon() {
   // gaon wale (jitna bada gaon, utne log) aur beech mein Tikku
   const n = (P().gaon || []).length;
   for (let k = 0; k < n; k++) { const px = ((frame * (0.4 + k * 0.07) + k * 160) % (W + 40)) - 20, py = gy + 34 + (k % 3) * 12;
+    if (typeof gaonWala3 === 'function' && gaonWala3(k, px, py)) continue;
     ctx.fillStyle = ['#e57373', '#64b5f6', '#ffd54f', '#81c784', '#ba68c8', '#ff8a65'][k]; ctx.fillRect(px - 5, py - 18, 10, 14); ctx.fillStyle = '#ffccbc'; ctx.beginPath(); ctx.arc(px, py - 23, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#5d4037'; ctx.fillRect(px - 4, py - 4, 3, 5 + Math.sin(frame * 0.3 + k) * 1.5); ctx.fillRect(px + 1, py - 4, 3, 5 - Math.sin(frame * 0.3 + k) * 1.5); }
   ctx.save(); ctx.translate(W / 2, gy + 62); ctx.scale(1.5, 1.5); drawHero(0, 0, 1, frame * 0.05, { kind: save.char, scarf: scarfCol() }); ctx.restore();
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(W / 2 - 200, 10, 400, 46, 14); ctx.fill();

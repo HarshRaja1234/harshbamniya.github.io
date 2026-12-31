@@ -799,7 +799,7 @@ for (const w in WINFO) {
 
 
 // ================= CRYSTAL KA PATTHAR (? wale dabbe ki jagah) =================
-// ab latakti matki (dahi-handi): pehli takkar darar, doosri: matki phoot ke cheez nikalti hai. Rang har world ka apna.
+// pehli takkar mein darar, doosri mein crystal toot ke cheez nikalti hai. Rang har world ka apna.
 const crk = new Map();
 const CRY_COL = { lava: ['#ff7043', '#ffccbc'], volcano: ['#ff7043', '#ffccbc'], snow: ['#b3e5fc', '#ffffff'], icecave: ['#b3e5fc', '#ffffff'],
   jungle: ['#66bb6a', '#dcedc8'], temple: ['#66bb6a', '#dcedc8'], day: ['#4dd0e1', '#e0f7fa'], sunset: ['#ffb74d', '#fff3e0'], autumn: ['#ffb74d', '#fff3e0'],
@@ -807,36 +807,34 @@ const CRY_COL = { lava: ['#ff7043', '#ffccbc'], volcano: ['#ff7043', '#ffccbc'],
   space: ['#7c4dff', '#ede7f6'], city: ['#e040fb', '#f3e5f5'], neon: ['#e040fb', '#f3e5f5'], storm: ['#90caf9', '#e3f2fd'], cave: ['#26c6da', '#e0f7fa'],
   crystal: ['#ea80fc', '#fce4ec'], sky: ['#81d4fa', '#ffffff'], clouds: ['#81d4fa', '#ffffff'], water: ['#4fc3f7', '#e1f5fe'], deepsea: ['#4fc3f7', '#e1f5fe'], ulta: ['#ba68c8', '#f3e5f5'] };
 const cryCol = () => CRY_COL[level && level.themeName] || ['#4dd0e1', '#e0f7fa'];
-const MATKI = {}; loadPic(MATKI, 'chars/matki.webp');
-const _matkiC = new Map(); if (typeof GFX_REDO !== 'undefined') GFX_REDO.add(() => { _matkiC.clear(); _khC.clear(); });
-function matkiPic(c) { // poori matki + is duniya ke rang ki patti
-  if (_matkiC.has(c)) return _matkiC.get(c);
-  const mk = () => { const k = document.createElement('canvas'); k.width = k.height = 112; return k; }, a = mk(), b = mk(), x = a.getContext('2d'), y = b.getContext('2d');
-  y.drawImage(MATKI.img, 112, 0, 112, 112, 0, 0, 112, 112); y.globalCompositeOperation = 'multiply'; y.fillStyle = c; y.fillRect(0, 0, 112, 112);
-  y.globalCompositeOperation = 'destination-in'; y.drawImage(MATKI.img, 112, 0, 112, 112, 0, 0, 112, 112);
-  x.drawImage(MATKI.img, 0, 0, 112, 112, 0, 0, 112, 112); x.drawImage(b, 0, 0); _matkiC.set(c, a); return a;
-}
+const _matkiC = new Map(); if (typeof GFX_REDO !== 'undefined') GFX_REDO.add(() => { _matkiC.clear(); _khC.clear(); }); // chamak ke bane-banaye tukde
 function matkiGlow(c) { const k = c + 'g'; if (_matkiC.has(k)) return _matkiC.get(k); const a = document.createElement('canvas'); a.width = a.height = 50; const x = a.getContext('2d'), g = x.createRadialGradient(25, 25, 8, 25, 25, 25); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 50, 50); _matkiC.set(k, a); return a; }
 function drawCrystalRock(x, y, h, used, cracked) {
   const [c, hi] = cryCol();
-  if (!MATKI.ok) { ctx.fillStyle = used ? '#7a4a34' : '#c8622e'; ctx.beginPath(); ctx.arc(x + 16, y + 17, 15, 0, Math.PI * 2); ctx.fill(); return; }
-  if (used) { ctx.drawImage(MATKI.img, 224, 0, 112, 112, x - 1, y - 1, 34, 34); return; }
-  const pulse = 0.6 + 0.4 * Math.sin(frame * 0.08 + h);
-  ctx.globalAlpha = 0.35 * pulse; ctx.drawImage(matkiGlow(c), x - 9, y - 9, 50, 50); ctx.globalAlpha = 1;
-  ctx.drawImage(matkiPic(c), x - 1, y - 1, 34, 34);
-  if (cracked) { // darar se andar ki roshni
-    ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x + 6, y + 12); ctx.lineTo(x + 11, y + 16); ctx.lineTo(x + 9, y + 21); ctx.lineTo(x + 15, y + 27); ctx.moveTo(x + 11, y + 16); ctx.lineTo(x + 18, y + 14); ctx.lineTo(x + 24, y + 19); ctx.lineTo(x + 28, y + 16);
-    ctx.strokeStyle = '#3a160a'; ctx.lineWidth = 2.6; ctx.stroke(); ctx.strokeStyle = hi; ctx.globalAlpha = 0.6 + 0.4 * pulse; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
+  // patthar ka khurdura sharir
+  const j = k => ((h >> (k * 3)) % 5) - 2;
+  ctx.fillStyle = used ? '#4e4a52' : '#6d6672';
+  ctx.beginPath(); ctx.moveTo(x + 3 + j(0), y + 6); ctx.lineTo(x + 10, y + 1 + j(1) / 2); ctx.lineTo(x + 22, y + 2); ctx.lineTo(x + 30, y + 7 + j(2) / 2);
+  ctx.lineTo(x + 31, y + 24); ctx.lineTo(x + 25, y + 31); ctx.lineTo(x + 7, y + 31); ctx.lineTo(x + 1, y + 24); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.moveTo(x + 4, y + 7); ctx.lineTo(x + 11, y + 3); ctx.lineTo(x + 21, y + 4); ctx.lineTo(x + 14, y + 10); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.moveTo(x + 31, y + 24); ctx.lineTo(x + 25, y + 31); ctx.lineTo(x + 7, y + 31); ctx.lineTo(x + 12, y + 26); ctx.closePath(); ctx.fill();
+  if (used) { // khaali: dhundhle tukde
+    ctx.fillStyle = 'rgba(160,160,170,0.35)'; ctx.fillRect(x + 12, y + 12, 3, 6); ctx.fillRect(x + 18, y + 14, 3, 5); return;
   }
-}
-// rassi: paas-paas ki matkiyan ek hi rassi par, beech mein jhandiyan
-function drawRassi(list) {
-  const F = ['#ff7043', '#ffd54f', '#66bb6a', '#42a5f5', '#ec407a'];
-  for (const [x0, x1, y] of list) {
-    ctx.strokeStyle = '#6d4c2f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - 16, y - 13); ctx.quadraticCurveTo((x0 + x1) / 2, y - 5, x1 + 16, y - 13); ctx.stroke();
-    ctx.fillStyle = '#8d6e4a'; for (const e of [x0 - 16, x1 + 16]) { ctx.beginPath(); ctx.arc(e, y - 13, 2.6, 0, Math.PI * 2); ctx.fill(); }
-    const at = q => { const u = (q - x0 + 16) / (x1 - x0 + 32); return y - 13 + 2 * u * (1 - u) * 8; };
-    for (let q = x0 - 9, i = 0; q < x1 + 12; q += 10, i++) { const yy = at(q), w = Math.sin(frame * 0.07 + q * 0.3) * 1.5; ctx.fillStyle = F[(i + (x0 >> 5)) % 5]; ctx.beginPath(); ctx.moveTo(q - 3.4, yy); ctx.lineTo(q + 3.4, yy); ctx.lineTo(q + w, yy + 6.5); ctx.fill(); }
+  // andar se jhaankte crystal
+  const pulse = 0.65 + 0.35 * Math.sin(frame * 0.08 + h);
+  const g = ctx.createRadialGradient(x + 16, y + 16, 1, x + 16, y + 16, 15); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.45 * pulse; ctx.fillStyle = g; ctx.fillRect(x - 2, y - 2, 36, 36); ctx.globalAlpha = 1;
+  const shard = (bx, by, w, ht, lean) => {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.lineTo(bx - w * 0.7 + lean, by - ht + 3); ctx.lineTo(bx + lean, by - ht); ctx.lineTo(bx + w * 0.7 + lean, by - ht + 3); ctx.lineTo(bx + w, by); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = hi; ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.moveTo(bx - w * 0.5, by); ctx.lineTo(bx - w * 0.4 + lean, by - ht + 4); ctx.lineTo(bx + lean * 0.5, by - ht + 2); ctx.lineTo(bx - 1, by); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  };
+  shard(x + 16, y + 24, 5, 17, 0); shard(x + 9, y + 24, 3.5, 11, -2); shard(x + 23, y + 24, 3.5, 12, 2);
+  ctx.fillStyle = 'rgba(255,255,255,' + (0.6 * pulse) + ')'; ctx.beginPath(); ctx.arc(x + 14 + Math.sin(frame * 0.05) * 2, y + 11, 1.5, 0, Math.PI * 2); ctx.fill();
+  if (cracked) { // darar
+    ctx.strokeStyle = '#1b1720'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + 4, y + 9); ctx.lineTo(x + 10, y + 14); ctx.lineTo(x + 8, y + 20); ctx.lineTo(x + 15, y + 26);
+    ctx.moveTo(x + 10, y + 14); ctx.lineTo(x + 18, y + 12); ctx.lineTo(x + 26, y + 17); ctx.lineTo(x + 29, y + 13); ctx.moveTo(x + 18, y + 12); ctx.lineTo(x + 20, y + 4); ctx.stroke();
+    ctx.strokeStyle = hi; ctx.globalAlpha = 0.6 * pulse; ctx.lineWidth = 0.8; ctx.stroke(); ctx.globalAlpha = 1;
   }
 }
 // ================= KHANDHAR KI DEEWAR (purani eent ki jagah): judi hui, gol kono wali, Tikku ke panje ke nishaan =================
@@ -874,13 +872,10 @@ function khTile(k, n, v) { // n = khule kinaare (1 upar, 2 daayein, 4 neeche, 8 
   try { base(th); } finally { for (let i = 0; i < hid.length; i += 3) level.grid[hid[i + 1]][hid[i]] = hid[i + 2]; for (let i = 0; i < hb.length; i += 2) level.grid[hb[i + 1]][hb[i]] = 'B'; }
   const k = khandhar(), sol = (a, b) => { const t = tileAt(a, b); return t === 'B' || t === '#'; };
   for (let i = 0; i < hb.length; i += 2) { const tx = hb[i], ty = hb[i + 1];
+    if (typeof floatB === 'function' && floatB(tx, ty)) { drawCrystalRock(tx * TILE, ty * TILE + bumpOffset(tx, ty), hash2(tx, ty), false, false, true); continue; }
     const n = (sol(tx, ty - 1) ? 0 : 1) | (sol(tx + 1, ty) ? 0 : 2) | (sol(tx, ty + 1) ? 0 : 4) | (sol(tx - 1, ty) ? 0 : 8), h = hash2(tx, ty);
     ctx.drawImage(khTile(k, n, (h >>> 3) % 6), tx * TILE, ty * TILE + bumpOffset(tx, ty), TILE, TILE);
   }
-  const R = []; // matkiyon ki rassi: jinke theek upar jagah khaali ho
-  for (let i = 0; i < hid.length; i += 3) { const tx = hid[i], ty = hid[i + 1]; if (tileAt(tx, ty - 1) !== '.') continue; const l = R[R.length - 1], x = tx * TILE + 16;
-    if (l && l[2] === ty * TILE && x - l[1] <= 96) l[1] = x; else R.push([x, x, ty * TILE]); }
-  drawRassi(R);
   for (let i = 0; i < hid.length; i += 3) { const tx = hid[i], ty = hid[i + 1];
     drawCrystalRock(tx * TILE, ty * TILE + bumpOffset(tx, ty), hash2(tx, ty), hid[i + 2] === 'X', crk.has(tx + ',' + ty)); }
 }; }
@@ -895,8 +890,8 @@ function khTile(k, n, v) { // n = khule kinaare (1 upar, 2 daayein, 4 neeche, 8 
   }
   if (CRATES[t]) { // doosri: toot ke chamakte tukde udte hain
     crk.delete(key); const [c, hi] = cryCol();
-    for (let i = 0; i < 10; i++) particles.push({ x: tx * TILE + 16, y: ty * TILE + 14, vx: (Math.random() - 0.5) * 7, vy: -2 - Math.random() * 5, life: 30, size: 4, color: i % 3 === 0 ? hi : i % 3 === 1 ? c : '#c8622e' });
-    beep(420, 160, 0.12, 'triangle', 0.09); beep(1800, 2400, 0.15, 'sine', 0.05);
+    for (let i = 0; i < 10; i++) particles.push({ x: tx * TILE + 16, y: ty * TILE + 14, vx: (Math.random() - 0.5) * 7, vy: -2 - Math.random() * 5, life: 30, size: 4, color: i % 3 === 0 ? hi : i % 3 === 1 ? c : '#ffffff' });
+    beep(1800, 2400, 0.15, 'sine', 0.05);
   }
   const n0 = particles.length, r = base(tx, ty);
   if (t === 'B' && tileAt(tx, ty) === '.') { const k = khandhar(); for (let i = n0; i < particles.length; i++) particles[i].color = [k.a, k.l, k.m, k.a][i % 4]; } // tukde usi patthar ke rang ke

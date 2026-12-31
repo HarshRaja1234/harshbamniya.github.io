@@ -1709,7 +1709,7 @@ function drawSuitIcon(cx, cy, s = 1) {
   base();
   if (!curDef || !curDef.X) return;
   for (const p of players) if (!p.dying) {
-    if (curDef.o2) { ctx.strokeStyle = 'rgba(179,229,252,0.8)'; ctx.lineWidth = 2; ctx.fillStyle = 'rgba(179,229,252,0.15)'; ctx.beginPath(); ctx.arc(p.x + p.w / 2 + p.facing * 2, p.y + 8, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    if (curDef.o2 && !(typeof spaceSuit === 'function' && spaceSuit(save.char))) { ctx.strokeStyle = 'rgba(179,229,252,0.8)'; ctx.lineWidth = 2; ctx.fillStyle = 'rgba(179,229,252,0.15)'; ctx.beginPath(); ctx.arc(p.x + p.w / 2 + p.facing * 2, p.y + 8, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     const mx = AIRMAX();
     if (p.air !== undefined && p.air < mx - 5 && (curDef.o2 || level.water)) {
       const k = p.air / mx, x = p.x - 6, y = p.y - 18;
