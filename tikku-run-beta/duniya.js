@@ -420,7 +420,7 @@ let lastFK = 0;
   }
   if (inRoom && room && alivePlayers().some(p => overlap(p, room.exit))) {
     inRoom = false; door.used = true; teleport(door.x + 40, door.y + door.h);
-    if (room.gems.every(g => g.got)) {
+    if (room.gems.filter(g => g.got).length >= room.gems.length * 0.8) {
       P().room = P().room || {};
       if (!P().room[DK()]) { P().room[DK()] = 1; addSikke(1, L2('khazana kamra saaf!', 'treasure room cleared!')); }
     }

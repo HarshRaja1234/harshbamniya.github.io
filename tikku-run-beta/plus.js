@@ -64,7 +64,7 @@ const SKINS = {
 };
 const DRONE_PRICE = 12, ROBOT_PRICE = 100;
 // Competitive modes (time trial, boss rush, daily, endless) mein hathiyar band, taaki leaderboard barabar rahe
-const weaponsOK = () => gameMode === 'adv' || gameMode === 'duo' || gameMode === 'custom';
+const weaponsOK = () => !(window.sayaRok === 3) && (gameMode === 'adv' || gameMode === 'duo' || gameMode === 'custom');
 const BOSS_BOMB_MAX = 2;
 
 // world ke hisaab se damage
@@ -1013,7 +1013,7 @@ SUB_SCREENS.chars = drawChars; SUB_SCREENS.shop = drawShop;
 // ---------- ⭐ Teesra sitara ab time se (Adventure / Duo) ----------
 // Par time aaram ka: level ki lambai / 4 khaane-per-sec + 25 sec; boss level 75 sec. Purane mile sitare kabhi kam nahi hote.
 let lvFrames = 0, lvKey = '';
-const parSec = () => curDef && curDef.boss ? 75 : Math.round((level ? level.w : 200) / 4) + 25;
+const parSec = () => curDef && curDef.boss ? 75 : Math.round((level ? level.w0 || level.w : 200) / 4) + 25;
 const fmtS = f => { const s = Math.floor(f / 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 { const base = loadLevel; loadLevel = function (...a) {
   base(...a);
@@ -1047,7 +1047,7 @@ const fmtS = f => { const s = Math.floor(f / 60); return `${Math.floor(s / 60)}:
 // ---------- Minimap: upar patti, kahan ho / checkpoint / portal / peeche ki aafat ----------
 function drawMinimap() {
   if (state !== 'playing' || !level || !player || (curDef && curDef.boss) || gameMode === 'endless' || level.w < 80) return;
-  const x0 = W / 2 - 150, y = 46, w = 300, sx = v => x0 + Math.max(0, Math.min(1, v / (level.w * TILE))) * w;
+  const x0 = W / 2 - 150, y = 46, w = 300, sx = v => x0 + Math.max(0, Math.min(1, v / ((level.w0 || level.w) * TILE))) * w;
   ctx.fillStyle = 'rgba(10,14,30,0.5)'; rr(x0 - 8, y - 6, w + 16, 12, 6); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x0, y - 1, w, 2);
   ctx.fillStyle = 'rgba(165,214,167,0.75)'; ctx.fillRect(x0, y - 1, sx(player.x) - x0, 2); // kitna chal liya
@@ -1853,7 +1853,7 @@ function gbMove(b, p) {
   const anger = b.maxHp - b.hp, floorY = 15 * TILE - b.h + 6;
   const minX = (ARENA_LEFT + 1) * TILE, maxX = level.w * TILE - TILE - b.w;
   const hoverY = 2.6 * TILE + Math.sin(frame * 0.045) * 12;
-  if (b.kind === 'saya') { const ph = b.hp > b.maxHp * 2 / 3 ? 1 : b.hp > b.maxHp / 3 ? 2 : 3; if (ph !== b.phase) { b.phase = ph; shake = 12; toast(L2(`Saya ka roop ${ph}!`, `Shadow form ${ph}!`), '#ea80fc'); } }
+  if (b.kind === 'saya' && typeof sayaDaur === 'function') sayaDaur(b); else if (b.kind === 'saya') { const ph = b.hp > b.maxHp * 2 / 3 ? 1 : b.hp > b.maxHp / 3 ? 2 : 3; if (ph !== b.phase) { b.phase = ph; shake = 12; toast(L2(`Saya ka roop ${ph}!`, `Shadow form ${ph}!`), '#ea80fc'); } }
   if (b.mode === 'hover') {
     const target = Math.max(minX, Math.min(maxX, p.x + p.w / 2 - b.w / 2));
     const spd = 1.3 + anger * 0.22;
