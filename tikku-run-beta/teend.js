@@ -288,3 +288,16 @@ let _barfRok = 0;
   for (const s of gshots) if (s.hathGola && !gfxBossShot(s.x, s.y, 46, Math.atan2(s.vy, s.vx))) { ctx.fillStyle = s.ice ? '#b3e5fc' : '#ff6d00'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
   const A = b.hA; if (!A || b.dead) return; const k = A.k === 'phenk' ? (A.i === 0 ? Math.min(1, A.t / 26) * (A.t < 31 ? 1 : 0) : A.t < 15 ? A.t / 15 : 0) : A.k === 'zameen' ? (A.t < 20 ? Math.min(1, A.t / 10) : 0) : Math.min(1, A.t / 10); if (k <= 0) return; // haath mein chamak badhti hai = bachne ka ishaara
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const f of A.k === 'phenk' ? [b.face] : [b.face, -b.face]) { const h = hathPt(b, f), r = 24 * k + Math.sin(frame * 0.6) * 2; if (r <= 1) continue; const g = ctx.createRadialGradient(h.x, h.y, 1, h.x, h.y, r); if (b.kind === 'magmo') { g.addColorStop(0, 'rgba(255,250,200,1)'); g.addColorStop(0.4, 'rgba(255,150,30,0.85)'); g.addColorStop(1, 'rgba(255,60,0,0)'); } else { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(120,210,255,0.85)'); g.addColorStop(1, 'rgba(40,130,255,0)'); } ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.x, h.y, r, 0, 7); ctx.fill(); } ctx.restore(); }; }
+
+// ================= SAVAARI: bike aur glider hataye (sirf skateboard + rocket). Jisne kharida tha uske sikke wapas =================
+delete VEHS.bike; delete VEHS.glider; delete VSKINS.race;
+function savaariSaaf() {
+  const q = P(); let n = 0; if (!Array.isArray(q.vehs)) return;
+  for (const [k, d] of [['bike', 12], ['glider', 8]]) if (q.vehs.includes(k)) { q.vehs = q.vehs.filter(v => v !== k); n += d; }
+  if (Array.isArray(q.vskins) && q.vskins.includes('race')) { q.vskins = q.vskins.filter(v => v !== 'race'); n += 8; }
+  if (q.vskin) delete q.vskin.bike; if (q.veh && !VEHS[q.veh]) q.veh = '';
+  if (n) { q.sikke += n; persist(); setTimeout(() => toast(L2(`Bike aur glider hat gaye: 🪙 ${n} sikke wapas!`, `Bike and glider removed: 🪙 ${n} refunded!`), '#ffe082'), 1800); }
+}
+savaariSaaf();
+{ const base = loadLevel; loadLevel = function () { savaariSaaf(); return base.apply(this, arguments); }; }
+{ const base = armoryItems; armoryItems = function () { savaariSaaf(); return base.apply(this, arguments); }; }
