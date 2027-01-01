@@ -810,11 +810,11 @@ function drawQuickArm() {
 // ---------- Lambe levels: Adventure / Duo mein har normal level ~2x lamba ----------
 // Purana level waisa hi rehta hai; portal hata ke uske aage checkpoint + naya hissa (level ke hisaab se mushkil)
 // aur ant mein portal. Time Trial / Boss Rush / Daily mein asli chhota level hi (purane record barabar rahein).
-const LONG_MAX = 560; // ab ~2.5x lamba
+const LONG_MAX = 690; // ab ~2.5x lamba
 function longDef(i) {
   const def = LEVELS[i];
   if (!def || def.boss || def.short) return def;
-  const ext = Math.min(Math.round(def.w * 1.5), LONG_MAX - def.w);
+  const ext = Math.min(Math.round(def.w * 2.1), LONG_MAX - def.w);
   if (ext < 60) return def;
   return Object.assign({}, def, { w: def.w + ext, origW: def.w, build(L) {
     const P2 = Object.create(L); // purane level ka portal mat rakho
@@ -859,7 +859,7 @@ function thinPowers(i) {
     base(i, keep || {}, d);
     thinPowers(i);
     if (d.origW) timeLeft = Math.round(timeLeft * d.w / d.origW * 0.5); // time kam: ⏰ ghadiyan uthao (har diye ke paas +20s)
-    else if (d.world && !d.boss) timeLeft = Math.round(timeLeft * 1.15); // World 4+ bhi ab ~2x lambe
+    else if (d.world && !d.boss) timeLeft = Math.round(timeLeft * 1.45); // World 4+ bhi ab ~2x lambe
     return;
   }
   return base(i, keep, def);
@@ -996,7 +996,7 @@ MENU_STATES.add('chal');
   if (state === 'chal') return chalItems();
   const it = base();
   if (state === 'modes') it.splice(it.length - 1, 0, { label: () => L2('⚡ CHALLENGE (Jaldi Karo / Peecha)', '⚡ CHALLENGES (Hurry / Chase)'),
-    act: () => { SFX.tick(); menuSel = 0; goState('chal'); }, d: () => L2('Har world ke 2 khaas level: ghadi se race, ya peeche se lava/badh/toofan', 'Two special levels per world: race the clock, or outrun lava / flood / storm') });
+    act: () => { SFX.tick(); menuSel = 0; goState('chal'); }, d: () => L2('World 1-3 ke 2-2 khaas level: ghadi se race, ya peeche se lava/badh/toofan', 'Two special levels each for Worlds 1-3: race the clock, or outrun lava / flood / storm') });
   return it;
 }; }
 // modes mein ab 8 button: thoda chhote taaki neeche ka likha na dhake
@@ -1370,21 +1370,21 @@ Object.assign(THEMES, {
 Object.assign(NODE_COL, { deepsea: '#00838f', neon: '#d500f9', volcano: '#dd2c00', space: '#3949ab', ulta: '#8e24aa', crystal: '#00bcd4' });
 
 const NW = LEVELS.length;                 // World 4 ka pehla level (index)
-const wsIdx = w => NW + (w - 4) * 6;      // world w ka pehla level
-const worldOf = i => i >= NW ? 4 + Math.floor((i - NW) / 6) : i <= W1_END ? 1 : i <= W2_END ? 2 : 3;
+const wsIdx = w => NW + (w - 4) * 8;      // world w ka pehla level
+const worldOf = i => i >= NW ? 4 + Math.floor((i - NW) / 8) : i <= W1_END ? 1 : i <= W2_END ? 2 : 3;
 const WORLDS = {
   4: { theme: 'deepsea', boss: 'octo', flyer: 'jelly', emo: '🌊', name: { hi: 'Gehra Samundar', en: 'Deep Sea' },
-       lv: ['Moonga Bagh', 'Doobi Naav', 'Jellyfish Ghati', 'Andheri Khai', 'Bhanwar', 'Kaalu ka Adda'] },
+       lv: ['Moonga Bagh', 'Doobi Naav', 'Jellyfish Ghati', 'Andheri Khai', 'Bhanwar', 'Kaalu ka Adda', 'Seep ki Ghati', 'Neeli Surang'] },
   5: { theme: 'neon', boss: 'robo', flyer: 'drone', emo: '🌃', name: { hi: 'Neon Shehar', en: 'Neon City' },
-       lv: ['Neon Galiyan', 'Chhat se Chhat', 'Switch Ghar', 'Robo Factory', 'Laser Galiyara', 'Robo-Raja ka Tower'] },
+       lv: ['Neon Galiyan', 'Chhat se Chhat', 'Switch Ghar', 'Robo Factory', 'Laser Galiyara', 'Robo-Raja ka Tower', 'Bijli Bazaar', 'Signal Tower'] },
   6: { theme: 'volcano', boss: 'dragon', flyer: 'spirit', emo: '🌋', name: { hi: 'Jwalamukhi Dweep', en: 'Volcano Isle' },
-       lv: ['Garam Ret', 'Fuvvaron ki Ghati', 'Raakh ka Jungle', 'Pighla Pul', 'Lava ka Jwaar', 'Agni Dragon ki Gufa'] },
+       lv: ['Garam Ret', 'Fuvvaron ki Ghati', 'Raakh ka Jungle', 'Pighla Pul', 'Lava ka Jwaar', 'Agni Dragon ki Gufa', 'Angaar Ghati', 'Kaala Pahaad'] },
   7: { theme: 'space', boss: 'ufo', flyer: 'ufo', emo: '🚀', name: { hi: 'Antariksh', en: 'Outer Space' }, grav: 0.5,
-       lv: ['Rocket Launch', 'Asteroid Belt', 'Space Station', 'Laal Grah', 'Black Hole ka Kinara', 'Ufo-Raja ka Jahaz'] },
+       lv: ['Rocket Launch', 'Asteroid Belt', 'Space Station', 'Laal Grah', 'Black Hole ka Kinara', 'Ufo-Raja ka Jahaz', 'Tara Mandal', 'Toota Satellite'] },
   8: { theme: 'ulta', boss: 'ghadi', flyer: 'clock', emo: '🙃', name: { hi: 'Ulta Mahal', en: 'Upside Palace' },
-       lv: ['Ulta Darwaza', 'Tairte Kamre', 'Ghadi Ghar', 'Sheesh Mahal', 'Ulti Galiyan', 'Jaadugar Ghadi'] },
+       lv: ['Ulta Darwaza', 'Tairte Kamre', 'Ghadi Ghar', 'Sheesh Mahal', 'Ulti Galiyan', 'Jaadugar Ghadi', 'Jhoomar Hall', 'Ulti Seedhiyan'] },
   9: { theme: 'crystal', boss: 'saya', flyer: 'shadow', emo: '💎', name: { hi: 'Crystal ka Dil', en: 'Crystal Heart' },
-       lv: ['Chamakti Gufa', 'Tooti Seedhi', 'Saaye ka Raasta', 'Dil ki Dhadkan', 'Sab Milke', 'Andhera Saya'] },
+       lv: ['Chamakti Gufa', 'Tooti Seedhi', 'Saaye ka Raasta', 'Dil ki Dhadkan', 'Sab Milke', 'Andhera Saya', 'Heera Khadaan', 'Noor ki Surang'] },
 };
 const P_SUIT_LV = { 4: [0, 2], 5: [0, 2], 6: [0, 2] }; // Space Suit ke 6 hisse kahan chhupe hain
 const suitParts = () => Object.keys(P().parts || {}).length;
@@ -1451,7 +1451,7 @@ function worldDef(w, k) {
     };
     return def;
   }
-  def.w = Math.round(((twist ? 236 : 206 + k * 10) + (w - 4) * 4) * 2.1); // ab lambe levels
+  def.w = Math.round(((twist ? 236 : 206 + (k > 5 ? 34 : k * 10)) + (w - 4) * 4) * 2.6); // ab lambe levels
   if (w === 4) def.water = [[18, 3, def.w - 22, 14]];
   if (w === 9 && twist) def.water = [[18, 3, 118, 14]];
   if (w === 4 && twist) def.current = -0.75;            // Bhanwar: paani peeche dhakelta hai
@@ -1462,11 +1462,11 @@ function worldDef(w, k) {
   def.build = function (L) {
     const r = makeRng(5000 + w * 101 + k * 13), len = this.w;
     const X = this.X = { vents: [], tanks: [], geysers: [], zones: [], switches: [], lasers: [], orbs: [], parts: [] };
-    const d0 = Math.min(0.92, 0.42 + (w - 4) * 0.08 + k * 0.04);
+    const d0 = Math.min(0.92, 0.42 + (w - 4) * 0.08 + Math.min(k, 4) * 0.04);
     L.ground(0, 17); L.set(3, 14, '@'); L.row(7, 11, pickR(r, ['CPC', 'CUC', 'CRC', 'CWC']));
     if (w === 7) X.tanks.push([12, 12]);
     let x = 18, cpi = 0, sec = false;
-    const cps = [1, 2, 3].map(n => Math.floor(len * n / 4)); // lamba level: 3 diye (pehle 5)
+    const cps = [1, 2, 3, 4].map(n => Math.floor(len * n / 5)); // lamba level: 3 diye (pehle 5)
     const pool = CHUNKS.filter((_, n) => !(this.tide && (n === 3 || n === 10)));
     while (x < len - 24) {
       if (cpi < cps.length && x >= cps[cpi]) {
@@ -1498,8 +1498,8 @@ function worldDef(w, k) {
   };
   return def;
 }
-for (let w = 4; w <= 9; w++) for (let k = 0; k < 6; k++) LEVELS.push(worldDef(w, k));
-for (let w = 4; w <= 9; w++) RUSH.push(wsIdx(w) + 5);
+for (let w = 4; w <= 9; w++) for (const k of [0, 1, 2, 3, 6, 7, 4, 5]) LEVELS.push(worldDef(w, k));
+for (let w = 4; w <= 9; w++) RUSH.push(wsIdx(w) + 7);
 // Baadal Raja ko pehle hi hara chuke ho to World 4 khul jaaye
 if ((save.stars[NW - 1] || 0) > 0 && save.unlocked < NW) { save.unlocked = NW; persist(); }
 
@@ -2014,7 +2014,7 @@ const storySeen = w => (P().wstory || {})[w];
 const markStory = w => { P().wstory = P().wstory || {}; P().wstory[w] = 1; persist(); };
 { const base = afterClear; afterClear = function () {
   const i = levelIndex, adv = gameMode === 'adv' || gameMode === 'duo';
-  const wn = i === NW - 1 ? 3 : i >= NW && (i - NW) % 6 === 5 ? worldOf(i) : 0;
+  const wn = i === NW - 1 ? 3 : i >= NW && (i - NW) % 8 === 7 ? worldOf(i) : 0;
   if (!adv || !wn) return base();
   track('world-' + (i + 1) + '-clear', 'World ' + (i + 1) + ' paar kiya'); saveHighScore();
   checkpoint = null; levelDeaths = 0;
@@ -2088,11 +2088,11 @@ if (STR.en.charDesc) STR.en.charDesc.gubbu = 'Alien friend: floats in the air fo
 
 // ---------- World Map: 3 panne (World 1-3, 4-6, 7-9) ----------
 const mapPage = () => mapSel < NW ? 0 : mapSel < wsIdx(7) ? 1 : 2;
-const pageNode = i => { const j = i - NW, row = Math.floor(j / 6) % 3, c = j % 6; return { x: 120 + (row === 1 ? 5 - c : c) * 144, y: 122 + row * 108 + Math.sin(c * 1.4) * 6 }; };
+const pageNode = i => { const j = i - NW, row = Math.floor(j / 8) % 3, c = j % 8; return { x: 82 + (row === 1 ? 7 - c : c) * 113, y: 122 + row * 108 + Math.sin(c * 1.4) * 6 }; };
 function goPage(pg) {
   const first = pg === 0 ? 0 : pg === 1 ? NW : wsIdx(7), maxU = Math.min(save.unlocked, LEVELS.length - 1);
   if (first > maxU) { toast(L2(`World ${pg === 1 ? 4 : 7} abhi band hai - pehle pichhla world jeeto`, `World ${pg === 1 ? 4 : 7} is locked - beat the world before it`), '#ffcc80'); SFX.bump(); return; }
-  SFX.tick(); mapSel = pg === 0 ? Math.min(maxU, NW - 1) : Math.min(maxU, first + 5 + (pg === 1 ? 12 : 12));
+  SFX.tick(); mapSel = pg === 0 ? Math.min(maxU, NW - 1) : Math.min(maxU, first + 23);
 }
 function drawPageArrows(pg) {
   if (pg > 0) drawButton(pg === 1 ? '◀ W1-3' : '◀ W4-6', 150, 14, 130, 44, false, () => goPage(pg - 1), 17);
@@ -2111,11 +2111,11 @@ function drawPageArrows(pg) {
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(W / 2 - 190, 12, 380, 48, 14); ctx.fill();
   text(title, W / 2, 37, 30, '#ffcc4d');
   drawPageArrows(pg);
-  const maxU = Math.min(save.unlocked, LEVELS.length - 1), i0 = pg === 1 ? NW : wsIdx(7), i1 = i0 + 18;
+  const maxU = Math.min(save.unlocked, LEVELS.length - 1), i0 = pg === 1 ? NW : wsIdx(7), i1 = i0 + 24;
   ctx.save(); ctx.setLineDash([1, 13]); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(198,40,40,0.85)';
   ctx.beginPath(); for (let i = i0; i < i1; i++) { const n = pageNode(i); i === i0 ? ctx.moveTo(n.x, n.y) : ctx.lineTo(n.x, n.y); } ctx.stroke(); ctx.restore();
   for (let r = 0; r < 3; r++) { // world ka naam
-    const w = (pg === 1 ? 4 : 7) + r, n = pageNode(i0 + r * 6), open = maxU >= i0 + r * 6;
+    const w = (pg === 1 ? 4 : 7) + r, n = pageNode(i0 + r * 8), open = maxU >= i0 + r * 8;
     const lbl = `${WORLDS[w].emo} WORLD ${w}: ${WORLDS[w].name[lang]}` + (w === 7 && !hasSuit() ? `  🚀🔒 (🪙20 / 🧩${suitParts()}/6)` : '');
     ctx.font = 'bold 14px system-ui, sans-serif'; const tw = ctx.measureText(lbl).width + 24;
     const lx = r === 1 ? Math.min(W - 10 - tw, n.x - tw + 30) : Math.max(10, n.x - 30);
@@ -2746,7 +2746,7 @@ function runAutotest() {
     let sl = -1; for (let k = wsIdx(5); k < wsIdx(6) && sl < 0; k++) { startL(k); if (wObj.sw.length) sl = k; }
     if (sl >= 0) { const s = wObj.sw[0]; player.x = s.x + 4; player.y = 15 * TILE - player.h; player.vy = 0; tick(3); r.door = s.on && level.grid[10][s.door] === '.'; } else r.door = 'no switch';
     // jwalamukhi: lava jwaar
-    startL(wsIdx(6) + 4); const l1 = lives; player.x = 30 * TILE; player.y = 15 * TILE - player.h; player.invuln = 0; player.star = 0; player.shield = false; player.leaf = false;
+    startL(wsIdx(6) + 6); const l1 = lives; player.x = 30 * TILE; player.y = 15 * TILE - player.h; player.invuln = 0; player.star = 0; player.shield = false; player.leaf = false;
     wObj.t = 250; tick(2); r.tide = lives < l1 || player.dying || player.invuln > 0;
     // antariksh: kam gravity, oxygen ghatta hai, jetpack; Space Suit ke bina nahi
     startL(wsIdx(7)); const a0 = player.air; tick(10); r.o2 = player.air < a0 && curDef.grav === 0.5;
@@ -2763,11 +2763,11 @@ function runAutotest() {
     gameMode = 'adv'; startL(NW - 1); levelIndex = NW - 1; afterClear(); const st1 = state;
     for (let f = 0; f < 50 && state === 'story'; f++) finishStory();
     r.toW4 = st1 === 'story' && state === 'ready' && levelIndex === NW;
-    startL(wsIdx(9) + 5); levelIndex = wsIdx(9) + 5; afterClear(); for (let f = 0; f < 50 && state === 'story'; f++) finishStory();
+    startL(wsIdx(9) + 7); levelIndex = wsIdx(9) + 7; afterClear(); for (let f = 0; f < 50 && state === 'story'; f++) finishStory();
     r.win9 = state === 'win';
     // map ke panne
     gameMode = 'adv'; save.unlocked = LEVELS.length - 1;
-    for (const m of [3, NW + 2, NW + 9, wsIdx(7) + 1, wsIdx(9) + 5]) { state = 'map'; mapSel = m; ui = []; render(); }
+    for (const m of [3, NW + 2, NW + 9, wsIdx(7) + 1, wsIdx(9) + 7]) { state = 'map'; mapSel = m; ui = []; render(); }
     r.map = true;
     render();
     for (const k of Object.keys(r)) if (r[k] !== true && k !== 'count' && k !== 'bosses') out.errors.push('worlds: ' + k + ' ' + JSON.stringify(r[k]));

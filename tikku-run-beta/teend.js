@@ -334,3 +334,50 @@ const paaniKaun = c => TAIRAK.includes(c) ? c : 'fox';
 POWERS.robot = [['🚀', 'Hawa mein +1 jump, laser (F)', '+1 air jump, eye laser (F)'], ['🛸', 'Drone saathi (sirf Bolt-u)', 'Drone buddy (Bolt-u only)'], ['🫧', 'Space mein oxygen nahi chahiye', 'Needs no oxygen in Space']];
 POWERS.gubbu.push(['🫧', 'Space mein oxygen nahi chahiye', 'Needs no oxygen in Space']);
 POWERS.fox.push(['🌊', 'Paani mein tairta hai (saans lo)', 'Swims (needs air)']); POWERS.turtle.push(['🌊', 'Paani mein bina saans tairta', 'Swims without air']);
+
+// ================= CHHUPE KAMRE: har world ke lagbhag aadhe level mein, bahar se bilkul pahaadi. Waisi hi NAKLI pahaadiyan bhi =================
+// Andar khazane (crystal) wale level ka dwar. Koi darar nahi: bas paas khade ho to kabhi-kabhi ek halki chamak.
+const CHHUPE = new Set([1, 2, 4, 6, 8, 10, 13, 15, 17, 19, 21]), CHHUPE_W = { 4: [0, 2, 3, 7], 5: [0, 2, 1, 6], 6: [0, 2, 3, 7], 7: [1, 3, 6, 7], 8: [0, 2, 3, 7], 9: [1, 2, 3, 6] };
+const chhupaLv = i => i < NW ? CHHUPE.has(i) : !!(LEVELS[i] && !LEVELS[i].boss && CHHUPE_W[LEVELS[i].world].includes(LEVELS[i].wk));
+let _lvI = -1;
+{ const base = buildGrid; buildGrid = function (def) {
+  const g = base(def), i = _lvI; if (i < 0 || !longOn() || !LEVELS[i] || def.boss) return g;
+  const X = def.X, r = makeRng(7100 + i * 97), purane = g.secrets, roke = new Set(); let hid = null;
+  const box = (x1, x2, y1 = 12, y2 = 14) => { for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) g[y][x] = '#'; };
+  if (X) for (const k of ['vents', 'tanks', 'geysers', 'lasers', 'orbs', 'switches', 'zones', 'flips']) for (const v of X[k] || []) { if (typeof v === 'number') roke.add(v); else if (Array.isArray(v)) { if (k === 'zones') for (let q = v[0]; q <= v[1]; q++) roke.add(q); else roke.add(v[0]); } else { roke.add(v.x); roke.add(v.door); } }
+  for (const s of purane) { box(s.x1, s.x2 + 1, s.y1 - 1, s.y2); for (let x = s.x1 - 3; x <= s.x2 + 4; x++) roke.add(x); } // purana kamra = ab thos pahaadi
+  const jagah = (a, b, n) => { const C = []; for (let x = Math.max(16, Math.floor(def.w * a)); x < def.w * b - n; x++) { let ok = true; for (let c = x - 3; c <= x + n + 2 && ok; c++) { if (g[15][c] !== '#' || roke.has(c)) ok = false; for (let y = 8; y <= 14 && ok; y++) if (!'.GSHV'.includes(g[y][c])) ok = false; } if (ok) C.push(x); } return C.length ? C[Math.floor(r() * C.length)] : -1; };
+  const saaf = (x, n) => { for (let c = x - 1; c <= x + n; c++) for (let y = 11; y <= 14; y++) if (g[y][c] !== '#') g[y][c] = '.'; for (let c = x - 4; c <= x + n + 3; c++) roke.add(c); };
+  const khaas = X && X.parts && X.parts.length, N = 9;
+  if (chhupaLv(i) || khaas) { let x = -1; for (const [a, b] of [[0.3, 0.72], [0.18, 0.86]]) if (x < 0) x = jagah(a, b, N);
+    if (x < 0 && purane[0]) { x = purane[0].x1 - 2; } // jagah na mile to purani hi pahaadi, 2 khaane mota
+    if (x >= 0) { const ulta = r() < 0.5, a = ulta ? x + 1 : x, b = ulta ? x + N - 1 : x + N - 2; saaf(x, N); box(x, x + N - 1); for (let y = 13; y <= 14; y++) for (let c = a; c <= b; c++) g[y][c] = '.'; hid = { x1: a, y1: 13, x2: b, y2: 14, ulta }; if (khaas) for (const p of X.parts) { p.x = Math.floor((a + b) / 2) + 1; p.y = 13; } } }
+  const nk = hid && !purane.length ? 2 : 1; for (let q = 0; q < nk; q++) { const n = 7 + Math.floor(r() * 4), x = jagah(0.15, 0.9, n); if (x >= 0) { saaf(x, n); box(x, x + n - 1); } } // nakli pahaadi
+  g.secrets = hid ? [hid] : []; return g; }; }
+{ const base = loadLevel; loadLevel = function (i, keep, def) { _lvI = def === undefined && typeof i === 'number' ? i : -1; try { const r = base.apply(this, arguments); _hidChamak(); return r; } finally { _lvI = -1; } }; }
+function _hidChamak() { const s = level && level.secrets[0]; if (!s || s.ulta === undefined) return; for (let x = s.x1 + 2; x <= s.x2 - 1; x++) gems.push({ x: x * TILE + 8, y: 13 * TILE + 6, w: 16, h: 20, phase: x * 0.7, bonus: true }); }
+// level.hid: duniya.js ka khazana dwar sirf chhupe kamre mein
+{ const base = setupDuniya; setupDuniya = function () { level.hid = !!(level.secrets[0] && level.secrets[0].ulta !== undefined); return base.apply(this, arguments); }; }
+// dikhane mein: jab tak mila nahi, kamra thos zameen hai aur andar ki cheezein dikhti nahi
+{ const base = renderWorld; renderWorld = function () {
+  const S = level && state !== 'title' ? level.secrets.filter(s => !s.found && s.ulta !== undefined) : []; if (!S.length) return base.apply(this, arguments);
+  const G = level.grid, pur = [], andar = (x, y) => S.some(s => x >= s.x1 * TILE - 6 && x < (s.x2 + 1) * TILE + 6 && y >= (s.y1 - 1) * TILE && y <= (s.y2 + 1) * TILE + 2), g0 = gems, d0 = diye, dr = door, s0 = level.secrets;
+  for (const s of S) for (let y = s.y1; y <= s.y2; y++) for (let x = s.x1; x <= s.x2; x++) { pur.push([y, x, G[y][x]]); G[y][x] = '#'; }
+  gems = gems.filter(q => !andar(q.x + 8, q.y + 10)); diye = diye.filter(q => !andar(q.x, q.y - 8)); if (door && andar(door.x + 16, door.y + 30)) door = null; level.secrets = s0.filter(s => !S.includes(s));
+  const g1 = gems, d1 = diye; try { return base.apply(this, arguments); } finally { for (const [y, x, c] of pur) G[y][x] = c; if (gems === g1) gems = g0; if (diye === d1) diye = d0; door = dr; level.secrets = s0; } }; }
+{ const base = updatePlaying; updatePlaying = function () { const r = base.apply(this, arguments); // ishaara: muh ke paas ruko to halki chamak
+  if (state === 'playing' && level) for (const s of level.secrets) if (!s.found && s.ulta !== undefined && frame % 170 === 0) { const ex = (s.ulta ? s.x2 + 1 : s.x1) * TILE, ey = 14.3 * TILE; if (alivePlayers().some(p => Math.abs(p.x + p.w / 2 - ex) < 100 && Math.abs(p.y - ey) < 90)) for (let k = 0; k < 3; k++) particles.push({ x: ex + (Math.random() - 0.5) * 8, y: ey - Math.random() * 26, vx: (s.ulta ? 1 : -1) * 0.3, vy: -0.4, g: 0, r: 1.8, life: 34, color: '#b3e5fc' }); }
+  return r; }; }
+
+// ================= PURANI PROGRESS: World 4-9 mein 6 ki jagah 8 level. Purane number naye number par =================
+const nayaNo = i => { if (i < NW) return i; const j = i - NW, w = Math.floor(j / 6), k = j % 6; return NW + w * 8 + (k < 4 ? k : k + 2); };
+function lv8(sv) { if (!sv || sv.lv8) return sv; const M = o => { const n = {}; for (const k in o || {}) { const m = /^(L?)(\d+)$/.exec(k); n[m ? m[1] + nayaNo(+m[2]) : k] = o[k]; } return n; };
+  if (Array.isArray(sv.stars)) { const n = []; sv.stars.forEach((v, i) => { if (v != null) n[nayaNo(i)] = v; }); for (let i = 0; i < n.length; i++) if (n[i] === undefined) n[i] = 0; sv.stars = n; }
+  if (sv.times) { sv.times = M(sv.times); for (const k in sv.times) if (+k >= NW) delete sv.times[k]; } /* World 4+ ke level badal gaye: purana time ab barabar nahi */ if (typeof sv.unlocked === 'number') sv.unlocked = nayaNo(sv.unlocked); const q = sv.plus; if (q) for (const k of ['diye', 'mini', 'diyeFull', 'doors', 'room']) if (q[k]) q[k] = M(q[k]); sv.lv8 = 1; return sv; }
+if (!save.lv8) { try { for (let i = NW; i < NW + 36; i++) localStorage.removeItem('tikkuRunGhost' + i); } catch (e) { /* koi baat nahi */ }
+  lv8(save); save.unlocked = Math.min(save.unlocked, LEVELS.length - 1); persist(); }
+{ const base = mergeSave; mergeSave = function (r) { return base.call(this, r ? lv8(JSON.parse(JSON.stringify(r))) : r); }; }
+
+// ---- modes ki chhoti gadbad: Boss Rush ke ant mein 11/10, aur patti ka button ke upar aana
+{ const base = runOver; runOver = function () { const r = base.apply(this, arguments); if (rushIdx >= RUSH.length) rushIdx = RUSH.length - 1; return r; }; }
+{ const base = drawToasts; drawToasts = function () { if (!toasts.length || !(state === 'result' || state === 'win' || state === 'gameover' || state === 'map')) return base.apply(this, arguments); ctx.save(); ctx.translate(812 - W / 2 * 0.6, 436 - (H - 64) * 0.6); ctx.scale(0.6, 0.6); try { return base.apply(this, arguments); } finally { ctx.restore(); } }; }

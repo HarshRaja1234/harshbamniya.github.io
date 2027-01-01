@@ -121,7 +121,7 @@ function setupDuniya() {
     }
   }
   // 🚪 chhupa dwar → khazana kamra
-  if (levelIndex % 3 === 1) {
+  if (typeof chhupaLv === 'function' ? level.hid : levelIndex % 3 === 1) {
     let s = null;
     const sec = level.secrets[0];
     if (sec) for (let tx = sec.x1; tx <= sec.x2 && !s; tx++) for (let ty = sec.y2; ty >= sec.y1 && !s; ty--) if (standable(tx, ty)) s = { tx, ty };
