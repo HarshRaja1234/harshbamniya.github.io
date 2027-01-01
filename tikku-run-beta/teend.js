@@ -377,6 +377,8 @@ function lv8(sv) { if (!sv || sv.lv8 || (sv.plus && sv.plus.lv8)) return sv; con
 if (BETA) P().lv8 = 1; // beta ki save pehle hi badal chuki
 if (!P().lv8) { try { for (let i = NW; i < NW + 36; i++) localStorage.removeItem('tikkuRunGhost' + i); } catch (e) { /* koi baat nahi */ }
   lv8(save); save.unlocked = Math.min(save.unlocked, LEVELS.length - 1); persist(); }
+// SEASON 2 (2027-01-02): sabka score aur progress naye sire se. Phone ki save index.html reset karta hai; yahan online wali purani save progress wapas na laaye
+const SEASON = 2; P().season = SEASON;
 { const base = mergeSave; mergeSave = function (r) { const q = base.call(this, r ? lv8(JSON.parse(JSON.stringify(r))) : r); P().lv8 = 1; return q; }; }
 
 // ---- modes ki chhoti gadbad: Boss Rush ke ant mein 11/10, aur patti ka button ke upar aana
@@ -531,3 +533,7 @@ const DJ_COL = ['#66bb6a', '#ffca28', '#ef5350'];
 { const base = updateMap; updateMap = function () { if (longOn() && hit('KeyE')) { save.set.diff = (save.set.diff + 1) % 3; persist(); SFX.tick(); } return base.apply(this, arguments); }; }
 // dost diye jalate jaayein to gufa ka andhera kam hota jaaye
 { const base = drawLighting; drawLighting = function () { if (window.sayaRok !== 4 || !sayaDost) return base.apply(this, arguments); if (sayaDost >= 8) return; ctx.save(); ctx.globalAlpha = 1 - sayaDost / 8; try { return base.apply(this, arguments); } finally { ctx.restore(); } }; }
+
+{ const base = mergeSave; mergeSave = function (r) { if (BETA || !r || (r.plus && r.plus.season === SEASON)) { const q = base.apply(this, arguments); P().season = SEASON; return q; }
+  for (const k of ['grantClaimed', 'refClaimed', 'champWk']) save[k] = Math.max(+save[k] || 0, +r[k] || 0); save.refDone = save.refDone || !!r.refDone; if (!save.refBy && r.refBy) save.refBy = r.refBy; if (!save.lastName && r.lastName) save.lastName = r.lastName; P().season = SEASON; }; } // purane season se sirf: kaun se kharide/inaam wale gems pehle hi mil chuke
+try { if (localStorage.getItem('tikkuRunS2Baat')) { localStorage.removeItem('tikkuRunS2Baat'); setTimeout(() => toast(L2('🏁 Naya season! Sabka score aur progress zero se', '🏁 New season! Everyone starts from zero'), '#ffe082'), 1500); } } catch (e) { /* koi baat nahi */ }

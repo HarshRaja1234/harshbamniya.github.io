@@ -181,15 +181,19 @@
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
 </script>
-<script src="game.js?v=81"></script>
-<script src="plus.js?v=81"></script>
-<script src="gfx.js?v=81"></script>
-<script src="dushman.js?v=81"></script>
-<script src="naya.js?v=81"></script>
-<script src="duniya.js?v=81"></script>
-<script src="teend.js?v=81"></script>
-<script>window.T3V=81</script>
+<script>/* season 2: purani progress ek baar reset, purani copy tikkuRunSaveS1 mein */
+try { if (!/-beta\//.test(location.pathname) && localStorage.getItem('tikkuRunSeason') !== '2') { var o = localStorage.getItem('tikkuRunSave'), n = null;
+  if (o) { var s = JSON.parse(o) || {}; localStorage.setItem('tikkuRunSaveS1', JSON.stringify({ save: o, hs: localStorage.getItem('tikkuRunHighScore') })); n = { set: s.set, lastName: s.lastName || '', grantClaimed: s.grantClaimed || 0, refBy: s.refBy || '', refDone: !!s.refDone, refClaimed: s.refClaimed || 0, champWk: s.champWk || 0 }; if (!n.set) delete n.set; localStorage.setItem('tikkuRunSave', JSON.stringify(n)); localStorage.setItem('tikkuRunS2Baat', '1'); }
+  localStorage.removeItem('tikkuRunHighScore'); for (var i = 0; i < 90; i++) localStorage.removeItem('tikkuRunGhost' + i); localStorage.setItem('tikkuRunSeason', '2'); } } catch (e) {}</script>
+<script src="game.js?v=82"></script>
+<script src="plus.js?v=82"></script>
+<script src="gfx.js?v=82"></script>
+<script src="dushman.js?v=82"></script>
+<script src="naya.js?v=82"></script>
+<script src="duniya.js?v=82"></script>
+<script src="teend.js?v=82"></script>
+<script>window.T3V=82</script>
 <script type="importmap">{"imports":{"three":"./three/three.module.min.js"}}</script>
-<script type="module" src="asli3d.js?v=81"></script>
+<script type="module" src="asli3d.js?v=82"></script>
 </body>
 </html>

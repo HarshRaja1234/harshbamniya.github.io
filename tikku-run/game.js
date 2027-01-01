@@ -4999,7 +4999,7 @@ async function fbHeaders() {
 
 // --- leaderboard: har khiladi ki ek line (uska best score). lb_ = hamesha ka, lbw_ = is hafte ka, lbd_ = aaj ka challenge ---
 const weekKey = () => Math.floor((Date.now() / 864e5 + 3) / 7); // Somvar se shuru hone wala hafta
-const lbColl = (b, per) => b === 'daily' ? 'lbd_' + todayKey() : per === 'week' ? `lbw_${b}_${weekKey()}` : 'lb_' + b;
+const lbColl = (b, per) => b === 'daily' ? 'lbd_s2_' + todayKey() : per === 'week' ? `lbw_s2_${b}_${weekKey()}` : 'lb_s2_' + b;
 let lbCache = {};
 const lbFields = (name, sc, info) => ({ name: { stringValue: String(name).slice(0, 14) }, score: { integerValue: String(Math.floor(sc)) },
   char: { stringValue: String(save.char).slice(0, 10) }, info: { stringValue: String(info || '').slice(0, 20) },
@@ -5524,7 +5524,7 @@ function champView() {
   const wk = lastWeek(), fresh = champData.wk === wk && performance.now() - champData.at < 300000;
   if (champData.st === 'loading' || (champData.st !== 'idle' && fresh)) return champData;
   champData = { ...champData, st: 'loading', at: performance.now() };
-  Promise.all(CHAMP_BOARDS.map(b => lbTop(`lbw_${b}_${wk}`, 3).catch(() => [])))
+  Promise.all(CHAMP_BOARDS.map(b => lbTop(`lbw_s2_${b}_${wk}`, 3).catch(() => [])))
     .then(res => { const rows = {}; CHAMP_BOARDS.forEach((b, i) => { rows[b] = res[i]; }); champData = { st: 'ok', wk, rows, at: performance.now() }; })
     .catch(() => { champData = { st: 'err', wk, rows: {}, at: performance.now() }; });
   return champData;
