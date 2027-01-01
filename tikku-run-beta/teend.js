@@ -145,12 +145,12 @@ const SAAMNE = new Set(["du_meadow-shoot", "du_autumn-walk", "du_autumn-spiky", 
   return base(m, im); }; }
 
 // ---- HD: canvas ko screen ke asli pixel jitna banao (pehle 960x544 kheench kar bada hota tha, isliye dhundhla lagta tha)
-T3.R = 1; T3.max = 2;
+T3.R = 1; T3.max = 2.5;
 function t3Size() { if (!T3.on) return; const r = canvas.getBoundingClientRect(), k = Math.max(1, Math.min(T3.max, Math.round((r.width || W) * (window.devicePixelRatio || 1) / W * 4) / 4)); if (k === T3.R && canvas.width === W * k) return; T3.R = window.T3R = k; canvas.width = W * k; canvas.height = H * k; canvas.style.imageRendering = 'auto'; ctx.setTransform(k, 0, 0, k, 0, 0); if (window.A3D && A3D.ok) A3D.size(); }
 window.addEventListener('resize', () => setTimeout(t3Size, 60)); window.addEventListener('orientationchange', () => setTimeout(t3Size, 320)); setTimeout(t3Size, 0); setTimeout(t3Size, 1500);
 // phone dheema pade to: pehle HD kam, phir 3D band (tasveer wala roop)
-{ let t0 = 0, n = 0, bad = 0; const base = render; render = function () { base.apply(this, arguments); const t = performance.now(), d = t - t0; t0 = t; if (state !== 'playing' || d > 400 || document.hidden) return; n++; if (d > 27) bad++;
-  if (n >= 150) { if (bad > 75) { if (T3.max > 1) { T3.max = T3.max > 1.5 ? 1.5 : 1; t3Size(); } else if (window.A3D && A3D.ok) { A3D.off('dheema'); T3.gl = 0; } } n = bad = 0; } }; }
+{ let t0 = 0, n = 0, bad = 0; const base = render; render = function () { base.apply(this, arguments); const t = performance.now(), d = t - t0; t0 = t; if (state !== 'playing' || d > 400 || document.hidden) return; n++; if (d > 38) bad++;
+  if (n >= 240) { if (bad > 170) { if (T3.max > 1) { T3.max = T3.max > 2 ? 2 : T3.max > 1.5 ? 1.5 : 1; t3Size(); } else if (window.A3D && A3D.ok) { A3D.off('dheema'); T3.gl = 0; } } n = bad = 0; } }; }
 
 // ---- chhupa kamra: aas-paas jaisi hi deewar, bas ek halki si darar
 { const base = drawSecrets; drawSecrets = function () { const d = level && t3Z(level.theme); if (!d) return base();

@@ -16,9 +16,9 @@ A.model = n => A.ok && !!model(n); A.bad = n => { const m = models.get(n); retur
 // ---------------- duniya ke roop ----------------
 const LITE = Q.has('halka3d'), tree = (n, h, sp, z0 = -250, z1 = -820, y = 0, fl = 0) => ({ n, h, sp, z0, z1, y, fl });
 const W3 = {
-  day: [tree('jungle_ped_light', 360, 230), tree('jungle_ped_light', 300, 520, -210, -260), tree('mushroom', 34, 330, -60, -150)], jungle: [tree('jungle_ped_light', 390, 170), tree('baans', 190, 300, -200, -330), tree('mushroom', 34, 300, -60, -150)],
-  temple: [tree('jungle_ped_light', 360, 260), tree('mandir_khamba', 200, 420, -210, -360), tree('baans', 200, 380, -220, -380)], sunset: [tree('laal_chattaan', 330, 520, -480, -900), tree('gufa_patthar_1', 80, 420, -190, -300)],
-  autumn: [tree('patjhad_ped', 330, 250), tree('patjhad_ped_laal', 300, 420)], night: [tree('jungle_ped_light', 360, 220), tree('bada_kaala_ped', 430, 1100, -420, -600), tree('mushroom', 34, 330, -60, -150)],
+  day: [tree('jungle_ped', 360, 230), tree('jungle_ped', 300, 520, -210, -260), tree('mushroom', 34, 330, -60, -150)], jungle: [tree('jungle_ped', 390, 170), tree('baans', 190, 300, -200, -330), tree('mushroom', 34, 300, -60, -150)],
+  temple: [tree('jungle_ped', 360, 260), tree('mandir_khamba', 200, 420, -210, -360), tree('baans', 200, 380, -220, -380)], sunset: [tree('laal_chattaan', 330, 520, -480, -900), tree('gufa_patthar_1', 80, 420, -190, -300)],
+  autumn: [tree('patjhad_ped', 330, 250), tree('patjhad_ped_laal', 300, 420)], night: [tree('jungle_ped', 360, 220), tree('bada_kaala_ped', 430, 1100, -420, -600), tree('mushroom', 34, 330, -60, -150)],
   snow: [tree('barf_ped', 250, 150, -210, -760), tree('barf_dher', 60, 300, -190, -300)], icecave: [tree('rang_crystal_cyan', 130, 210, -190, -520)], cave: [tree('rang_crystal_violet', 130, 260, -190, -520), tree('rang_crystal_cyan', 110, 330, -190, -420)],
   crystal: [tree('rang_crystal_gulabi', 190, 230, -200, -560), tree('rang_crystal_violet', 230, 260, -260, -640), tree('rang_crystal_cyan', 120, 300, -190, -360)], desert: [tree('cactus', 150, 330, -190, -620), tree('laal_chattaan', 260, 900, -600, -900)],
   candy: [tree('lollipop_pink', 250, 330, -200, -560), tree('lollipop_neela', 210, 390, -200, -520), tree('mithai_ghar_pink', 230, 900, -330, -560), tree('mithai_ghar_neela', 230, 1100, -330, -600)],
