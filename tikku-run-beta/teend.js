@@ -136,7 +136,8 @@ const SAAMNE = new Set(["du_meadow-shoot", "du_autumn-walk", "du_autumn-spiky", 
   const n = BG3D[b.kind], real = typeof boss !== 'undefined' && b === boss;
   if (T3.gl && real && n && A3D.model(n)) { if (T3.fl) return; // roshni wali doosri parat 3D mein nahi chahiye
     const c = BCL[b.kind] || ['idle', 'walk', 'slam', 'hit', 'roar'], rage = b.hp <= Math.max(1, Math.ceil(b.maxHp / 3)), mv = Math.abs(b.vx) > 0.3 || b.mode === 'hover' || b.mode === 'rise' || b.mode === 'sink', hurt = b.invuln > 0 || b.flash > 0 || b.mode === 'stun', k = b.dead ? Math.min(1, b.dead / 40) : 0;
-    A3D.put({ key: 'boss', n, x: b.x + b.w / 2, y: b.y + b.h - k * 10, h: d.f[0][3] / 3 * BADA(b.kind), dir: b.face > 0 ? 1 : -1, yaw: (b.face > 0 ? 1 : -1) * 48, clip: b.dead ? c[3] : b.kind === 'robo' && b.mode === 'aim' ? 'idle' : b.saans > 0 || b.gola > 0 && b.gola-- ? c[2] : b.kind === 'robo' && b.mode === 'stun' && !(b.invuln > 0) ? 'sad' : hurt ? c[3] : BOSS_ATTACK.has(b.mode) ? c[2] : mv ? c[1] : rage ? c[4] : c[0], speed: rage ? 1.4 : 1, tilt: -k * 1.45, op: (b.invuln > 0 || b.flash > 0) && frame % 8 < 3 && !b.dead ? 0 : 1, poonch: b.kind === 'dragon' && !b.dead, haath: b.kind === 'robo' && b.mode === 'aim' ? { ...roboHaath(b), a: b.ang } : null, sar: b.kind === 'dragon' && b.saans > 0 ? b.ang : null }); return; }
+    A3D.put({ key: 'boss', n, x: b.x + b.w / 2, y: b.y + b.h - k * 10, h: d.f[0][3] / 3 * BADA(b.kind), dir: b.face > 0 ? 1 : -1, yaw: (b.face > 0 ? 1 : -1) * 48, clip: b.dead ? c[3] : b.kind === 'robo' && b.mode === 'aim' ? 'idle' : b.saans > 0 || b.gola > 0 ? c[2] : b.kind === 'robo' && b.mode === 'stun' && !(b.invuln > 0) ? 'sad' : hurt ? c[3] : BOSS_ATTACK.has(b.mode) ? c[2] : mv ? c[1] : rage ? c[4] : c[0], speed: rage ? 1.4 : 1, tilt: -k * 1.45, op: (b.invuln > 0 || b.flash > 0) && frame % 8 < 3 && !b.dead ? 0 : 1, poonch: b.kind === 'dragon' && !b.dead, haath: b.kind === 'robo' && b.mode === 'aim' ? { ...roboHaath(b), a: b.ang } : null, sar: b.kind === 'dragon' && (b.saans > 0 || b.gola > 0) && b.ang != null ? b.ang : null,
+      jabda: b.kind !== 'dragon' ? null : b.dead ? 0.5 : b.saans > 68 ? 0.25 + (92 - b.saans) / 24 * 0.75 : b.saans > 0 ? 1 + Math.sin(frame * 0.9) * 0.05 : b.gola > 6 ? 0.9 : b.mode === 'stun' ? 0.42 + Math.sin(frame * 0.16) * 0.2 : b.invuln > 0 || bossIntro > 0 ? 0.8 : 0.04 }); return; }
   ctx.save(); ctx.scale(BADA(b.kind), BADA(b.kind)); base(b, d); ctx.restore(); }; }
 { const base = drawMiniImg; drawMiniImg = function (m, im) {
   const n = MG3[(m.w8 - 1) % 9]; if (T3.gl && !T3.fl && A3D.model(n)) { const cx = m.x + m.w / 2 + (m.mode === 'wind' ? Math.sin(frame * 1.7) * 2.5 : 0), by = m.y + m.h, k = m.dead ? Math.min(1, m.dead / 25) : 0; ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(cx, m.gy + 1, 34, 7, 0, 0, Math.PI * 2); ctx.fill();
@@ -169,7 +170,7 @@ if (BETA) { save.unlocked = LEVELS.length - 1; for (const k in CHARS) if (!save.
 // ================= AGNI DRAGON: munh se aag  ·  ROBO-RAJA: zameen par, haath se missile aur laser =================
 const isRobo = b => b && b.kind === 'robo', isDrag = b => b && b.kind === 'dragon';
 const b3pt = (bone, dx, dy) => { const q = T3.gl3 && window.A3D && A3D.ok && A3D.point('boss', bone); return q ? { x: q.x + dx, y: q.y + dy } : null; };
-const dragMunh = b => b3pt('head', b.face * 26, 4) || { x: b.x + b.w / 2 + b.face * 52, y: b.y + b.h - 112 };
+const dragMunh = b => (T3.gl3 && window.A3D && A3D.ok && A3D.munh('boss')) || { x: b.x + b.w / 2 + b.face * 52, y: b.y + b.h - 112 };
 const roboHaath = b => ({ x: b.x + b.w / 2 + b.face * 76, y: b.y + b.h - 92 });
 const roboNishana = (b, p) => { const h = roboHaath(b), a = Math.atan2(p.y + p.h * 0.5 - h.y, p.x + p.w / 2 - h.x); return b.face > 0 ? Math.max(-0.9, Math.min(0.75, a)) : (a > 0 ? Math.max(Math.PI - 0.75, a) : Math.min(-Math.PI + 0.9, a)); };
 { const base = gbMove; gbMove = function (b, p) {
@@ -209,11 +210,11 @@ let _sarPar = 0;
   if (!isDrag(b)) return base(b, p, anger);
   b.atk++;
   if (b.atk % 2) { b.saans = 92; b.ang = null; beep(90, 260, 0.35, 'sawtooth', 0.05); return; } // lambi aag ki saans
-  const m = dragMunh(b), n = 2 + Math.min(2, Math.floor(anger / 2)), tx = p.x + p.w / 2; b.gola = 26;
-  for (let i = 0; i < n; i++) gshots.push({ x: m.x, y: m.y, vx: (tx - m.x) / 62 + (i - (n - 1) / 2) * 1.9, vy: -2.2 - i % 2, g: 0.2, r: 9, col: '#ff6d00', life: 260 });
-  beep(120, 300, 0.3, 'sawtooth', 0.06);
+  b.gola = 30; b.golaN = 2 + Math.min(2, Math.floor(anger / 2)); beep(90, 200, 0.25, 'sawtooth', 0.04); // pehle munh khulta hai, gole dragSaans mein nikalte hain
 }; }
 function dragSaans(b) { // munh se aag ki dhaar: 24 frame bharta hai (chamak), phir phoonkta hai
+  if (b.gola > 0 && !b.dead) { b.gola--; const p = nearestPlayer(b.x + b.w / 2), m = dragMunh(b), tx = p.x + p.w / 2; b.ang = Math.atan2(p.y - m.y, tx - m.x);
+    if (b.gola === 14) { for (let i = 0; i < b.golaN; i++) gshots.push({ x: m.x, y: m.y, vx: (tx - m.x) / 62 + (i - (b.golaN - 1) / 2) * 1.9, vy: -2.2 - i % 2, g: 0.2, r: 9, col: '#ff6d00', life: 260 }); puff(m.x, m.y, 6, 'rgba(255,150,40,0.9)'); beep(120, 300, 0.3, 'sawtooth', 0.06); } }
   if (!(b.saans > 0) || b.dead || b.mode === 'stun' || b.mode === 'sink') { b.saans = 0; return; }
   const p = nearestPlayer(b.x + b.w / 2), m = dragMunh(b); b.saans--; const want = Math.atan2(p.y + p.h / 2 - m.y, p.x + p.w / 2 - m.x);
   if (b.ang == null) b.ang = want; let d = want - b.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; b.ang += Math.max(-0.011, Math.min(0.011, d)); // dheere ghoomti hai: hat jao
