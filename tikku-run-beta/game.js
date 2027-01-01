@@ -3033,12 +3033,12 @@ function drawHUD() {
     text(`${Math.floor(player.x / TILE)} m`, 640, 24, 22, '#b3e5fc');
     text(`BEST ${save.best.endless} m`, 820, 24, 15, '#ffe082');
   } else if (gameMode === 'trial' || gameMode === 'rush') {
-    text(gameMode === 'trial' ? 'WORLD ' + (levelIndex + 1) : `BOSS RUSH ${rushIdx + 1}/${RUSH.length}`, 620, 24, 16);
+    text(gameMode === 'trial' ? 'LEVEL ' + (levelIndex + 1) : `BOSS RUSH ${rushIdx + 1}/${RUSH.length}`, 620, 24, 16);
     text(fmtTime(runT), 830, 24, 22, '#ffffff');
     const best = gameMode === 'trial' ? save.times[levelIndex] : 0;
     if (best) text('BEST ' + fmtTime(best), 830, 54, 13, '#ffe082');
   } else {
-    const label = gameMode === 'daily' ? t('dailyName') : gameMode === 'custom' ? t('myLevel') : 'WORLD ' + (levelIndex + 1) + '  ' + level.name;
+    const label = gameMode === 'daily' ? t('dailyName') : gameMode === 'custom' ? t('myLevel') : 'LEVEL ' + (levelIndex + 1) + '  ' + level.name;
     text(label, 690, 24, 16);
     const tl = Math.ceil(timeLeft / 60), tc = tl < 60 ? '#ff8a80' : '#fff';
     ctx.strokeStyle = tc; ctx.lineWidth = 2;
@@ -3639,7 +3639,7 @@ let resultInfo = { title: '', lines: [], won: false };
 let winWorld = 1; // win screen: kaunsa world jeeta
 function readyTitle() {
   return gameMode === 'endless' ? 'ENDLESS RUN' : gameMode === 'daily' ? t('dailyName') : gameMode === 'custom' ? t('myLevel')
-    : gameMode === 'rush' ? `BOSS RUSH  ${rushIdx + 1}/${RUSH.length}` : 'WORLD ' + (levelIndex + 1);
+    : gameMode === 'rush' ? `BOSS RUSH  ${rushIdx + 1}/${RUSH.length}` : 'LEVEL ' + (levelIndex + 1);
 }
 
 function renderScene() {
@@ -4232,7 +4232,7 @@ function drawMap() {
   drawHero(0, 0, 1, 0, { kind: save.char, scarf: scarfCol() }); ctx.restore();
   const L = LEVELS[mapSel];
   ctx.fillStyle = 'rgba(10,12,30,0.72)'; rr(220, 404, 520, 56, 14); ctx.fill();
-  text(`WORLD ${mapSel + 1}  -  ${L.name}`, W / 2, 424, 22, '#fff');
+  text(`LEVEL ${mapSel + 1}  -  ${L.name}`, W / 2, 424, 22, '#fff');
   const sub = gameMode === 'trial' ? `${t('best')}: ${save.times[mapSel] ? fmtTime(save.times[mapSel]) : '--'}` : `${t('sDiff')}: ${t('diffs')[save.set.diff]}`;
   text(sub, W / 2, 447, 14, '#ffe082');
   drawButton(t('back'), 20, 480, 170, 44, false, mapBack, 18);

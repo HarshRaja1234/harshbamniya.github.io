@@ -2139,7 +2139,7 @@ function drawPageArrows(pg) {
   ctx.save(); ctx.translate(n.x, n.y - (LEVELS[mapSel].boss ? 26 : 21) - 2 - hop); ctx.scale(1.3, 1.3); drawHero(0, 0, 1, 0, { kind: save.char, scarf: scarfCol() }); ctx.restore();
   const L = LEVELS[mapSel];
   ctx.fillStyle = 'rgba(10,12,30,0.72)'; rr(220, 404, 520, 56, 14); ctx.fill();
-  text(`WORLD ${mapSel + 1}  -  ${L.name}`, W / 2, 424, 22, '#fff');
+  text(`LEVEL ${mapSel + 1}  -  ${L.name}`, W / 2, 424, 22, '#fff');
   const sub = gameMode === 'trial' ? `${t('best')}: ${save.times[mapSel] ? fmtTime(save.times[mapSel]) : '--'}` : `${t('sDiff')}: ${t('diffs')[save.set.diff]}`;
   text(sub, W / 2, 447, 14, '#ffe082');
   drawButton(t('back'), 20, 480, 170, 44, false, mapBack, 18);
