@@ -310,17 +310,27 @@ savaariSaaf();
 if (T3.on) setTimeout(() => { t3i('sv_skate'); t3i('sv_rocket'); }, 3000);
 if (BETA) setTimeout(() => { for (const v of ['skate', 'rocket']) if (!P().vehs.includes(v)) P().vehs.push(v); persist(); }, 1300); // beta: jaanch ke liye dono savaari khuli
 
-// ================= ROBOT paani mein nahi chalta  ·  ROBOT aur GUBBU ko antariksh mein oxygen nahi chahiye =================
-const paaniLevel = d => !!(d && (d.water || (THEMES[d.theme] && THEMES[d.theme].water)));
+// ================= PAANI: sirf Tikku aur Kachhu tairte hain. Tikku ko beech-beech mein saans chahiye, Kachhu ko nahi  ·  ANTARIKSH: robot aur Gubbu bina oxygen =================
+const paaniLevel = d => !!(d && (d.water || (THEMES[d.theme] && THEMES[d.theme].water))), TAIRAK = ['fox', 'turtle'];
 let _paaniToast = null;
+const paaniKaun = c => TAIRAK.includes(c) ? c : 'fox';
 { const base = newPlayer; newPlayer = function (x, y, keep = {}, idx = 0, ch = save.char) {
-  let c = ch; if (c === 'robot' && paaniLevel(curDef)) { // uski jagah koi aur apna kirdaar (duo mein dost wala nahi)
-    const dost = gameMode === 'duo' ? (idx ? save.char : p2Char()) : ''; c = ['fox', ...save.chars, 'bunny'].find(k => k !== 'robot' && k !== dost);
-    if (_paaniToast !== curDef) { _paaniToast = curDef; toast(L2(`🤖💧 Bolt-u paani mein nahi chalta! Yahan ${CHARS[c].name} khelega`, `🤖💧 Bolt-u can't go in water! ${CHARS[c].name} plays here`), '#80d8ff'); } }
+  const paani = paaniLevel(curDef); let c = ch;
+  if (paani) { const k1 = paaniKaun(save.char); c = idx ? (k1 === 'fox' ? 'turtle' : 'fox') : k1; // duo mein hamesha Tikku + Kachhu
+    if (!idx && _paaniToast !== curDef) { _paaniToast = curDef; const n = CHARS[ch] ? CHARS[ch].name : '';
+      toast(c !== ch ? L2(`💧 ${n} tair nahi sakta! Yahan Tikku khelega. Bulbule = saans`, `💧 ${n} can't swim! Tikku plays here. Bubbles = air`) : c === 'fox' ? L2('🫧 Saans ka dhyan rakho: bulbule pakdo!', '🫧 Watch your air: catch the bubbles!') : L2('🐢 Kachhu ko paani mein saans ki zarurat nahi!', '🐢 Kachhu needs no air in water!'), '#80d8ff'); } }
   const p = base(x, y, keep, idx, c);
-  if ((c === 'robot' || c === 'gubbu') && curDef && curDef.o2) Object.defineProperty(p, 'air', { get: () => AIRMAX(), set() { /* saans nahi lete */ }, enumerable: true, configurable: true });
+  if ((paani && c === 'turtle') || (curDef && curDef.o2 && (c === 'robot' || c === 'gubbu'))) Object.defineProperty(p, 'air', { get: () => AIRMAX(), set() { /* saans ki zarurat nahi */ }, enumerable: true, configurable: true });
   return p; }; }
-{ const base = loadLevel; loadLevel = function () { const r = base.apply(this, arguments); if (!paaniLevel(curDef)) _paaniToast = null; return r; }; }
-{ const base = drawHUD; drawHUD = function () { const c = save.char; if (c === 'robot' && player && player.ch && player.ch !== c) { save.char = player.ch; try { return base.apply(this, arguments); } finally { save.char = c; } } return base.apply(this, arguments); }; }
-POWERS.robot = [['🚀', 'Hawa mein +1 jump, laser (F)', '+1 air jump, eye laser (F)'], ['🛸', 'Drone saathi (sirf Bolt-u)', 'Drone buddy (Bolt-u only)'], ['🫧', 'Space: bina O₂.  Paani: band', 'Space: no O₂.  Water: no']];
+{ const base = loadLevel; loadLevel = function () { const r = base.apply(this, arguments); if (!paaniLevel(curDef)) _paaniToast = null;
+  if (level.water) { // saans ke chhed: Coral Lagoon mein naye, baaki mein jahan faasla zyada ho wahan beech mein
+    const khula = x => isSolid(x, 15) && !isSolid(x, 14) && !isSolid(x, 13) && !isSolid(x, 12) && tileAt(x, 14) === '.' && inWater(x * TILE + 16, 14 * TILE);
+    if (!curDef.X || curDef.X.mera) curDef.X = { mera: 1, vents: [], tanks: [], geysers: [], zones: [], switches: [], lasers: [], orbs: [], parts: [] };
+    const V = curDef.X.vents, door = curDef.X.mera ? 20 : 34; let pich = level.water[0].x1;
+    for (let x = pich + 1; x < level.w - 1; x++) { if (V.includes(x)) { pich = x; continue; } if (x - pich >= door && khula(x) && khula(x - 1) && khula(x + 1) && !V.some(v => v > x && v - x < 8)) { V.push(x); pich = x; } }
+    V.sort((p, q) => p - q); }
+  return r; }; }
+{ const base = drawHUD; drawHUD = function () { const c = save.char; if (player && player.ch && player.ch !== c) { save.char = player.ch; try { return base.apply(this, arguments); } finally { save.char = c; } } return base.apply(this, arguments); }; }
+POWERS.robot = [['🚀', 'Hawa mein +1 jump, laser (F)', '+1 air jump, eye laser (F)'], ['🛸', 'Drone saathi (sirf Bolt-u)', 'Drone buddy (Bolt-u only)'], ['🫧', 'Space mein oxygen nahi chahiye', 'Needs no oxygen in Space']];
 POWERS.gubbu.push(['🫧', 'Space mein oxygen nahi chahiye', 'Needs no oxygen in Space']);
+POWERS.fox.push(['🌊', 'Paani mein tairta hai (saans lo)', 'Swims (needs air)']); POWERS.turtle.push(['🌊', 'Paani mein bina saans tairta', 'Swims without air']);
