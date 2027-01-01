@@ -371,12 +371,13 @@ function _hidChamak() { const s = level && level.secrets[0]; if (!s || s.ulta ==
 
 // ================= PURANI PROGRESS: World 4-9 mein 6 ki jagah 8 level. Purane number naye number par =================
 const nayaNo = i => { if (i < NW) return i; const j = i - NW, w = Math.floor(j / 6), k = j % 6; return NW + w * 8 + (k < 4 ? k : k + 2); };
-function lv8(sv) { if (!sv || sv.lv8) return sv; const M = o => { const n = {}; for (const k in o || {}) { const m = /^(L?)(\d+)$/.exec(k); n[m ? m[1] + nayaNo(+m[2]) : k] = o[k]; } return n; };
+function lv8(sv) { if (!sv || sv.lv8 || (sv.plus && sv.plus.lv8)) return sv; const M = o => { const n = {}; for (const k in o || {}) { const m = /^(L?)(\d+)$/.exec(k); n[m ? m[1] + nayaNo(+m[2]) : k] = o[k]; } return n; };
   if (Array.isArray(sv.stars)) { const n = []; sv.stars.forEach((v, i) => { if (v != null) n[nayaNo(i)] = v; }); for (let i = 0; i < n.length; i++) if (n[i] === undefined) n[i] = 0; sv.stars = n; }
-  if (sv.times) { sv.times = M(sv.times); for (const k in sv.times) if (+k >= NW) delete sv.times[k]; } /* World 4+ ke level badal gaye: purana time ab barabar nahi */ if (typeof sv.unlocked === 'number') sv.unlocked = nayaNo(sv.unlocked); const q = sv.plus; if (q) for (const k of ['diye', 'mini', 'diyeFull', 'doors', 'room']) if (q[k]) q[k] = M(q[k]); sv.lv8 = 1; return sv; }
-if (!save.lv8) { try { for (let i = NW; i < NW + 36; i++) localStorage.removeItem('tikkuRunGhost' + i); } catch (e) { /* koi baat nahi */ }
+  if (sv.times) { sv.times = M(sv.times); for (const k in sv.times) if (+k >= NW) delete sv.times[k]; } /* World 4+ ke level badal gaye: purana time ab barabar nahi */ if (typeof sv.unlocked === 'number') sv.unlocked = nayaNo(sv.unlocked); const q = sv.plus; if (q) for (const k of ['diye', 'mini', 'diyeFull', 'doors', 'room']) if (q[k]) q[k] = M(q[k]); sv.lv8 = 1; if (sv.plus) sv.plus.lv8 = 1; return sv; }
+if (BETA) P().lv8 = 1; // beta ki save pehle hi badal chuki
+if (!P().lv8) { try { for (let i = NW; i < NW + 36; i++) localStorage.removeItem('tikkuRunGhost' + i); } catch (e) { /* koi baat nahi */ }
   lv8(save); save.unlocked = Math.min(save.unlocked, LEVELS.length - 1); persist(); }
-{ const base = mergeSave; mergeSave = function (r) { return base.call(this, r ? lv8(JSON.parse(JSON.stringify(r))) : r); }; }
+{ const base = mergeSave; mergeSave = function (r) { const q = base.call(this, r ? lv8(JSON.parse(JSON.stringify(r))) : r); P().lv8 = 1; return q; }; }
 
 // ---- modes ki chhoti gadbad: Boss Rush ke ant mein 11/10, aur patti ka button ke upar aana
 { const base = runOver; runOver = function () { const r = base.apply(this, arguments); if (rushIdx >= RUSH.length) rushIdx = RUSH.length - 1; return r; }; }
