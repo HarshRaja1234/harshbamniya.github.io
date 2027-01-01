@@ -309,3 +309,18 @@ savaariSaaf();
   const h = (v === 'skate' ? 26 : 46) * s, w = h * d.img.width / d.img.height; ctx.save(); if (v === 'skate' && (vskinForce || P().vskin.skate) === 'neon') ctx.filter = 'hue-rotate(155deg) saturate(1.8) brightness(1.15)'; ctx.drawImage(d.img, cx - w / 2, by - h * (v === 'skate' ? 0.6 : 0.75), w, h); ctx.restore(); }; }
 if (T3.on) setTimeout(() => { t3i('sv_skate'); t3i('sv_rocket'); }, 3000);
 if (BETA) setTimeout(() => { for (const v of ['skate', 'rocket']) if (!P().vehs.includes(v)) P().vehs.push(v); persist(); }, 1300); // beta: jaanch ke liye dono savaari khuli
+
+// ================= ROBOT paani mein nahi chalta  ·  ROBOT aur GUBBU ko antariksh mein oxygen nahi chahiye =================
+const paaniLevel = d => !!(d && (d.water || (THEMES[d.theme] && THEMES[d.theme].water)));
+let _paaniToast = null;
+{ const base = newPlayer; newPlayer = function (x, y, keep = {}, idx = 0, ch = save.char) {
+  let c = ch; if (c === 'robot' && paaniLevel(curDef)) { // uski jagah koi aur apna kirdaar (duo mein dost wala nahi)
+    const dost = gameMode === 'duo' ? (idx ? save.char : p2Char()) : ''; c = ['fox', ...save.chars, 'bunny'].find(k => k !== 'robot' && k !== dost);
+    if (_paaniToast !== curDef) { _paaniToast = curDef; toast(L2(`🤖💧 Bolt-u paani mein nahi chalta! Yahan ${CHARS[c].name} khelega`, `🤖💧 Bolt-u can't go in water! ${CHARS[c].name} plays here`), '#80d8ff'); } }
+  const p = base(x, y, keep, idx, c);
+  if ((c === 'robot' || c === 'gubbu') && curDef && curDef.o2) Object.defineProperty(p, 'air', { get: () => AIRMAX(), set() { /* saans nahi lete */ }, enumerable: true, configurable: true });
+  return p; }; }
+{ const base = loadLevel; loadLevel = function () { const r = base.apply(this, arguments); if (!paaniLevel(curDef)) _paaniToast = null; return r; }; }
+{ const base = drawHUD; drawHUD = function () { const c = save.char; if (c === 'robot' && player && player.ch && player.ch !== c) { save.char = player.ch; try { return base.apply(this, arguments); } finally { save.char = c; } } return base.apply(this, arguments); }; }
+POWERS.robot = [['🚀', 'Hawa mein +1 jump, laser (F)', '+1 air jump, eye laser (F)'], ['🛸', 'Drone saathi (sirf Bolt-u)', 'Drone buddy (Bolt-u only)'], ['🫧', 'Space: bina O₂.  Paani: band', 'Space: no O₂.  Water: no']];
+POWERS.gubbu.push(['🫧', 'Space mein oxygen nahi chahiye', 'Needs no oxygen in Space']);
