@@ -136,7 +136,7 @@ const SAAMNE = new Set(["du_meadow-shoot", "du_autumn-walk", "du_autumn-spiky", 
   const n = BG3D[b.kind], real = typeof boss !== 'undefined' && b === boss;
   if (T3.gl && real && n && A3D.model(n)) { if (T3.fl) return; // roshni wali doosri parat 3D mein nahi chahiye
     const c = BCL[b.kind] || ['idle', 'walk', 'slam', 'hit', 'roar'], rage = b.hp <= Math.max(1, Math.ceil(b.maxHp / 3)), mv = Math.abs(b.vx) > 0.3 || b.mode === 'hover' || b.mode === 'rise' || b.mode === 'sink', hurt = b.invuln > 0 || b.flash > 0 || b.mode === 'stun', k = b.dead ? Math.min(1, b.dead / 40) : 0;
-    A3D.put({ key: 'boss', n, x: b.x + b.w / 2, y: b.y + b.h - k * 10, h: d.f[0][3] / 3 * BADA(b.kind), dir: b.face > 0 ? 1 : -1, yaw: (b.face > 0 ? 1 : -1) * 48, clip: b.dead ? c[3] : b.kind === 'robo' && b.mode === 'aim' ? 'idle' : b.saans > 0 || b.gola > 0 ? c[2] : b.kind === 'robo' && b.mode === 'stun' && !(b.invuln > 0) ? 'sad' : hurt ? c[3] : BOSS_ATTACK.has(b.mode) ? c[2] : mv ? c[1] : rage ? c[4] : c[0], speed: rage ? 1.4 : 1, tilt: -k * 1.45, op: (b.invuln > 0 || b.flash > 0) && frame % 8 < 3 && !b.dead ? 0 : 1, poonch: b.kind === 'dragon' && !b.dead, haath: b.kind === 'robo' && b.mode === 'aim' ? { ...roboHaath(b), a: b.ang } : null, sar: b.kind === 'dragon' && (b.saans > 0 || b.gola > 0) && b.ang != null ? b.ang : null,
+    A3D.put({ key: 'boss', n, x: b.x + b.w / 2, y: b.y + b.h - k * 10, h: d.f[0][3] / 3 * BADA(b.kind), dir: b.face > 0 ? 1 : -1, yaw: (b.face > 0 ? 1 : -1) * 48, clip: b.dead ? c[3] : b.hA || (b.kind === 'robo' && b.mode === 'aim') ? 'idle' : b.saans > 0 || b.gola > 0 ? c[2] : b.kind === 'robo' && b.mode === 'stun' && !(b.invuln > 0) ? 'sad' : hurt ? c[3] : BOSS_ATTACK.has(b.mode) ? c[2] : mv ? c[1] : rage ? c[4] : c[0], speed: rage ? 1.4 : 1, tilt: -k * 1.45, op: (b.invuln > 0 || b.flash > 0) && frame % 8 < 3 && !b.dead ? 0 : 1, poonch: b.kind === 'dragon' && !b.dead, haath: b.kind === 'robo' && b.mode === 'aim' ? { ...roboHaath(b), a: b.ang } : b.hA && !b.dead ? { a: b.hA.a, dono: b.hA.k !== 'phenk' } : null, sar: b.kind === 'dragon' && (b.saans > 0 || b.gola > 0) && b.ang != null ? b.ang : null,
       jabda: b.kind !== 'dragon' ? null : b.dead ? 0.5 : b.saans > 68 ? 0.25 + (92 - b.saans) / 24 * 0.75 : b.saans > 0 ? 1 + Math.sin(frame * 0.9) * 0.05 : b.gola > 6 ? 0.9 : b.mode === 'stun' ? 0.42 + Math.sin(frame * 0.16) * 0.2 : b.invuln > 0 || bossIntro > 0 ? 0.8 : 0.04 }); return; }
   ctx.save(); ctx.scale(BADA(b.kind), BADA(b.kind)); base(b, d); ctx.restore(); }; }
 { const base = drawMiniImg; drawMiniImg = function (m, im) {
@@ -252,4 +252,39 @@ function bossHamle3() {
   }
   ctx.restore();
 }
-{ const base = drawBoss; drawBoss = function () { const all = gshots; gshots = all.filter(s => !(s.flame || s.missile || s.laser)); try { base.apply(this, arguments); } finally { gshots = all; } if (T3.gl) T3.after.push(bossHamle3); else bossHamle3(); }; }
+{ const base = drawBoss; drawBoss = function () { const all = gshots; gshots = all.filter(s => !(s.flame || s.missile || s.laser || s.hathGola)); try { base.apply(this, arguments); } finally { gshots = all; } if (T3.gl) T3.after.push(bossHamle3); else bossHamle3(); }; }
+
+// ================= MAGMO aur FROSTO: saare hamle haath se =================
+// b.hA = { k: 'phenk' (gola/bhaala phenkna) | 'zameen' (dono haath patakna, lehar) | 'upar' (dono haath upar, chhat se barf), t, a (haath ki disha) }
+const isHath = b => b && (b.kind === 'magmo' || b.kind === 'frosto');
+const hathPt = (b, f = b.face) => { const q = b3pt(f > 0 ? 'handL' : 'handR', 0, 0), a = b.hA ? b.hA.a : 0, c = Math.cos(a) * (f === b.face ? 1 : -1); return q ? { x: q.x + c * 12, y: q.y + Math.sin(a) * 12 } : { x: b.x + b.w / 2 + f * 58, y: b.y + b.h - 84 }; };
+const _mod = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
+function hathVel(b, p, h) { const tx = p.x + p.w / 2 - h.x, ty = p.y + p.h / 2 - h.y; if (b.kind === 'magmo') { const T = 54, g = 0.2; return { vx: Math.max(-8, Math.min(8, tx / T)), vy: Math.max(-9, ty / T - g * T / 2), g }; } const d = Math.hypot(tx, ty) || 1, v = 5.4; return { vx: tx / d * v, vy: ty / d * v, g: 0 }; }
+let _barfRok = 0;
+{ const base = dropIcicles; dropIcicles = function (anger) { const b = boss, n = hazards.length; base(anger); if (!_barfRok || !b || b.kind !== 'frosto' || b.dead) return; b.hA = { k: 'upar', t: 0, a: -Math.PI / 2, add: hazards.splice(n) }; }; }
+{ const base = updateBoss; updateBoss = function () {
+  const b = boss; if (!isHath(b) || b.gone) return base.apply(this, arguments);
+  const wn = waves.length, en = enemies.length, tm = b.timer, had = b.hA; _barfRok = 1; try { base.apply(this, arguments); } finally { _barfRok = 0; }
+  if (b.dead) { b.hA = null; if (b.dead < 3) gshots = gshots.filter(s => !s.hathGola); return; } if (!bossStarted) return;
+  const fire = b.kind === 'magmo', anger = b.maxHp - b.hp;
+  if (b.mode === 'wait' && waves.length > wn) { b.hA = { k: 'zameen', t: 0, a: -1.3, add: waves.splice(wn) }; } // lehar tab, jab haath zameen se takraye
+  for (let i = en; i < enemies.length; i++) { const e = enemies[i], h = hathPt(b); if (e.type === 'slime') { e.x = Math.max((ARENA_LEFT + 1) * TILE + 2, Math.min(level.w * TILE - TILE - e.w - 2, h.x - e.w / 2)); e.y = Math.min(e.y, h.y - e.h / 2); } } // chhota slime bhi haath se
+  if (!b.hA && b.mode === 'wait' && bossIntro === 0 && b.timer === 12 && (b.jumps % 2 === 0 || b.hp <= 3)) b.hA = { k: 'phenk', t: 0, a: -Math.PI / 2 - b.face * 0.6, n: 1 + (anger >= 2 ? 1 : 0) + (anger >= 4 ? 1 : 0), i: 0 };
+  const A = b.hA; if (!A) return; if (b.mode !== 'wait') { b.hA = null; if (A.add) (A.k === 'upar' ? hazards : waves).push(...A.add); return; }
+  if (had) b.timer = tm; A.t++; const back = -Math.PI / 2 - b.face * 0.6, p = nearestPlayer(b.x + b.w / 2);
+  if (A.k === 'phenk') { const c = A.i === 0 ? A.t - 16 : A.t; // pehli baar 16 frame zyada: haath mein gola banta dikhe
+    const v = hathVel(b, p, hathPt(b)), want = Math.atan2(v.vy, v.vx); if (c < 10) A.a = _mod(A.a, back, 0.3); else A.a = _mod(A.a, want, 0.38);
+    if (c === 15 && A.i < A.n) { const h = hathPt(b), u = hathVel(b, p, h); gshots.push({ hathGola: true, ice: !fire, x: h.x, y: h.y, ...u, r: 9, col: '#ff6d00', life: 240, t: 0 }); puff(h.x, h.y, 5, fire ? 'rgba(255,150,40,0.9)' : 'rgba(225,245,254,0.95)'); fire ? beep(160, 60, 0.22, 'sawtooth', 0.06) : beep(1300, 500, 0.18, 'triangle', 0.06); }
+    if (c >= 24) { A.i++; A.t = 0; if (A.i >= A.n) b.hA = null; }
+  } else if (A.k === 'zameen') { const f = b.face; A.a = _mod(A.a, A.t < 12 ? -Math.PI / 2 + f * 0.25 : Math.PI / 2 - f * 0.55, A.t < 12 ? 0.3 : 0.5);
+    if (A.t === 18) { for (const w of A.add) { w.x = Math.max((ARENA_LEFT + 1) * TILE, Math.min(level.w * TILE - 30, hathPt(b, w.dir).x - 12)); waves.push(w); for (let i = 0; i < 8; i++) particles.push({ x: w.x + 12, y: 15 * TILE - 4, vx: (Math.random() - 0.5) * 6, vy: -1 - Math.random() * 4, life: 26, color: i % 2 ? '#ff7043' : '#ffca28' }); } shake = 12; beep(80, 35, 0.3, 'sawtooth', 0.1); }
+    if (A.t >= 32) b.hA = null;
+  } else { A.a = _mod(A.a, -Math.PI / 2 + b.face * 0.3, 0.35);
+    if (A.t >= 10 && A.t < 24 && A.add) A.add.forEach((z, i) => { const h = hathPt(b, i % 2 ? -b.face : b.face), T = 14; particles.push({ x: h.x, y: h.y, vx: (z.x + 11 - h.x) / T, vy: (z.y + 10 - h.y) / T, g: 0, r: 4, life: T, color: frame % 2 ? '#e1f5fe' : '#81d4fa' }); });
+    if (A.t === 24) { hazards.push(...A.add); beep(1200, 600, 0.2, 'triangle', 0.05); } if (A.t >= 34) b.hA = null; }
+}; }
+{ const base = gshotsTick; gshotsTick = function () { for (const s of gshots) if (s.hathGola) { s.t++; if (s.ice && s.y + s.vy > 15 * TILE - s.r) { s.gone = true; puff(s.x, 15 * TILE - 6, 6, 'rgba(225,245,254,0.95)'); } else if (s.t % 2 === 0) particles.push({ x: s.x, y: s.y, vx: -s.vx * 0.15, vy: -s.vy * 0.15, g: 0, r: 3, life: 14, color: s.ice ? '#b3e5fc' : '#ff8f00' }); } gshots = gshots.filter(s => !s.gone); return base(); }; }
+{ const base = bossHamle3; bossHamle3 = function () { base(); const b = boss; if (!isHath(b)) return;
+  for (const s of gshots) if (s.hathGola && !gfxBossShot(s.x, s.y, 46, Math.atan2(s.vy, s.vx))) { ctx.fillStyle = s.ice ? '#b3e5fc' : '#ff6d00'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
+  const A = b.hA; if (!A || b.dead) return; const k = A.k === 'phenk' ? (A.i === 0 ? Math.min(1, A.t / 26) * (A.t < 31 ? 1 : 0) : A.t < 15 ? A.t / 15 : 0) : A.k === 'zameen' ? (A.t < 20 ? Math.min(1, A.t / 10) : 0) : Math.min(1, A.t / 10); if (k <= 0) return; // haath mein chamak badhti hai = bachne ka ishaara
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const f of A.k === 'phenk' ? [b.face] : [b.face, -b.face]) { const h = hathPt(b, f), r = 24 * k + Math.sin(frame * 0.6) * 2; if (r <= 1) continue; const g = ctx.createRadialGradient(h.x, h.y, 1, h.x, h.y, r); if (b.kind === 'magmo') { g.addColorStop(0, 'rgba(255,250,200,1)'); g.addColorStop(0.4, 'rgba(255,150,30,0.85)'); g.addColorStop(1, 'rgba(255,60,0,0)'); } else { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(120,210,255,0.85)'); g.addColorStop(1, 'rgba(40,130,255,0)'); } ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.x, h.y, r, 0, 7); ctx.fill(); } ctx.restore(); }; }
