@@ -115,10 +115,10 @@ T3.after = []; T3.Z = 1; T3.fx = T3.fy = 0;
 const HG = { fox: 'tikku', bunny: 'bunty', panda: 'bholu', owl: 'chiku', tota: 'mithu', turtle: 'kachhu', robot: 'bolt_u', gubbu: 'gubbu' }, SG = { fox: 'tikku_space', bunny: 'bunty_space', panda: 'bholu_space', owl: 'chiku_space', tota: 'mithu_space' }, HH = { fox: 53, bunny: 59, panda: 51, owl: 44, tota: 48, turtle: 48, robot: 55, gubbu: 49 };
 const BG3D = { magmo: 'magmo', frosto: 'frosto', bijli: 'bijli_baaz', baadal: 'baadal_raja', octo: 'kaalu', robo: 'robo_raja', dragon: 'agni_dragon', ufo: 'ufo_raja', ghadi: 'jaadugar_ghadi', saya: 'andhera_saya' };
 const BCL = { bijli: ['fly', 'flap', 'fly', 'talk', 'flap'], baadal: ['idle', 'walk', 'attack', 'hit', 'attack'], octo: ['idle', 'walk', 'attack', 'hit', 'attack'], dragon: ['idle', 'fly', 'attack', 'hit', 'roar'], ufo: ['idle', 'fly', 'attack', 'hit', 'attack'], ghadi: ['idle', 'walk', 'roar', 'hit', 'roar'], saya: ['idle', 'walk', 'roar', 'hit', 'roar'] };
-const BOSS_BADA = 1.28, MG3 = ['motu', 'toofani', 'ret', 'samundari', 'neon', 'lava', 'grah', 'ulta', 'saaya'].map(n => n + '_daanav');
+const BOSS_BADA = 1.28, BADA = k => ({ magmo: 1.62, frosto: 1.62 }[k] || BOSS_BADA), MG3 = ['motu', 'toofani', 'ret', 'samundari', 'neon', 'lava', 'grah', 'ulta', 'saaya'].map(n => n + '_daanav');
 const EM3 = {"meadow":{"walk":["hara_slime",0,1,1,38,"bounce","hit","attack"],"spiky":["du_meadow-spiky",0,1,1,38,"legs","dead","atk"],"fly":["du_meadow-fly",0,1,1,36,"flap","dead","atk"],"shoot":["du_meadow-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_meadow-swarm",0,1,1,21,"legs","dead","atk"]},"autumn":{"walk":["du_autumn-walk",0,1,1,40,"legs","dead","atk"],"spiky":["du_autumn-spiky",0,1,1,38,"legs","dead","atk"],"fly":["du_autumn-fly",0,1,1,36,"flap","dead","atk"],"shoot":["du_autumn-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_autumn-swarm",0,1,1,21,"legs","dead","atk"]},"night":{"walk":["saya_chhota",0,1,1,38,"walk","scared","happy"],"spiky":["du_night-spiky",0,1,1,38,"legs","dead","atk"],"fly":["du_night-fly",0,1,1,36,"flap","dead","atk"],"shoot":["du_night-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_night-swarm",0,1,1,21,"flap","dead","atk"]},"space":{"walk":["chhota_alien",0,1,1,38,"walk","scared","happy"],"spiky":["du_space-spiky",0,1,1,38,"hop","dead","atk"],"fly":["du_space-fly",0,1,1,36,"float","dead","atk"],"shoot":["du_space-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_space-swarm",0,1,1,21,"hop","dead","atk"]},"candy":{"walk":["du_candy-walk",0,1,1,40,"hop","dead","atk"],"spiky":["du_candy-spiky",0,1,1,38,"legs","dead","atk"],"fly":["du_candy-fly",0,1,1,36,"flap","dead","atk"],"shoot":["du_candy-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_candy-swarm",0,1,1,21,"legs","dead","atk"]},"sky":{"walk":["du_sky-walk",0,1,1,40,"legs","dead","atk"],"spiky":["du_sky-spiky",0,1,1,38,"legs","dead","atk"],"fly":["du_sky-fly",0,1,1,36,"float","dead","atk"],"shoot":["du_sky-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_sky-swarm",0,1,1,21,"legs","dead","atk"]},"city":{"walk":["factory_robot",0,1,1,38,"walk","scared","happy"],"spiky":["du_city-spiky",0,1,1,38,"hop","dead","atk"],"fly":["du_city-fly",0,1,1,36,"flap","dead","atk"],"shoot":["du_city-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_city-swarm",0,1,1,21,"legs","dead","atk"]},"ocean":{"walk":["du_ocean-walk",0,1,1,40,"legs","dead","atk"],"spiky":["du_ocean-spiky",0,1,1,38,"legs","dead","atk"],"fly":["machhli",0,1,1,33,"swim","hit","swim"],"shoot":["du_ocean-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_ocean-swarm",0,1,1,21,"float","dead","atk"]},"lava":{"walk":["magmo_chhota",0,1,1,38,"walk","scared","happy"],"spiky":["du_lava-spiky",0,1,1,38,"legs","dead","atk"],"fly":["du_lava-fly",0,1,1,36,"flap","dead","atk"],"shoot":["du_lava-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_lava-swarm",0,1,1,21,"hop","dead","atk"]},"cave":{"walk":["crystal_slime",0,1,1,38,"bounce","hit","attack"],"spiky":["du_cave-spiky",0,1,1,38,"legs","dead","atk"],"fly":["chamgadad",0,1,1,33,"flap","talk","flap"],"shoot":["du_cave-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_cave-swarm",0,1,1,21,"legs","dead","atk"]},"snow":{"walk":["frosto_chhota",0,1,1,38,"walk","scared","happy"],"spiky":["du_snow-spiky",0,1,1,38,"hop","dead","atk"],"fly":["du_snow-fly",0,1,1,36,"flap","dead","atk"],"shoot":["du_snow-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_snow-swarm",0,1,1,21,"hop","dead","atk"]},"desert":{"walk":["du_desert-walk",0,1,1,40,"legs","dead","atk"],"spiky":["du_desert-spiky",0,1,1,38,"legs","dead","atk"],"fly":["du_desert-fly",0,1,1,36,"flap","dead","atk"],"shoot":["du_desert-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_desert-swarm",0,1,1,21,"legs","dead","atk"]},"jungle":{"walk":["du_jungle-walk",0,1,1,40,"hop","dead","atk"],"spiky":["kaanta",0,1,1,34,"walk","hit","attack"],"fly":["du_jungle-fly",0,1,1,36,"flap","dead","atk"],"shoot":["du_jungle-shoot",0,1,1,46,"sway","dead","atk"],"swarm":["du_jungle-swarm",0,1,1,21,"legs","dead","atk"]}};
 const SAAMNE = new Set(["du_meadow-shoot", "du_autumn-walk", "du_autumn-spiky", "du_autumn-shoot", "du_night-shoot", "du_space-spiky", "du_space-fly", "du_space-swarm", "du_candy-walk", "du_candy-spiky", "du_candy-fly", "du_candy-shoot", "du_candy-swarm", "du_sky-walk", "du_sky-spiky", "du_sky-fly", "du_sky-shoot", "du_sky-swarm", "du_city-spiky", "du_ocean-walk", "du_ocean-spiky", "du_ocean-shoot", "du_lava-shoot", "du_lava-swarm", "du_cave-spiky", "du_cave-shoot", "du_snow-spiky", "du_snow-shoot", "du_snow-swarm", "du_desert-walk", "du_desert-shoot", "du_jungle-shoot"]); // chapte ya gol dushman: chehra dikhe isliye kam mudte hain
-{ const base = renderWorld; renderWorld = function () { T3.world = !SUB_SCREENS[state] || state === 'title'; T3.fl = 0; T3.gl = 0; T3.hi = 0; T3.after.length = 0;
+{ const base = renderWorld; renderWorld = function () { T3.gl3 = T3.gl; T3.world = !SUB_SCREENS[state] || state === 'title'; T3.fl = 0; T3.gl = 0; T3.hi = 0; T3.after.length = 0;
   // zoom: khel paas se dikhe. Camera khiladi ke saath upar-neeche bhi chalta hai. Boss/duo mein kam zoom
   const z = T3.on && viewScale === 1 && T3.world && state !== 'title' && player && level ? (gameMode === 'duo' ? 1 : boss && !boss.gone && !boss.dead ? 1.06 : mini && mini.active && !mini.dead ? 1.12 : 1.28) : 1; T3.Z += (z - T3.Z) * 0.06; if (Math.abs(z - T3.Z) < 0.003) T3.Z = z;
   if (T3.zl !== level) { T3.zl = level; T3.Z = z; T3.fx = null; }
@@ -136,8 +136,8 @@ const SAAMNE = new Set(["du_meadow-shoot", "du_autumn-walk", "du_autumn-spiky", 
   const n = BG3D[b.kind], real = typeof boss !== 'undefined' && b === boss;
   if (T3.gl && real && n && A3D.model(n)) { if (T3.fl) return; // roshni wali doosri parat 3D mein nahi chahiye
     const c = BCL[b.kind] || ['idle', 'walk', 'slam', 'hit', 'roar'], rage = b.hp <= Math.max(1, Math.ceil(b.maxHp / 3)), mv = Math.abs(b.vx) > 0.3 || b.mode === 'hover' || b.mode === 'rise' || b.mode === 'sink', hurt = b.invuln > 0 || b.flash > 0 || b.mode === 'stun', k = b.dead ? Math.min(1, b.dead / 40) : 0;
-    A3D.put({ key: 'boss', n, x: b.x + b.w / 2, y: b.y + b.h - k * 10, h: d.f[0][3] / 3 * BOSS_BADA, dir: b.face > 0 ? 1 : -1, yaw: (b.face > 0 ? 1 : -1) * 48, clip: b.dead ? c[3] : hurt ? c[3] : BOSS_ATTACK.has(b.mode) ? c[2] : mv ? c[1] : rage ? c[4] : c[0], speed: rage ? 1.4 : 1, tilt: -k * 1.45, op: hurt && frame % 8 < 3 && !b.dead ? 0 : 1 }); return; }
-  ctx.save(); ctx.scale(BOSS_BADA, BOSS_BADA); base(b, d); ctx.restore(); }; }
+    A3D.put({ key: 'boss', n, x: b.x + b.w / 2, y: b.y + b.h - k * 10, h: d.f[0][3] / 3 * BADA(b.kind), dir: b.face > 0 ? 1 : -1, yaw: (b.face > 0 ? 1 : -1) * 48, clip: b.dead ? c[3] : b.kind === 'robo' && b.mode === 'aim' ? 'idle' : b.saans > 0 || b.gola > 0 && b.gola-- ? c[2] : b.kind === 'robo' && b.mode === 'stun' && !(b.invuln > 0) ? 'sad' : hurt ? c[3] : BOSS_ATTACK.has(b.mode) ? c[2] : mv ? c[1] : rage ? c[4] : c[0], speed: rage ? 1.4 : 1, tilt: -k * 1.45, op: (b.invuln > 0 || b.flash > 0) && frame % 8 < 3 && !b.dead ? 0 : 1, poonch: b.kind === 'dragon' && !b.dead, haath: b.kind === 'robo' && b.mode === 'aim' ? { ...roboHaath(b), a: b.ang } : null, sar: b.kind === 'dragon' && b.saans > 0 ? b.ang : null }); return; }
+  ctx.save(); ctx.scale(BADA(b.kind), BADA(b.kind)); base(b, d); ctx.restore(); }; }
 { const base = drawMiniImg; drawMiniImg = function (m, im) {
   const n = MG3[(m.w8 - 1) % 9]; if (T3.gl && !T3.fl && A3D.model(n)) { const cx = m.x + m.w / 2 + (m.mode === 'wind' ? Math.sin(frame * 1.7) * 2.5 : 0), by = m.y + m.h, k = m.dead ? Math.min(1, m.dead / 25) : 0; ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(cx, m.gy + 1, 34, 7, 0, 0, Math.PI * 2); ctx.fill();
     A3D.put({ key: 'mini', n, x: cx, y: by, h: 98, dir: m.face, yaw: m.face * 50, clip: m.dead || m.inv > 0 ? 'hit' : m.mode === 'wind' ? 'roar' : m.vy !== 0 ? 'jump' : m.mode === 'charge' ? 'run' : Math.abs(m.vx) > 0.2 ? 'walk' : 'idle', speed: m.mode === 'charge' ? 1.6 : 1, tilt: -k * 1.45, op: m.inv > 0 && Math.floor(m.inv / 4) % 2 === 0 && !m.dead ? 0 : 1 });
@@ -165,3 +165,90 @@ window.addEventListener('resize', () => setTimeout(t3Size, 60)); window.addEvent
 
 // ---- BETA: jaanch ke liye saare level, kirdaar aur suit khule (live par nahi)
 if (BETA) { save.unlocked = LEVELS.length - 1; for (const k in CHARS) if (!save.chars.includes(k)) save.chars.push(k); try { P().suit = 1; } catch (e) { /* baad mein */ } setTimeout(() => { save.unlocked = LEVELS.length - 1; for (const k in CHARS) if (!save.chars.includes(k)) save.chars.push(k); P().suit = 1; persist(); }, 1200); }
+
+// ================= AGNI DRAGON: munh se aag  ·  ROBO-RAJA: zameen par, haath se missile aur laser =================
+const isRobo = b => b && b.kind === 'robo', isDrag = b => b && b.kind === 'dragon';
+const b3pt = (bone, dx, dy) => { const q = T3.gl3 && window.A3D && A3D.ok && A3D.point('boss', bone); return q ? { x: q.x + dx, y: q.y + dy } : null; };
+const dragMunh = b => b3pt('head', b.face * 26, 4) || { x: b.x + b.w / 2 + b.face * 52, y: b.y + b.h - 112 };
+const roboHaath = b => ({ x: b.x + b.w / 2 + b.face * 76, y: b.y + b.h - 92 });
+const roboNishana = (b, p) => { const h = roboHaath(b), a = Math.atan2(p.y + p.h * 0.5 - h.y, p.x + p.w / 2 - h.x); return b.face > 0 ? Math.max(-0.9, Math.min(0.75, a)) : (a > 0 ? Math.max(Math.PI - 0.75, a) : Math.min(-Math.PI + 0.9, a)); };
+{ const base = gbMove; gbMove = function (b, p) {
+  if (isDrag(b)) { const r = base(b, p); if (b.mode === 'hover') b.y += (5.1 * TILE + Math.sin(frame * 0.045) * 14 - b.y) * 0.3; return r; } // thoda neeche udta hai, taaki poora dikhe
+  if (!isRobo(b)) return base(b, p);
+  const anger = b.maxHp - b.hp, floorY = 15 * TILE - b.h + 6, minX = (ARENA_LEFT + 1) * TILE, maxX = level.w * TILE - TILE - b.w, cx = b.x + b.w / 2, px = p.x + p.w / 2;
+  if (b.mode === 'hover' || b.mode === 'wind' || b.mode === 'sink' || b.mode === 'rise') { if (b.y < floorY) { b.vy = (b.vy || 0) + 0.5; b.y = Math.min(floorY, b.y + b.vy); b.vx = 0; if (b.y >= floorY) { shake = 12; buzz(80); b.squash = 14; beep(70, 35, 0.35, 'sawtooth', 0.1); } return; } b.mode = 'chalo'; b.timer = 0; b.vy = 0; b.shots = 0; } // aate hi dhadaam se utarta hai
+  b.y = floorY; b.timer++;
+  if (b.mode === 'chalo') {
+    b.face = px < cx ? -1 : 1; const d = Math.abs(px - cx), want = d > 300 ? b.face : d < 170 ? -b.face : 0, spd = 0.85 + anger * 0.12; b.vx += (want * spd - b.vx) * 0.08; b.x = Math.max(minX, Math.min(maxX, b.x + b.vx));
+    if (Math.abs(b.vx) > 0.35 && b.timer % 26 === 0) { shake = Math.max(shake, 2); beep(85, 50, 0.07, 'square', 0.03); }
+    if (bossIntro === 0 && b.timer > Math.max(50, 95 - anger * 8)) { b.mode = 'aim'; b.timer = 0; b.vx = 0; b.hath = b.shots % 2 ? 'laser' : 'missile'; b.ang = roboNishana(b, p); beep(500, 900, 0.18, 'square', 0.03); }
+  } else if (b.mode === 'aim') {
+    b.vx = 0; if (b.hath === 'missile' || b.timer < 16) { b.face = px < cx ? -1 : 1; b.ang = roboNishana(b, p); }
+    if (b.hath === 'missile') {
+      const n = 1 + (anger >= 2 ? 1 : 0) + (anger >= 4 ? 1 : 0);
+      if (b.timer >= 30 && (b.timer - 30) % 16 === 0 && (b.timer - 30) / 16 < n) { const h = roboHaath(b), v = 3.1 + anger * 0.12; gshots.push({ missile: true, x: h.x, y: h.y, vx: Math.cos(b.ang) * v, vy: Math.sin(b.ang) * v, v, g: 0, r: 9, life: 210, t: 0, col: '#ff7043' }); puff(h.x, h.y, 5, 'rgba(210,210,215,0.9)'); beep(260, 90, 0.25, 'sawtooth', 0.07); b.jhatka = 10; }
+      if (b.timer > 44 + n * 16) { b.shots++; b.mode = b.shots >= 3 ? 'stun' : 'chalo'; b.timer = 0; }
+    } else {
+      if (b.timer === 16) gshots.push({ laser: true, b, a: b.ang, warn: 34, on: 30, x: 0, y: 0, r: 0 });
+      if (b.timer === 50) { beep(1400, 300, 0.45, 'sawtooth', 0.06); shake = 5; }
+      if (b.timer > 92) { b.shots++; b.mode = b.shots >= 3 ? 'stun' : 'chalo'; b.timer = 0; }
+    }
+    if (b.mode === 'stun') { b.shots = 0; beep(600, 80, 0.7, 'sawtooth', 0.07); }
+  } else if (b.mode === 'stun') { // garam hokar ruk gaya: ab sar par koodo
+    b.vx = 0; if (frame % 5 === 0) particles.push({ x: b.x + 20 + Math.random() * (b.w - 40), y: b.y - 8, vx: (Math.random() - 0.5), vy: -1.6, g: -0.01, r: 5, life: 34, color: '#cfd8dc' });
+    if (b.timer > Math.max(110, 170 - anger * 8) || b.invuln > 60) { b.mode = 'chalo'; b.timer = 0; }
+  }
+}; }
+let _sarPar = 0;
+{ const base = bossContact; bossContact = function (b) { _sarPar = 1; try { return base(b); } finally { _sarPar = 0; } }; }
+{ const base = damageBoss; damageBoss = function () { // thande Robo-Raja ka sar lohe ka hai
+  if (_sarPar && isRobo(boss) && boss.mode !== 'stun' && !alivePlayers().some(p => p.star > 0)) { beep(1800, 1200, 0.12, 'square', 0.05); if (!boss.tip || frame - boss.tip > 200) { boss.tip = frame; floatText(boss.x + boss.w / 2, boss.y - 40, L2('Lohe ka sar! Garam hone do', 'Steel head! Let it overheat'), '#ffcc80'); } return; }
+  return base.apply(this, arguments); }; }
+{ const base = gbShoot; gbShoot = function (b, p, anger) {
+  if (isRobo(b)) return; // uske hamle gbMove mein
+  if (!isDrag(b)) return base(b, p, anger);
+  b.atk++;
+  if (b.atk % 2) { b.saans = 92; b.ang = null; beep(90, 260, 0.35, 'sawtooth', 0.05); return; } // lambi aag ki saans
+  const m = dragMunh(b), n = 2 + Math.min(2, Math.floor(anger / 2)), tx = p.x + p.w / 2; b.gola = 26;
+  for (let i = 0; i < n; i++) gshots.push({ x: m.x, y: m.y, vx: (tx - m.x) / 62 + (i - (n - 1) / 2) * 1.9, vy: -2.2 - i % 2, g: 0.2, r: 9, col: '#ff6d00', life: 260 });
+  beep(120, 300, 0.3, 'sawtooth', 0.06);
+}; }
+function dragSaans(b) { // munh se aag ki dhaar: 24 frame bharta hai (chamak), phir phoonkta hai
+  if (!(b.saans > 0) || b.dead || b.mode === 'stun' || b.mode === 'sink') { b.saans = 0; return; }
+  const p = nearestPlayer(b.x + b.w / 2), m = dragMunh(b); b.saans--; const want = Math.atan2(p.y + p.h / 2 - m.y, p.x + p.w / 2 - m.x);
+  if (b.ang == null) b.ang = want; let d = want - b.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; b.ang += Math.max(-0.011, Math.min(0.011, d)); // dheere ghoomti hai: hat jao
+  if (b.saans > 68) { if (frame % 2 === 0) { const a = Math.random() * 6.28; particles.push({ x: m.x + Math.cos(a) * 30, y: m.y + Math.sin(a) * 30, vx: -Math.cos(a) * 1.9, vy: -Math.sin(a) * 1.9, g: 0, r: 3, life: 15, color: '#ffb74d' }); } return; }
+  for (let i = 0; i < 2; i++) { const a = b.ang + (Math.random() - 0.5) * 0.20, v = 6.6 + Math.random() * 1.2; gshots.push({ flame: true, x: m.x, y: m.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -0.012, r: 6, life: 62, t: 0, rot: Math.random() * 6 }); }
+  if (frame % 6 === 0) beep(70 + Math.random() * 50, 40, 0.12, 'sawtooth', 0.045);
+}
+const _dist = (px, py, x0, y0, a) => { const dx = px - x0, dy = py - y0, k = dx * Math.cos(a) + dy * Math.sin(a); return k < 0 ? 1e9 : Math.abs(dx * Math.sin(a) - dy * Math.cos(a)); };
+{ const base = gshotsTick; gshotsTick = function () {
+  if (isDrag(boss) && !boss.gone) dragSaans(boss);
+  const mine = gshots.filter(s => s.flame || s.missile || s.laser); if (!mine.length) return base();
+  const live = players.filter(p => !p.dying), fl = 15 * TILE; gshots = gshots.filter(s => !(s.flame || s.missile || s.laser)); base();
+  for (const s of mine) {
+    if (s.laser) { const h = roboHaath(s.b); s.x = h.x; s.y = h.y; if (s.b.dead || s.b.mode !== 'aim') { s.gone = true; continue; } if (s.warn > 0) { s.warn--; continue; } if (--s.on <= 0) { s.gone = true; continue; } for (const p of live) if (_dist(p.x + p.w / 2, p.y + p.h / 2, s.x, s.y, s.a) < 9 + p.w * 0.4) hurtPlayer(p); continue; }
+    s.t++; s.life--;
+    if (s.flame) { s.vx *= 0.992; s.vy += s.g; s.x += s.vx; s.y += s.vy; s.r = 6 + Math.min(20, s.t * 0.62); if (s.y > fl - 6) { s.y = fl - 6; s.vy = 0; s.vx *= 0.86; s.life -= 1; } if (s.life <= 0) { s.gone = true; continue; } if (s.life > 10) for (const p of live) if (overlap(p, { x: s.x - s.r * 0.55, y: s.y - s.r * 0.55, w: s.r * 1.1, h: s.r * 1.1 })) hurtPlayer(p); continue; }
+    const p = nearestPlayer(s.x); if (s.t < 75 && p) { let a = Math.atan2(s.vy, s.vx), d = Math.atan2(p.y + p.h / 2 - s.y, p.x + p.w / 2 - s.x) - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; a += Math.max(-0.024, Math.min(0.024, d)); s.vx = Math.cos(a) * s.v; s.vy = Math.sin(a) * s.v; } // thoda peechha karti hai
+    s.x += s.vx; s.y += s.vy; if (s.t % 2 === 0) particles.push({ x: s.x - s.vx * 4, y: s.y - s.vy * 4, vx: (Math.random() - 0.5) * 0.6, vy: -0.3, g: -0.01, r: 3.5, life: 22, color: s.t % 4 ? '#b0bec5' : '#ffab40' });
+    let hit = s.life <= 0 || s.y > fl - 6 || isSolid(Math.floor(s.x / TILE), Math.floor(s.y / TILE)); for (const q of live) if (overlap(q, { x: s.x - 9, y: s.y - 9, w: 18, h: 18 })) { hurtPlayer(q); hit = true; }
+    for (const f of fireballs) if (!f.dead && Math.hypot(f.x - s.x, f.y - s.y) < 22) { f.dead = true; hit = true; score += 50; }
+    if (hit) { s.gone = true; shake = Math.max(shake, 5); beep(120, 40, 0.25, 'sawtooth', 0.08); for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 3.5; particles.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, g: 0.06, r: 3 + Math.random() * 4, life: 26, color: ['#ff7043', '#ffca28', '#90a4ae'][i % 3] }); } }
+  }
+  gshots = gshots.concat(mine.filter(s => !s.gone));
+}; }
+const AAG3 = (() => { let c = null; const f = () => { c = document.createElement('canvas'); c.width = 192; c.height = 64; const x = c.getContext('2d'); [['rgba(255,255,225,1)', 'rgba(255,214,79,0.9)', 'rgba(255,140,0,0)'], ['rgba(255,214,79,0.95)', 'rgba(255,111,0,0.75)', 'rgba(230,50,0,0)'], ['rgba(255,110,20,0.75)', 'rgba(150,40,10,0.5)', 'rgba(60,40,40,0)']].forEach((g, i) => { const q = x.createRadialGradient(i * 64 + 32, 32, 2, i * 64 + 32, 32, 31); q.addColorStop(0, g[0]); q.addColorStop(0.45, g[1]); q.addColorStop(1, g[2]); x.fillStyle = q; x.fillRect(i * 64, 0, 64, 64); }); }; GFX_REDO.add(() => { c = null; }); return () => { if (!c) f(); return c; }; })();
+function bossHamle3() {
+  const L = gshots.filter(s => s.flame || s.missile || s.laser); if (isDrag(boss) && boss.saans > 68 && !boss.dead) { const m = dragMunh(boss), k = (92 - boss.saans) / 24; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(AAG3(), 64, 0, 64, 64, m.x - 26 * k, m.y - 26 * k, 52 * k, 52 * k); ctx.restore(); }
+  if (!L.length) return; const c = AAG3(); ctx.save();
+  for (const s of L) if (s.flame) { const i = s.t < 12 ? 0 : s.t < 34 ? 1 : 2, r = s.r * 1.9; ctx.globalCompositeOperation = i < 2 ? 'lighter' : 'source-over'; ctx.globalAlpha = Math.min(1, s.life / 16) * (i ? 0.8 : 0.9); ctx.drawImage(c, i * 64, 0, 64, 64, s.x - r, s.y - r * (1 + Math.sin(s.t * 0.5 + s.rot) * 0.15), r * 2, r * 2); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  for (const s of L) {
+    if (s.laser) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a); const len = 900; if (s.warn > 0) { ctx.strokeStyle = `rgba(255,23,68,${frame % 6 < 4 ? 0.75 : 0.25})`; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(len, 0); ctx.stroke(); ctx.setLineDash([]); const k = 1 - s.warn / 34; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,60,90,0.6)'; ctx.beginPath(); ctx.arc(4, 0, 4 + 10 * k, 0, 7); ctx.fill(); }
+      else { const w = 9 + Math.sin(frame * 1.3) * 2; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,30,70,0.35)'; ctx.fillRect(0, -w * 1.5, len, w * 3); ctx.fillStyle = 'rgba(255,60,90,0.8)'; ctx.fillRect(0, -w * 0.7, len, w * 1.4); ctx.fillStyle = '#fff'; ctx.fillRect(0, -w * 0.25, len, w * 0.5); ctx.beginPath(); ctx.arc(2, 0, w * 1.5, 0, 7); ctx.fill(); } ctx.restore(); }
+    else if (s.missile) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx)); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(c, 0, 0, 64, 64, -34 - Math.random() * 5, -9, 26, 18); ctx.globalCompositeOperation = 'source-over'; const d = t3i('missile'); if (d) { const h = 17, w = h * d.img.width / d.img.height; ctx.drawImage(d.img, -w / 2, -h / 2, w, h); } else { ctx.fillStyle = '#eceff1'; rr(-15, -5, 24, 10, 4); ctx.fill(); ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.moveTo(8, -5); ctx.lineTo(18, 0); ctx.lineTo(8, 5); ctx.fill(); } ctx.restore(); }
+  }
+  ctx.restore();
+}
+{ const base = drawBoss; drawBoss = function () { const all = gshots; gshots = all.filter(s => !(s.flame || s.missile || s.laser)); try { base.apply(this, arguments); } finally { gshots = all; } if (T3.gl) T3.after.push(bossHamle3); else bossHamle3(); }; }

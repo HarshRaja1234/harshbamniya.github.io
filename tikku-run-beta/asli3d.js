@@ -125,6 +125,14 @@ function play(a, name, r) { const c = a.m.clips[name] ? name : a.m.clips.idle ? 
   if (a.now !== c) { const o = a.act[a.now]; q.reset(); q.enabled = true; q.setEffectiveWeight(1); q.play(); if (o) o.crossFadeTo(q, r.fade || .13, false); a.now = c; }
   if (r.phase != null) { q.paused = true; q.time = a.m.clips[c].duration * r.phase; } else { q.paused = false; q.timeScale = r.speed || 1; } }
 // r = {key,n,x,y,h,dir,clip,phase,speed,tint,sx,sy,rot,yaw,mid,op}
+// haddi ko kisi disha mein modna (clip ke upar se)
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), BN = (a, n) => { a.bn = a.bn || {}; if (!(n in a.bn)) a.bn[n] = a.s.getObjectByName(n) || null; return a.bn[n]; };
+function mod(bone, child, dir, k = 1) { bone.getWorldPosition(v1); child.getWorldPosition(v2).sub(v1).normalize(); q1.setFromUnitVectors(v2, dir); bone.getWorldQuaternion(q2); q1.multiply(q2); bone.parent.getWorldQuaternion(q3).invert(); q3.multiply(q1); if (k < 1) bone.quaternion.slerp(q3, k); else bone.quaternion.copy(q3); bone.updateMatrixWorld(true); }
+const dv = new THREE.Vector3(), gq = new THREE.Quaternion();
+function poonch(a) { a.pt = (a.pt || 0) + dt; a.g.updateMatrixWorld(true); a.g.getWorldQuaternion(gq); for (let i = 1; i < 7; i++) { const b = BN(a, 'tail' + i), c = BN(a, 'tail' + (i + 1)); if (!b || !c) return; const s = Math.sin(a.pt * 2.6 - i * .62) * (.10 + i * .085), u = Math.sin(a.pt * 1.7 - i * .5) * .10 + (i < 3 ? -.30 : .02 + (i - 3) * .13); dv.set(Math.sin(s) - .16, u, -Math.cos(s)).normalize().applyQuaternion(gq); mod(b, c, dv); } }
+function haath(a, r) { a.g.updateMatrixWorld(true); const S = r.dir > 0 ? 'L' : 'R', u = BN(a, 'upper_arm' + S), f = BN(a, 'forearm' + S), h = BN(a, 'hand' + S); if (!u || !f || !h) return; if (a.hs !== seen - 1) a.hk = 0; a.hs = seen; a.hk = Math.min(1, a.hk + dt * 7); dv.set(Math.cos(r.haath.a), -Math.sin(r.haath.a), .25).normalize(); mod(u, f, dv, a.hk); mod(f, h, dv, a.hk); }
+function sar(a, r) { a.g.updateMatrixWorld(true); const n = BN(a, 'neck'), h = BN(a, 'head'); if (!n || !h) return; dv.set(Math.cos(r.sar) * .55, .62 - Math.sin(r.sar) * .35, .18).normalize(); mod(n, h, dv, .55); }
+A.point = (key, bone) => { const a = live.get(key); if (!a || !a.g.visible) return null; const b = BN(a, bone); if (!b) return null; b.getWorldPosition(v1); return { x: v1.x, y: -v1.y }; };
 A.put = r => { if (!A.use || !model(r.n)) return false; A.req.push(r); return true; };
 A.flush = () => {
   if (!A.use) return; seen++; let any = false;
@@ -132,11 +140,12 @@ A.flush = () => {
     if (a.U) { const dead = r.clip === 'dead'; if (!dead) a.U.t.value += dt * (r.speed || 1); const t = a.U.t.value + a.ph; a.U.k.value += ((r.clip === 'atk' ? 1 : 0) - a.U.k.value) * Math.min(1, dt * 14);
       if (!dead) { if (a.kind === 4) { const q = Math.abs(Math.sin(t * 5)); up = q * r.h * .28; by2 = .86 + q * .2; bx = 1.1 - q * .13; } else if (a.kind === 5 || a.kind === 2) { up = Math.sin(t * 3.2) * r.h * .07; lean = Math.sin(t * 2.1) * .12; } else if (a.kind === 1) { up = Math.abs(Math.sin(t * 11)) * r.h * .035; lean = Math.sin(t * 5.5) * .05; } else { by2 = 1 + Math.sin(t * 2.6) * .035; bx = 1 - Math.sin(t * 2.6) * .025; } if (r.clip === 'atk') { bx *= 1.12; by2 *= .92; } } }
     else { play(a, r.clip, r); a.mix.update(dt); } const want = r.yaw != null ? r.yaw : r.dir > 0 ? 62 : -62; a.yaw += (want - a.yaw) * Math.min(1, dt * 13); const k = r.h / a.m.h;
-    a.s.position.y = -a.m.y0 - (r.mid ? a.m.h / 2 : 0); a.g.scale.set(k * (r.sx || 1) * bx, k * (r.sy || 1) * by2, k * bx); a.g.position.set(r.x, -r.y + up, r.z || 0); a.g.rotation.set(r.tilt || 0, a.yaw * rad, (r.rot || 0) + lean, 'ZYX'); a.g.visible = r.op !== 0; }
+    a.s.position.y = -a.m.y0 - (r.mid ? a.m.h / 2 : 0); a.g.scale.set(k * (r.sx || 1) * bx, k * (r.sy || 1) * by2, k * bx); a.g.position.set(r.x, -r.y + up, r.z || 0); a.g.rotation.set(r.tilt || 0, a.yaw * rad, (r.rot || 0) + lean, 'ZYX'); a.g.visible = r.op !== 0; if (r.poonch) poonch(a); if (r.haath) haath(a, r); if (r.sar != null) sar(a, r); }
   for (const [k, a] of live) if (a.seen !== seen) { a.g.visible = false; if (seen - a.seen > 600) { sC.remove(a.g); live.delete(k); } }
   A.req.length = 0; if (!any) return; R.clear(); R.render(sC, cam3); ctx.save(); ctx.translate(Math.round(cam.x), 0); put2d(); ctx.restore();
 };
 A.info = () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, live: live.size, why: A.why });
 A.jaanch = () => [...live].filter(([k, a]) => a.seen === seen).map(([k, a]) => { const b = new THREE.Box3().setFromObject(a.g, true); return [k, a.n, a.now, Math.round(a.g.position.x), Math.round(-a.g.position.y), a.g.visible, Math.round(b.min.x - a.g.position.x), Math.round(b.max.x - a.g.position.x), Math.round(b.max.y - b.min.y), Math.round(b.min.y - a.g.position.y)].join(' '); });
+A.haddi = () => { const a = live.get('boss'), o = []; if (a) a.s.traverse(x => { if (x.isBone) o.push(x.name); }); return [a && a.hk, a && a.now, o.join(' ')]; };
 A.testGpu = () => { const g = R.getContext(), p = new Uint8Array(4); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); };
 try { if (T3.on && !Q.has('asli3d') || Q.get('asli3d') === '1') init(); } catch (e) { A.off(String(e)); }
